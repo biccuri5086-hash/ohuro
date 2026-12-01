@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CharacterImage } from "@/components/lp/Characters";
 import { CoinIcon, PhoneIcon, RoomIllustration, TowelIcon } from "@/components/lp/Illustrations";
-import { PageViewTracker, TrackedSignupForm } from "@/components/lp/Tracking";
+import { HeroCta, PageViewTracker, ScrollTracker, TrackedSignupForm } from "@/components/lp/Tracking";
 
 export const metadata: Metadata = {
   title: "おふろクエスト（開発中）| お風呂が、毎日の小さなクエストになる。",
@@ -70,6 +70,7 @@ export default function Home() {
   return (
     <main className="lp">
       <PageViewTracker />
+      <ScrollTracker />
       <header className="hero">
         <p className="badge">開発中のアプリです・公開日未定</p>
         <CharacterImage id="mizuhane" className="hero-pet" priority sizes="160px" />
@@ -83,9 +84,9 @@ export default function Home() {
           <span className="nb">ガチャでペットや家具を集めて、</span>
           <span className="nb">自分だけの部屋を育てよう。</span>
         </p>
-        <a href="#signup" className="button-primary button-block">
+        <HeroCta>
           無料で事前登録する
-        </a>
+        </HeroCta>
         <p className="note">リリース情報をメールでお届けします。画像はすべて開発中のコンセプトイメージです。</p>
       </header>
 
