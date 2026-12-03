@@ -8,14 +8,14 @@ import norenRod from "@/assets/furniture/noren-rod.webp";
 
 // 初回訪問のときだけ、全画面で「のれんをくぐる」開始演出を出す（Issue #66。所有者がセッション内で試作 v3 を承認し、布が折れてしわができる動きを依頼したので v4 にした）。
 // - 夜の家の入口（寒色）の前に、のれんが掛かっている。棒と布の上端は動かさず、布の裾が外へ押されてひだになる
-// - 約 1.05 秒・1 回だけ。くぐった後はのれんを残さない。タップで飛ばせる
+// - 約 3 秒・1 回だけ（所有者の依頼で 1.05 秒から延ばした。ANIMATION_SPEC の「演出」: 3 秒以内・スキップ可）。くぐった後はのれんを残さない。タップで飛ばせる
 // - 動きを減らす設定（prefers-reduced-motion: reduce）では出さない（globals.css）
 // - 2 回目以降は出さない。端末の localStorage に「見た」印（SEEN_KEY）だけを残す。送信はしない
 // - JavaScript が動かないときも、CSS だけで少し遅れて消える（操作を邪魔し続けない）
 
 export const SEEN_KEY = "ohuro_noren_seen";
 
-// CSS だけの保険の消え方（globals.css の nr-out、1.6 秒後）が始まる前に動かし始められないときは、動きを出さない
+// CSS だけの保険の消え方（globals.css の nr-out、3.5 秒後）が始まる前に動かし始められないときは、動きを出さない
 // （一度消えたのれんが、もう一度現れるのを防ぐ）
 const LATEST_START_MS = 1500;
 
@@ -30,8 +30,8 @@ const FOLD = {
   outer: 0.15, // 外側の端の動きの、内側の端に対する割合
   hill: 0.45, // 山の列の縮みにくさ（小さいほど縮まない）
   valley: 1.55, // 谷の列の縮みやすさ
-  durationMs: 600,
-  delayMs: 200,
+  durationMs: 1700,
+  delayMs: 500,
 };
 
 /**

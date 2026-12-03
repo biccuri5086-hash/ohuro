@@ -65,13 +65,16 @@ describe("LP の見た目（Issue #66 案B）", () => {
     expect(intro).toMatch(/try\s*\{[\s\S]*localStorage\.setItem/);
   });
 
-  it("動きは ANIMATION_SPEC の単発の動き（0.2〜1.2 秒）に収め、JavaScript がなくても消える", () => {
+  it("動きは ANIMATION_SPEC の演出（3 秒以内・スキップ可）に収め、JavaScript がなくても消える", () => {
     const num = (k) => Number(intro.match(new RegExp(`${k}: (\\d+)`))[1]);
     const total = num("delayMs") + num("durationMs");
     expect(total).toBeGreaterThanOrEqual(200);
-    expect(total).toBeLessThanOrEqual(1200);
+    expect(total).toBeLessThanOrEqual(3000);
     const run = css.match(/\.nr-intro\.nr-run\s*\{\s*animation: nr-out-run ([\d.]+)s ease ([\d.]+)s forwards;/);
-    expect(Number(run[1]) + Number(run[2])).toBeLessThanOrEqual(1.2);
+    // 布が動き終わってから消え始め、全体で 3 秒以内
+    expect(Number(run[2]) * 1000).toBeGreaterThanOrEqual(total);
+    expect(Number(run[1]) + Number(run[2])).toBeLessThanOrEqual(3);
+    expect(intro).toContain('onClick={() => setDone(true)}');
     expect(css).toMatch(/\.nr-intro\s*\{[^}]*animation: nr-out [\d.]+s ease [\d.]+s forwards;/);
     expect(css).toMatch(/@keyframes nr-out\s*\{\s*to\s*\{\s*opacity: 0;\s*visibility: hidden;/);
   });

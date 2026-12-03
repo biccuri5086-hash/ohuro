@@ -419,12 +419,12 @@ h3 {
   cursor: pointer;
   background: #22304a;
   /* JavaScript が動かないときの保険: 少し遅れて消える */
-  animation: nr-out 0.3s ease 1.6s forwards;
+  animation: nr-out 0.6s ease 3.5s forwards;
 }
 
 /* JavaScript で布を動かし始めたら、動きに合わせて消す */
 .nr-intro.nr-run {
-  animation: nr-out-run 0.3s ease 0.75s forwards;
+  animation: nr-out-run 0.6s ease 2.4s forwards;
 }
 
 .nr-bg {
