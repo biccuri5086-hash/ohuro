@@ -132,3 +132,67 @@ describe("任意アンケート（G0-5）", () => {
     expect(again.surveyToken).toBeUndefined();
   });
 });
+
+describe("本気度のイベントと日別ファネル（G0-14）", () => {
+  it("scroll_50・cta_click・form_start を記録でき、サーバー専用イベントと未定義の名前は拒否される", async () => {
+    for (const name of ["scroll_50", "cta_click", "form_start"]) {
+      expect((await ev(name, sid(1), { utm: { utm_content: "ad_a_v1" } })).status).toBe("recorded");
+    }
+    expect((await ev("signup_created", sid(1))).status).toBe("invalid");
+    expect((await ev("scroll_75", sid(1))).status).toBe("invalid");
+    // DB の制約でも、未定義の名前は保存できない
+    await expect(sql`insert into waitlist.events (name) values ('scroll_75')`).rejects.toThrow();
+    const rows = await sql`select name from waitlist.events order by id`;
+    expect(rows.map((r) => r.name)).toEqual(["scroll_50", "cta_click", "form_start"]);
+  });
+
+  it("日別ファネルは日本時間の日付・広告ごとに、同じセッションの重複・テストを除外して数える", async () => {
+    // 11/20 10:00 UTC = 11/20 19:00 JST
+    for (const s of [1, 1, 2, 3]) await ev("lp_view", sid(s), { utm: { utm_content: "ad_a_v1" } });
+    for (const s of [1, 2]) await ev("scroll_50", sid(s), { utm: { utm_content: "ad_a_v1" } });
+    await ev("cta_click", sid(1), { utm: { utm_content: "ad_a_v1" } });
+    // 同じセッションが cta_click と form_start の両方をしても、段階 3（engaged）は 1 回
+    await ev("form_start", sid(1), { utm: { utm_content: "ad_a_v1" } });
+    await ev("form_start", sid(2), { utm: { utm_content: "ad_a_v1" } });
+    await ev("lp_view", sid(9), { utm: { utm_content: "ad_a_v1" }, test: true });
+    await ev("scroll_50", sid(9), { utm: { utm_content: "ad_a_v1" }, test: true });
+    // 日本時間で翌日になる時刻（11/20 15:30 UTC = 11/21 00:30 JST）
+    clock = new Date("2026-11-20T15:30:00Z");
+    await ev("lp_view", sid(4), { utm: { utm_content: "ad_a_v1" } });
+    await ev("lp_view", sid(5), { utm: { utm_content: "ad_b_v1" } });
+    const rows = await sql`select * from waitlist.funnel_by_creative_daily order by day, utm_content`;
+    const pick = (day: string, utm: string) => rows.find((r) => String(r.day.toISOString?.().slice(0, 10) ?? r.day) === day && r.utm_content === utm)!;
+    const a1 = pick("2026-11-20", "ad_a_v1");
+    expect(
+      [a1.lp_sessions, a1.scroll_50_sessions, a1.cta_click_sessions, a1.form_start_sessions, a1.engaged_sessions].map(Number),
+    ).toEqual([3, 2, 1, 2, 2]);
+    expect(Number(pick("2026-11-21", "ad_a_v1").lp_sessions)).toBe(1);
+    expect(Number(pick("2026-11-21", "ad_b_v1").lp_sessions)).toBe(1);
+    expect(rows).toHaveLength(3); // テスト流入だけの日・広告は行にならない
+  });
+
+  it("登録・確認・アンケート回答を日別に数え、テスト登録を除外する", async () => {
+    const r = await registerAndConfirm("d1@ohuro-mail.jp", { utm_content: "ad_a_v1" });
+    await registerAndConfirm("d2+ohuro-test@gmail.com", { utm_content: "ad_a_v1" });
+    clock = new Date("2026-11-21T10:00:00Z");
+    expect((await svc().submitSurvey(r.surveyToken, { intent: "unsure" })).status).toBe("saved");
+    const rows = await sql`select * from waitlist.funnel_by_creative_daily where utm_content = 'ad_a_v1' order by day`;
+    expect(rows.map((x) => [Number(x.signups_created), Number(x.signups_confirmed), Number(x.surveys_answered)])).toEqual([
+      [1, 1, 0],
+      [0, 0, 1],
+    ]);
+  });
+
+  it("既存のビュー funnel_by_creative の数え方は変わらない", async () => {
+    for (const s of [1, 1, 2]) await ev("lp_view", sid(s), { utm: { utm_content: "ad_a_v1" } });
+    await ev("scroll_50", sid(1), { utm: { utm_content: "ad_a_v1" } });
+    const [a] = await sql`select * from waitlist.funnel_by_creative where utm_content = 'ad_a_v1'`;
+    expect([a!.lp_sessions, a!.form_view_sessions, a!.form_submit_sessions].map(Number)).toEqual([2, 0, 0]);
+  });
+
+  it("日別ビューは anon / authenticated から読めない", async () => {
+    for (const role of ["anon", "authenticated"] as const) {
+      await expect(asRole(sql, role, (tx) => tx.unsafe("select * from waitlist.funnel_by_creative_daily"))).rejects.toThrow(/permission denied/);
+    }
+  });
+});

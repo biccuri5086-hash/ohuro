@@ -1,5 +1,6 @@
 // LP 計測イベントの定義（クライアント・サーバー共通）。定義の説明は EXPERIMENT_PLAN.md 4章。
-export const CLIENT_EVENT_NAMES = ["lp_view", "form_view", "form_submit"] as const;
+// scroll_50: ページの 50% までスクロールした / cta_click: ヒーローの登録ボタンを押した / form_start: メール欄に最初の入力をした
+export const CLIENT_EVENT_NAMES = ["lp_view", "scroll_50", "cta_click", "form_view", "form_start", "form_submit"] as const;
 export type ClientEventName = (typeof CLIENT_EVENT_NAMES)[number];
 
 export function isClientEventName(v: unknown): v is ClientEventName {
