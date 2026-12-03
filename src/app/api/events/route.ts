@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { clientKeyFrom, getWaitlist, isSameOrigin } from "@/server/waitlist";
+import { clientKeyFrom, getWaitlist, checkSameOrigin } from "@/server/waitlist";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     const waitlist = getWaitlist();
-    if (!isSameOrigin(request.headers.get("origin"), waitlist.env.baseUrl)) return new NextResponse(null, { status: 403 });
+    if (!checkSameOrigin("POST /api/events", request.headers.get("origin"), waitlist.env.baseUrl)) return new NextResponse(null, { status: 403 });
     const raw = await request.text();
     if (raw.length > 2048) return new NextResponse(null, { status: 413 });
     const body = JSON.parse(raw) as Record<string, unknown>;
