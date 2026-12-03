@@ -108,6 +108,40 @@ describe("広告指標 CSV の date 列と合計行（D-017）", () => {
     expect(aggregateAdMetrics(parseAdMetricsCsv(csv)).perAd[0]).toMatchObject({ spend: null, clicks: null });
   });
 
+  it("ある日の行が欠けた広告は、期間の合計を未取得にする（欠落を 0 とみなさない。Codex 指摘 PR #76）", () => {
+    const csv = [
+      "date,utm_content,spend_jpy,impressions,clicks",
+      "2026-12-07,ad_a_v1,700,1000,8",
+      "2026-12-07,合計,1500,2000,16",
+      "2026-12-08,ad_a_v1,600,800,5",
+      "2026-12-08,ad_b_v1,800,1000,9",
+    ].join("\n");
+    const ad = aggregateAdMetrics(parseAdMetricsCsv(csv));
+    expect(ad.perAd).toEqual([
+      { utm_content: "ad_a_v1", spend: 1300, impressions: 1800, clicks: 13 },
+      { utm_content: "ad_b_v1", spend: null, impressions: null, clicks: null },
+    ]);
+    // 1 日目は B の行がないため、その日の合計行を使う。2 日目は A・B の合計
+    expect(ad.daily).toEqual([
+      { date: "2026-12-07", spend: 1500, impressions: 2000, clicks: 16 },
+      { date: "2026-12-08", spend: 1400, impressions: 1800, clicks: 14 },
+    ]);
+    // 合計行もない日は未取得
+    const noTotal = aggregateAdMetrics(parseAdMetricsCsv(csv.replace("2026-12-07,合計,1500,2000,16\n", "")));
+    expect(noTotal.daily[0]).toEqual({ date: "2026-12-07", spend: null, impressions: null, clicks: null });
+    // 未取得の広告費は、最終基準の照合でも推測せず判断保留になる
+    const rows = computeRows({ funnel: [], summary: [], adMetrics: ad.perAd });
+    expect(evaluateGate0({ rows, stats: surveyStats([]) }).candidate).toMatch(/^判断保留の候補/);
+  });
+
+  it("配信がなかった日を 0 で入力すれば、期間の合計に含める", () => {
+    const csv = "date,utm_content,spend_jpy,impressions,clicks\n2026-12-07,ad_a_v1,700,1000,8\n2026-12-07,ad_b_v1,0,0,0\n2026-12-08,ad_b_v1,800,1000,9\n2026-12-08,ad_a_v1,0,0,0\n";
+    expect(aggregateAdMetrics(parseAdMetricsCsv(csv)).perAd).toEqual([
+      { utm_content: "ad_a_v1", spend: 700, impressions: 1000, clicks: 8 },
+      { utm_content: "ad_b_v1", spend: 800, impressions: 1000, clicks: 9 },
+    ]);
+  });
+
   it("日付の形式が違う・同じ広告と日の二重入力はエラー", () => {
     expect(() => parseAdMetricsCsv("date,utm_content,spend_jpy,impressions,clicks\n12/07,ad_a_v1,1,1,1")).toThrow(/YYYY-MM-DD/);
     expect(() => parseAdMetricsCsv("date,utm_content,spend_jpy,impressions,clicks\n2026-02-30,ad_a_v1,1,1,1")).toThrow(/YYYY-MM-DD/);

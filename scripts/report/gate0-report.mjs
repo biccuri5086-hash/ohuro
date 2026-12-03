@@ -62,8 +62,10 @@ const sumMetrics = (list) => Object.fromEntries(METRIC_KEYS.map((k) => [k, sumKn
 
 /**
  * CSV の行を、広告別の期間合計・日別の合計（広告 A・B）・CSV の合計行に分ける。
- * - 広告別: date が空の行があればそれを使う。なければ日別の行を合計する（1 日でも未取得なら未取得）
- * - 日別: 広告別の行を日ごとに合計する。その日に広告別の行がなく合計行だけあれば、合計行を使う
+ * 行がないことを 0 とみなさない（配信がなかった日も 0 を入力する。Codex 指摘 PR #76）。
+ * - 広告別: date が空の行があればそれを使う。なければ日別の行を合計する。CSV に出てくる日のうち 1 日でも
+ *   その広告の行がない、または空欄があれば、期間の合計は未取得
+ * - 日別: 広告 A・B の両方の行があれば合計する。どちらかがなければ、その日の合計行を使う。合計行もなければ未取得
  * - 同じ広告・同じ日の行が 2 つあればエラー（二重入力を足し合わせない）
  */
 export function aggregateAdMetrics(parsed) {
@@ -73,17 +75,20 @@ export function aggregateAdMetrics(parsed) {
     if (seen.has(key)) throw new Error(`CSV に同じ広告・同じ日の行が 2 つあります（${r.utm_content} ${r.date ?? "期間の合計"}）`);
     seen.add(key);
   }
+  const dates = [...new Set(parsed.map((r) => r.date).filter(Boolean))].sort();
   const ads = parsed.filter((r) => !r.total);
   const perAd = [...new Set(ads.map((r) => r.utm_content))].sort().map((id) => {
     const own = ads.filter((r) => r.utm_content === id);
     const undated = own.find((r) => !r.date);
-    return { utm_content: id, ...(undated ? sumMetrics([undated]) : sumMetrics(own)) };
+    if (undated) return { utm_content: id, ...sumMetrics([undated]) };
+    const covered = dates.every((d) => own.some((r) => r.date === d));
+    return { utm_content: id, ...(covered ? sumMetrics(own) : sumMetrics([])) };
   });
-  const dates = [...new Set(parsed.map((r) => r.date).filter(Boolean))].sort();
   const daily = dates.map((date) => {
-    const adRows = ads.filter((r) => r.date === date && AD_IDS.includes(r.utm_content));
+    const adRows = AD_IDS.map((id) => ads.find((r) => r.date === date && r.utm_content === id));
     const totalRow = parsed.find((r) => r.total && r.date === date);
-    return { date, ...(adRows.length ? sumMetrics(adRows) : totalRow ? sumMetrics([totalRow]) : sumMetrics([])) };
+    const source = adRows.every(Boolean) ? adRows : totalRow ? [totalRow] : [];
+    return { date, ...sumMetrics(source) };
   });
   const csvTotalRow = parsed.find((r) => r.total && !r.date);
   return { perAd, daily, csvTotal: csvTotalRow ? sumMetrics([csvTotalRow]) : null };
