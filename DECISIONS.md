@@ -304,3 +304,24 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 保留:
   - Gate 0 の判定が「要改善」「判断保留」になった場合に、Gate 1 の作業を続けるか（所有者）
   - G1-2 で比べる方式と、追加する依存の承認（所有者）
+
+## D-020: 写真チェックの試作（G1-2）に MediaPipe と EfficientNet-Lite0 を使う
+- 日付: 2026-12-03
+- 状態: 承認（所有者が PR #71 に承認コメントを記載）
+- 種別: 依存の追加（Gate 1 の試作）
+- 提案者: Claude Code（① MediaPipe＋EfficientNet-Lite0 int8／② TensorFlow.js の MobileNet を、利用条件・大きさ・保守状況とともに提示）
+- 承認者: 所有者（2026-12-03 のセッション内で、方式 A＋C を選び、部品は「①で進める」と回答。Issue #38 に status:approved）
+- 承認の証跡: 所有者の承認コメント https://github.com/biccuri5086-hash/ohuro/pull/71#issuecomment-7383350111 、セッション内の所有者の回答、Issue #38
+- 変更内容:
+  1. 方式 A（画像分類）に `@mediapipe/tasks-vision` 1.2.3（Apache-2.0。版を固定し、毎日の試験版は使わない）と、EfficientNet-Lite0 int8（Apache-2.0。約 5.4MB）を使う。出所・ハッシュ・利用条件は `lab/assets.json` に記録する
+  2. 方式 C（2 枚の比較）は部品を使わず、自前のコードで書く
+  3. WASM とモデルは自分のオリジンから配る（外部の CDN から読み込まない）。WASM は build・dev の前に node_modules から写し、リポジトリに入れない
+  4. 試作のページ（`/lab/photo-check`）は Vercel の本番では 404 にする。Preview（Vercel のログインが必要）では開ける
+  5. MediaPipe には利用状況を odml.pa.googleapis.com へ送る処理があることを、ブラウザで確認した（約 60 秒ごと）。`/lab` では CSP の `connect-src 'self'` で止める
+  6. しきい値（タオルらしさ 0.2、ハッシュの違い 6/64 以下かつ色の重なり 85% 以上で「ほぼ同じ」）はすべて仮
+- 変更理由: G1-1（#37）の調査で、利用条件まで確認できたのが ① だけだったため。① は ② より軽く、更新も続いているため
+- 影響する文書・コード: package.json、lab/assets.json、public/lab/models/、scripts/lab/、src/proxy.ts、src/lib/lab/、src/lib/photo-check/、src/components/lab/、src/app/lab/、next.config.ts、playwright.config.ts、DATA_HANDLING.md、SECURITY.md
+- 保留:
+  - 学習データ（ImageNet）の利用条件とモデルの利用条件の関係（未確認）
+  - アプリ本体（Gate 2 以降）で使うかどうか。使う場合は、利用状況の送信を止める方法を改めて決める
+  - 実機（iPhone Safari・Android Chrome）での速さ・メモリ（G1-3）

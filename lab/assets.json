@@ -1,0 +1,41 @@
+{
+  "note": "写真チェックの試作（Issue #38・G1-2）で使う外部の成果物の台帳。所有者が 2026-12-03 にセッション内で承認（DECISIONS.md D-020）。実行時に外部の CDN からは読み込まず、自前のオリジンから配る",
+  "assets": [
+    {
+      "id": "mediapipe-tasks-vision",
+      "kind": "npm パッケージ",
+      "name": "@mediapipe/tasks-vision",
+      "version": "1.2.3",
+      "license": "Apache-2.0",
+      "licenseEvidence": "npm のパッケージ情報（license フィールド）",
+      "maintainer": "Google（MediaPipe）",
+      "releasedAt": "2026-11-11",
+      "unpackedSize": 31398574,
+      "served": [
+        { "file": "wasm/vision_wasm_internal.js", "size": 336624, "sha256": "2aa5fd3fdd3d8208cd7587df0bb19fb6925c4ea16a76dd025aedc1f64d6a6309" },
+        { "file": "wasm/vision_wasm_internal.wasm", "size": 14665716, "sha256": "225bc06c0f51a9cf31fea0e9e0b0243e9e01fb5ef332cc1a7fa6656dbdfdaabf" }
+      ],
+      "servedAt": "/lab/mediapipe/wasm/（build・dev の前に scripts/lab/copy-mediapipe-wasm.mjs が写す。リポジトリには入れない）",
+      "notes": [
+        "毎日公開される試験版（1.3.0-rc）は使わない。バージョンを固定する",
+        "パッケージには利用状況の記録を odml.pa.googleapis.com へ送る処理が含まれる。/lab では CSP の connect-src 'self' で外部への通信を止める（next.config.ts）"
+      ],
+      "checkedAt": "2026-12-03"
+    },
+    {
+      "id": "efficientnet-lite0-int8",
+      "kind": "学習済みモデル（TFLite）",
+      "name": "MediaPipe Image Classifier EfficientNet-Lite0（int8）",
+      "license": "Apache-2.0",
+      "licenseEvidence": "モデルのファイルに埋め込まれた情報（「Apache License. Version 2.0」）",
+      "source": "https://storage.googleapis.com/mediapipe-models/image_classifier/efficientnet_lite0/int8/latest/efficientnet_lite0.tflite",
+      "sourceLastModified": "2023-04-26",
+      "file": "public/lab/models/efficientnet_lite0_int8.tflite",
+      "size": 5434517,
+      "sha256": "bc2ffe19c1118de0c0c2a9088992da5589722656e0fba81421385300a4a34b16",
+      "labels": "ImageNet の 1000 種類（ファイルに埋め込み）。434 番が bath towel",
+      "trainingData": "ImageNet（学習データの利用条件とモデルの利用条件の関係は未確認）",
+      "checkedAt": "2026-12-03"
+    }
+  ]
+}
