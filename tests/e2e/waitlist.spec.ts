@@ -198,6 +198,38 @@ test.describe("データ保護と計測（G0-1 / G0-5）", () => {
     expect(raw[0]!.n).toBeGreaterThan(0);
   });
 
+  test("50% スクロール・登録ボタン押下・入力開始を広告別・日別に数え、テスト流入は除外する（G0-14）", async ({ page, context }, info) => {
+    const base = `e2e_${info.project.name.replace(/[^a-z0-9]/gi, "")}_${Date.now()}`;
+    const ad = `${base}_eng`;
+    const adTest = `${base}_engtest`;
+    const lp = (utm: string, extra = "") => `/?utm_source=instagram&utm_medium=paid_social&utm_campaign=gate0&utm_content=${utm}${extra}`;
+    const daily = async (utm: string) => {
+      const rows = await db()`
+        select sum(lp_sessions)::int as lp, sum(scroll_50_sessions)::int as scroll, sum(cta_click_sessions)::int as cta,
+               sum(form_start_sessions)::int as start, sum(engaged_sessions)::int as engaged
+        from waitlist.funnel_by_creative_daily where utm_content = ${utm}`;
+      const r = rows[0];
+      return r && r.lp !== null ? [r.lp, r.scroll, r.cta, r.start, r.engaged] : [0, 0, 0, 0, 0];
+    };
+
+    await page.goto(lp(ad));
+    // 半分まで読む → 50% スクロール（端数で届かないことがないよう、少し多めに）
+    await page.evaluate(() => window.scrollTo(0, Math.ceil((document.documentElement.scrollHeight - window.innerHeight) / 2) + 2));
+    await page.locator('a.button-primary[href="#signup"]').first().click();
+    await page.locator("#email").fill("x");
+    await page.locator("#email").fill("xy"); // 入力を重ねても、同じタブでは入力開始は 1 回
+    await expect.poll(() => daily(ad)).toEqual([1, 1, 1, 1, 1]);
+
+    // テスト流入（?ohuro_test=1）は同じ操作をしても数えない
+    const pTest = await context.newPage();
+    await pTest.goto(lp(adTest, "&ohuro_test=1"));
+    await pTest.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await pTest.locator('a.button-primary[href="#signup"]').first().click();
+    await pTest.locator("#email").fill("t");
+    await expect.poll(async () => (await db()`select count(*)::int as n from waitlist.events where utm_content = ${adTest} and is_test`)[0]!.n).toBeGreaterThanOrEqual(4);
+    expect(await daily(adTest)).toEqual([0, 0, 0, 0, 0]);
+  });
+
   test("サーバーのログにメールアドレス・トークン・接続文字列が出ていない", async () => {
     const log = readFileSync(E2E.serverLog, "utf8");
     expect(log).not.toMatch(/@ohuro-e2e\.jp/);
