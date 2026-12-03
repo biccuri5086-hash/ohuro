@@ -6,22 +6,31 @@
 //
 // 使い方:
 //   REPORT_DATABASE_URL=postgres://... node scripts/report/gate0-report.mjs docs/gates/gate0_ad_metrics.csv > report.md
-// 判定ルール（暫定・D-013）は gate0-criteria.mjs。照合結果は「判定の候補」の下書きで、判定は所有者が行う。
+// 判定ルール（暫定・D-013）と 7 日間テストの判断指標（D-017）は gate0-criteria.mjs。照合結果は「判定の候補」の下書きで、判定は所有者が行う。
 // REPORT_DATABASE_URL は読み取りに使う（書き込みはしない）。
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { AD_IDS, GATE0_CRITERIA, SURVEY_RULES } from "./gate0-criteria.mjs";
+import { AD_IDS, GATE0_CRITERIA, SEVEN_DAY_CRITERIA, SURVEY_RULES } from "./gate0-criteria.mjs";
 
 const NA = "未取得";
 
-/** CSV（ヘッダー付き、カンマ区切り、引用符なし）を読む */
+/** CSV で「全広告の合計」を表す行の utm_content（Meta の書き出しの合計行など）。広告別の集計には使わない */
+export const CSV_TOTAL_LABELS = Object.freeze(["合計", "total", "全体"]);
+const isTotalLabel = (v) => CSV_TOTAL_LABELS.includes(String(v).toLowerCase());
+
+/**
+ * CSV（ヘッダー付き、カンマ区切り、引用符なし）を読む。
+ * - 任意の `date` 列（YYYY-MM-DD・日本時間）。空欄の行は期間の合計として扱う（D-017。既存の形式もそのまま読める）
+ * - utm_content が「合計」「total」の行は全広告の合計行（広告別の集計には使わない）
+ */
 export function parseAdMetricsCsv(text) {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
   if (lines.length === 0) return [];
   const header = lines[0].split(",").map((h) => h.trim());
   const required = ["utm_content", "spend_jpy", "impressions", "clicks"];
   for (const r of required) if (!header.includes(r)) throw new Error(`CSV に列 ${r} がありません`);
+  const hasDate = header.includes("date");
   return lines.slice(1).map((line) => {
     const cells = line.split(",").map((c) => c.trim());
     const row = Object.fromEntries(header.map((h, i) => [h, cells[i] ?? ""]));
@@ -30,8 +39,54 @@ export function parseAdMetricsCsv(text) {
     for (const k of ["spend", "impressions", "clicks"]) {
       if (Number.isNaN(parsed[k])) throw new Error(`CSV の ${row.utm_content} の ${k} が数値ではありません`);
     }
+    if (hasDate) {
+      const d = row.date;
+      if (d !== "" && !isValidDate(d)) throw new Error(`CSV の ${row.utm_content} の date が YYYY-MM-DD ではありません`);
+      parsed.date = d === "" ? null : d;
+    }
+    if (isTotalLabel(row.utm_content)) parsed.total = true;
     return parsed;
   });
+}
+
+function isValidDate(d) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const t = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+}
+
+/** 値の合計。1 つでも未取得（null）があれば未取得 */
+const sumKnown = (vals) => (vals.length === 0 || vals.some((v) => v === null || v === undefined) ? null : vals.reduce((a, b) => a + b, 0));
+const METRIC_KEYS = ["spend", "impressions", "clicks"];
+const sumMetrics = (list) => Object.fromEntries(METRIC_KEYS.map((k) => [k, sumKnown(list.map((r) => r[k]))]));
+
+/**
+ * CSV の行を、広告別の期間合計・日別の合計（広告 A・B）・CSV の合計行に分ける。
+ * - 広告別: date が空の行があればそれを使う。なければ日別の行を合計する（1 日でも未取得なら未取得）
+ * - 日別: 広告別の行を日ごとに合計する。その日に広告別の行がなく合計行だけあれば、合計行を使う
+ * - 同じ広告・同じ日の行が 2 つあればエラー（二重入力を足し合わせない）
+ */
+export function aggregateAdMetrics(parsed) {
+  const seen = new Set();
+  for (const r of parsed) {
+    const key = `${r.total ? "(total)" : r.utm_content}|${r.date ?? ""}`;
+    if (seen.has(key)) throw new Error(`CSV に同じ広告・同じ日の行が 2 つあります（${r.utm_content} ${r.date ?? "期間の合計"}）`);
+    seen.add(key);
+  }
+  const ads = parsed.filter((r) => !r.total);
+  const perAd = [...new Set(ads.map((r) => r.utm_content))].sort().map((id) => {
+    const own = ads.filter((r) => r.utm_content === id);
+    const undated = own.find((r) => !r.date);
+    return { utm_content: id, ...(undated ? sumMetrics([undated]) : sumMetrics(own)) };
+  });
+  const dates = [...new Set(parsed.map((r) => r.date).filter(Boolean))].sort();
+  const daily = dates.map((date) => {
+    const adRows = ads.filter((r) => r.date === date && AD_IDS.includes(r.utm_content));
+    const totalRow = parsed.find((r) => r.total && r.date === date);
+    return { date, ...(adRows.length ? sumMetrics(adRows) : totalRow ? sumMetrics([totalRow]) : sumMetrics([])) };
+  });
+  const csvTotalRow = parsed.find((r) => r.total && !r.date);
+  return { perAd, daily, csvTotal: csvTotalRow ? sumMetrics([csvTotalRow]) : null };
 }
 
 const ratio = (n, d) => (n === null || d === null || d === undefined || d === 0 ? null : n / d);
@@ -81,7 +136,7 @@ export function compareRates(a, b) {
 }
 
 /** 広告（utm_content）ごとの指標を計算する */
-export function computeRows({ funnel, summary, adMetrics }) {
+export function computeRows({ funnel, summary, adMetrics, stages = null }) {
   const keys = new Set([...funnel.map((f) => f.utm_content), ...summary.map((x) => x.utm_content), ...adMetrics.map((a) => a.utm_content)]);
   return [...keys].sort().map((key) => {
     const f = funnel.find((x) => x.utm_content === key);
@@ -89,6 +144,10 @@ export function computeRows({ funnel, summary, adMetrics }) {
     const sRows = summary.filter((x) => x.utm_content === key);
     const sumOf = (k) => (sRows.length === 0 ? null : sRows.reduce((acc, x) => acc + Number(x[k] ?? 0), 0));
     const a = adMetrics.find((x) => x.utm_content === key);
+    // 段階別（50% スクロール・ボタン押下・入力開始）の期間の件数。イベントから直接数える（main を参照）
+    // stages を渡さないとき（取得していない）は未取得。渡したときに行がない広告は、そのイベントが 0 件
+    const st = stages?.find((x) => x.utm_content === key);
+    const stageOf = (k) => (stages === null ? null : st ? Number(st[k] ?? 0) : 0);
     const spend = a ? a.spend : null;
     const impressions = a ? a.impressions : null;
     const clicks = a ? a.clicks : null;
@@ -102,6 +161,10 @@ export function computeRows({ funnel, summary, adMetrics }) {
       ctr: ratio(clicks, impressions),
       cpc: ratio(spend, clicks),
       lp_sessions: lp,
+      scroll_50_sessions: stageOf("scroll_50_sessions"),
+      cta_click_sessions: stageOf("cta_click_sessions"),
+      form_start_sessions: stageOf("form_start_sessions"),
+      engaged_sessions: stageOf("engaged_sessions"),
       form_view_sessions: f ? Number(f.form_view_sessions) : null,
       form_submit_sessions: f ? Number(f.form_submit_sessions) : null,
       signups_created: f ? Number(f.signups_created) : null,
@@ -229,11 +292,153 @@ export function evaluateGate0({ rows, stats, criteria = GATE0_CRITERIA }) {
   return { checks, candidate, totals: { spend, adConfirmed, confirmed, lp, cost } };
 }
 
+/**
+ * 割合（分子 ÷ 分母）と、算出できない理由。分子が分母を上回る（単位や数え方が違う、計測漏れなど）ときは算出しない
+ * @returns {{ rate: number | null, problem: string | null }}
+ */
+export function safeRate(n, d, overLabel = "分子が分母を上回る") {
+  if (n === null || n === undefined || d === null || d === undefined) return { rate: null, problem: NA };
+  if (!Number.isFinite(n) || !Number.isFinite(d) || n < 0 || d < 0) return { rate: null, problem: "値が不正" };
+  if (d === 0) return { rate: null, problem: NA };
+  if (n > d) return { rate: null, problem: `算出不可（${overLabel}）` };
+  return { rate: n / d, problem: null };
+}
+
+/** 段階別の表の段階（D-017 の 3。分母はすべて LP ビュー） */
+export const FUNNEL_STAGES = Object.freeze([
+  { key: "lp_sessions", label: "LP ビュー", unit: "セッション" },
+  { key: "scroll_50_sessions", label: "50% スクロール", unit: "セッション" },
+  { key: "engaged_sessions", label: "ボタン押下・入力開始", unit: "セッション" },
+  { key: "form_submit_sessions", label: "フォーム送信", unit: "セッション" },
+  { key: "signups_created", label: "仮登録", unit: "登録" },
+  { key: "signups_confirmed", label: "確認済み登録", unit: "登録" },
+]);
+
+/** 段階の件数と、LP ビューに対する通過率（件数が LP ビューを超えるときは「算出不可」） */
+export function stageCell(count, lp) {
+  if (count === null || count === undefined) return NA;
+  const r = safeRate(count, lp, "LP ビューを上回る");
+  return `${count}（${r.problem === null ? pct(r.rate) : r.problem.startsWith("算出不可") ? "算出不可" : r.problem}）`;
+}
+
+const sumAds = (rows, k) => {
+  const list = AD_IDS.map((id) => rows.find((r) => r.utm_content === id));
+  return list.reduce((acc, r) => acc + (r?.[k] ?? 0), 0);
+};
+const sumAdsKnown = (rows, k) => sumKnown(AD_IDS.map((id) => rows.find((r) => r.utm_content === id)?.[k] ?? null));
+
+/**
+ * 7 日間テストの判断指標（D-017 の 4）。広告 A・B（1 広告セット）の合計で見る。最終基準（D-013）の判定には使わない。
+ * 基準が null の指標は観察のみ。返すのは照合表と「判断の候補」の下書きで、判断は所有者が行う
+ */
+export function evaluate7Day({ rows, criteria = SEVEN_DAY_CRITERIA }) {
+  const spend = sumAdsKnown(rows, "spend");
+  const clicks = sumAdsKnown(rows, "clicks");
+  const lp = sumAds(rows, "lp_sessions");
+  const scroll = sumAds(rows, "scroll_50_sessions");
+  const engaged = sumAds(rows, "engaged_sessions");
+  const stagesMissing = AD_IDS.every((id) => (rows.find((r) => r.utm_content === id)?.scroll_50_sessions ?? null) === null);
+  const created = sumAds(rows, "signups_created");
+  const confirmed = sumAds(rows, "signups_confirmed");
+
+  const checks = [];
+  const add = (area, label, definition, value, target, status) => checks.push({ area, label, definition, value, target, status });
+  const observe = (area, label, definition, n, d, min, overLabel) => {
+    const r = safeRate(n, d, overLabel);
+    const value = r.problem === null ? `${pct(r.rate)}（${n}/${d}）` : r.problem;
+    const status = r.problem !== null ? "判断できない" : min === null ? "観察のみ（基準未設定）" : r.rate >= min ? "目安以上" : "目安未満";
+    add(area, label, definition, value, min === null ? "基準未設定" : `${pct(min)}以上`, status);
+  };
+
+  // 入口の反応
+  const cpc = spend === null || clicks === null || clicks === 0 ? null : spend / clicks;
+  add(
+    "入口の反応",
+    "実測 CPC",
+    "広告費 ÷ Meta のクリック",
+    cpc === null ? NA : yen(cpc),
+    `${yen(criteria.strongCpcMaxJpy)}以下で「引きが強い」目安`,
+    cpc === null ? "判断できない（広告費・クリックが未取得、またはクリック 0）" : cpc <= criteria.strongCpcMaxJpy ? "目安を満たす（引きが強い候補）" : "目安に届かない",
+  );
+  observe("入口の反応", "LP 到達率", "自前の LP ビュー ÷ Meta のクリック", lp, clicks, criteria.lpArrivalMinRate, "LP ビューがクリックを上回る。数え方の違いの可能性");
+  // 関心の深さ
+  observe("関心の深さ", "50% スクロール率", "50% スクロール ÷ LP ビュー", stagesMissing ? null : scroll, lp, criteria.scroll50MinRate, "LP ビューを上回る");
+  observe("関心の深さ", "ボタン押下・入力開始の率", "（ボタン押下または入力開始）÷ LP ビュー", stagesMissing ? null : engaged, lp, criteria.engagedMinRate, "LP ビューを上回る");
+  observe("関心の深さ", "仮登録率", "仮登録 ÷ LP ビュー", created, lp, criteria.signupMinRate, "LP ビューを上回る");
+  // 導線の健全性
+  const conf = safeRate(confirmed, created, "確認済みが仮登録を上回る");
+  add(
+    "導線の健全性",
+    "メール確認率（累計）",
+    "確認済み登録 ÷ 仮登録",
+    conf.problem === null ? `${pct(conf.rate)}（${confirmed}/${created}）` : conf.problem,
+    `${pct(criteria.confirmSuspectBelowRate)}未満で不達・案内不備の疑い`,
+    conf.problem !== null ? "判断できない" : conf.rate < criteria.confirmSuspectBelowRate ? "要確認（メール不達・案内不備の疑い）" : "疑いの目安に当たらない",
+  );
+
+  const hold = [];
+  if (lp < criteria.minLpViews) hold.push(`広告 A・B の LP ビューが ${lp}（下限 ${criteria.minLpViews}・仮）未満`);
+  const findings = checks
+    .filter((c) => c.status.startsWith("目安を満たす") || c.status.startsWith("目安に届かない") || c.status.startsWith("要確認") || c.status === "目安未満" || c.status === "目安以上")
+    .map((c) => `${c.area}: ${c.label}が${c.status}`);
+  const candidate = hold.length
+    ? `判断保留の候補（${hold.join("・")}）`
+    : findings.length
+      ? `所見の候補（${findings.join("／")}）`
+      : "所見の候補なし（数値の基準がある指標を判断できない）";
+  return { checks, candidate, totals: { spend, clicks, lp, created, confirmed } };
+}
+
+/**
+ * 広告 A/B の比較。各広告のクリックが少ない（または未取得）ときは比較しない（D-017）。
+ * 比べるときも、区間が重ならない場合に「傾向」と書くだけで、優劣は断定しない
+ */
+export function compareAds(a, b, criteria = SEVEN_DAY_CRITERIA) {
+  const min = criteria.minClicksPerAdToCompare;
+  const few = [a, b].filter((r) => r.clicks === null || r.clicks === undefined || r.clicks < min).map((r) => r.utm_content);
+  if (few.length) return `比較できません（クリックが ${min}（仮）未満、または未取得: ${few.join("・")}）`;
+  return compareRates(a, b);
+}
+
+const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+/** YYYY-MM-DD の曜日（日本語 1 文字） */
+export function weekdayJa(date) {
+  return WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+}
+
+const DAILY_KEYS = ["lp_sessions", "scroll_50_sessions", "engaged_sessions", "form_submit_sessions", "signups_created", "signups_confirmed", "surveys_answered"];
+
+/**
+ * 日別の件数（広告 A・B の合計）と累計。dbDaily は waitlist.funnel_by_creative_daily の行、adDaily は CSV の日別の合計。
+ * 1 マスの割合は出さない（少数のため。EXPERIMENT_PLAN.md 4.2）
+ */
+export function computeDaily({ dbDaily = [], adDaily = [] }) {
+  const ads = dbDaily.filter((r) => AD_IDS.includes(r.utm_content));
+  const days = [...new Set([...ads.map((r) => String(r.day)), ...adDaily.map((r) => r.date)])].sort();
+  const cum = { lp_sessions: 0, signups_created: 0, signups_confirmed: 0 };
+  return days.map((day) => {
+    const list = ads.filter((r) => String(r.day) === day);
+    const counts = Object.fromEntries(DAILY_KEYS.map((k) => [k, list.reduce((acc, r) => acc + Number(r[k] ?? 0), 0)]));
+    for (const k of Object.keys(cum)) cum[k] += counts[k];
+    const ad = adDaily.find((r) => r.date === day);
+    return {
+      day,
+      weekday: weekdayJa(day),
+      spend: ad ? ad.spend : null,
+      clicks: ad ? ad.clicks : null,
+      ...counts,
+      cum_lp_sessions: cum.lp_sessions,
+      cum_signups_created: cum.signups_created,
+      cum_signups_confirmed: cum.signups_confirmed,
+    };
+  });
+}
+
 function renderSurveyRates(label, st) {
   return `- ${label}: ${st.rate === null ? NA : pct(st.rate)}（${st.hits}/${st.valid}人${st.ci ? `、95% 区間 ${pct(st.ci[0])}〜${pct(st.ci[1])}` : ""}）。この質問の未回答 ${st.unanswered}人`;
 }
 
-export function renderReport({ rows, survey, generatedAt, surveyRows = [], testSignups = null }) {
+export function renderReport({ rows, survey, generatedAt, surveyRows = [], testSignups = null, daily = [], csvTotal = null }) {
   const total = (k) => {
     const vals = rows.map((r) => r[k]);
     return vals.some((v) => v === null) ? null : vals.reduce((x, y) => x + y, 0);
@@ -266,12 +471,16 @@ export function renderReport({ rows, survey, generatedAt, surveyRows = [], testS
     `- 広告 A / B の比較: ${(() => {
       const a = rows.find((r) => r.utm_content === "ad_a_v1");
       const b = rows.find((r) => r.utm_content === "ad_b_v1");
-      return a && b ? compareRates(a, b) : "データ不足（比較できません）";
-    })()}`,
+      return a && b ? compareAds(a, b) : "データ不足（比較できません）";
+    })()}。少額テストのため統計的に十分ではなく、優劣は断定しない`,
     "",
     `- 総広告費: ${yen(total("spend"))}`,
     `- 確認済み登録（合計）: ${int(total("signups_confirmed"))}`,
+    ...(csvTotal ? [`- CSV の合計行（照合用）: 広告費 ${yen(csvTotal.spend)}・表示回数 ${int(csvTotal.impressions)}・クリック ${int(csvTotal.clicks)}`] : []),
     "",
+    ...renderStages(rows),
+    ...renderDaily(daily),
+    ...render7Day(rows),
     ...renderBreakdown(rows, surveyRows, testSignups),
     ...renderEvaluation(rows, surveyRows),
     "## 任意アンケート",
@@ -293,10 +502,67 @@ export function renderReport({ rows, survey, generatedAt, surveyRows = [], testS
     "- LP 訪問・フォーム表示はブラウザのタブ単位の識別子で重複を除外しており、同じ人が別のタブ・端末で訪れると別に数える",
     "- 計測の送信がブロックされる環境（一部の広告ブロッカー等）では LP 訪問が少なく数えられる。登録・確認はサーバー側で記録するため影響を受けない",
     "- 広告費・表示回数・クリックは Meta 広告マネージャーの値を手入力したもの",
-    "- 広告間の差が小さい場合は、優劣不明として扱う",
+    "- 広告間の差が小さい場合は、優劣不明として扱う。各広告のクリックが少ないときは比較しない",
+    "- 50% スクロール・ボタン押下・入力開始は G0-14（Issue #59）で追加した計測。追加より前の流入では記録されていない",
     "",
   ];
   return lines.join("\n");
+}
+
+/** 段階別の件数と通過率（広告別。分母は LP ビュー） */
+function renderStages(rows) {
+  return [
+    "## 段階別の件数と通過率（D-017）",
+    "",
+    "括弧内は LP ビューに対する割合。件数が LP ビューを上回るときは「算出不可」。",
+    "",
+    `| 広告（utm_content） | ${FUNNEL_STAGES.map((s) => `${s.label}（${s.unit}）`).join(" | ")} |`,
+    `|---|${FUNNEL_STAGES.map(() => "---").join("|")}|`,
+    ...rows.map((r) => `| ${r.utm_content} | ${FUNNEL_STAGES.map((s) => (s.key === "lp_sessions" ? int(r.lp_sessions) : stageCell(r[s.key], r.lp_sessions))).join(" | ")} |`),
+    "",
+    "- セッションはブラウザのタブ単位、登録はメールアドレス単位で、単位が違う。仮登録・確認済み登録の割合は目安として読む",
+    "- 「ボタン押下・入力開始」は、ヒーローの登録ボタンを押したか、メール欄に入力を始めたセッション（同じセッションは 1 回）",
+    "",
+  ];
+}
+
+/** 日別の件数（曜日つき）と累計 */
+function renderDaily(daily) {
+  if (daily.length === 0) return ["## 日別の件数（広告 A・B の合計）", "", `日別のデータ: ${NA}`, ""];
+  return [
+    "## 日別の件数（広告 A・B の合計）",
+    "",
+    "| 日付（日本時間） | 広告費 | クリック | LP ビュー | 50% スクロール | ボタン押下・入力開始 | フォーム送信 | 仮登録 | 確認 | アンケート回答 | 累計 LP ビュー | 累計 仮登録 | 累計 確認 |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ...daily.map(
+      (d) =>
+        `| ${d.day}（${d.weekday}） | ${yen(d.spend)} | ${int(d.clicks)} | ${d.lp_sessions} | ${d.scroll_50_sessions} | ${d.engaged_sessions} | ${d.form_submit_sessions} | ${d.signups_created} | ${d.signups_confirmed} | ${d.surveys_answered} | ${d.cum_lp_sessions} | ${d.cum_signups_created} | ${d.cum_signups_confirmed} |`,
+    ),
+    "",
+    "- 少数のため、1 マスの割合は出さない。件数と累計で見る",
+    "- 確認は「その日に確認された数」で、その日に仮登録した人の確認率ではない（確認は翌日以降になることがある）。確認率は期間の累計で見る",
+    "- セッションは日ごとに重複を除くため、日をまたいだ同じタブは各日に数える。日別の合計は期間の値と一致しないことがある",
+    "- 広告費・クリックは CSV の日別の行（`date` 列）から。日別の行がなければ未取得",
+    "",
+  ];
+}
+
+/** 7 日間テストの判断指標（D-017） */
+function render7Day(rows) {
+  const ev = evaluate7Day({ rows });
+  return [
+    "## 7 日間テストの判断指標（DECISIONS.md D-017）",
+    "",
+    "> 最終基準（D-013）とは別枠の目安です。合否には使いません。数値の基準があるのは実測 CPC とメール確認率だけで、ほかは観察のみです。判断は所有者が行います。",
+    "",
+    "| 観点 | 指標 | 定義 | 実測 | 目安 | 照合 |",
+    "|---|---|---|---|---|---|",
+    ...ev.checks.map((c) => `| ${c.area} | ${c.label} | ${c.definition} | ${c.value} | ${c.target} | ${c.status} |`),
+    "",
+    `- 判断の候補（下書き）: **${ev.candidate}**`,
+    `- LP ビューの下限: ${SEVEN_DAY_CRITERIA.minLpViews}（仮）。広告 A・B（1 広告セット）の合計で見る`,
+    "",
+  ];
 }
 
 /** 登録人数の内訳（テスト・重複・解除済みを分ける） */
@@ -362,21 +628,37 @@ async function main() {
   const url = process.env.REPORT_DATABASE_URL;
   if (!url) throw new Error("REPORT_DATABASE_URL を指定してください");
   const csvPath = process.argv[2];
-  const adMetrics = csvPath ? parseAdMetricsCsv(readFileSync(csvPath, "utf8")) : [];
+  const ad = aggregateAdMetrics(csvPath ? parseAdMetricsCsv(readFileSync(csvPath, "utf8")) : []);
   const { default: postgres } = await import("postgres");
   const sql = postgres(url, { max: 1, prepare: false });
   try {
     await sql`set default_transaction_read_only = on`;
     const funnel = await sql`select * from waitlist.funnel_by_creative`;
     const summary = await sql`select * from waitlist.signup_summary_by_creative`;
+    // 段階別の期間の件数（重複除外は funnel_by_creative と同じ: イベント名ごとの異なる session_id。EXPERIMENT_PLAN.md 4.2）
+    const stages = await sql`
+      select
+        coalesce(utm_content, '(none)') as utm_content,
+        count(distinct session_id) filter (where name = 'scroll_50')::int as scroll_50_sessions,
+        count(distinct session_id) filter (where name = 'cta_click')::int as cta_click_sessions,
+        count(distinct session_id) filter (where name = 'form_start')::int as form_start_sessions,
+        count(distinct session_id) filter (where name in ('cta_click', 'form_start'))::int as engaged_sessions
+      from waitlist.events
+      where not is_test and session_id is not null and name in ('scroll_50', 'cta_click', 'form_start')
+      group by 1`;
+    const dbDaily = await sql`
+      select day::text as day, utm_content, lp_sessions, scroll_50_sessions, engaged_sessions, form_submit_sessions,
+        signups_created, signups_confirmed, surveys_answered
+      from waitlist.funnel_by_creative_daily`;
     const surveyRows = await sql`
       select survey, coalesce(utm_content, '(none)') as utm_content from waitlist.signups
       where not is_test and confirmed_at is not null and survey is not null`;
     const [{ test_signups: testSignups }] = await sql`
       select count(*)::int as test_signups from waitlist.signups where is_test`;
-    const rows = computeRows({ funnel, summary, adMetrics });
+    const rows = computeRows({ funnel, summary, adMetrics: ad.perAd, stages });
+    const daily = computeDaily({ dbDaily, adDaily: ad.daily });
     console.log(
-      renderReport({ rows, survey: aggregateSurvey(surveyRows), surveyRows, testSignups, generatedAt: new Date().toISOString() }),
+      renderReport({ rows, survey: aggregateSurvey(surveyRows), surveyRows, testSignups, daily, csvTotal: ad.csvTotal, generatedAt: new Date().toISOString() }),
     );
   } finally {
     await sql.end();
