@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { clientKeyFrom, getWaitlist, isSameOrigin, WaitlistConfigError } from "@/server/waitlist";
+import { clientKeyFrom, getWaitlist, checkSameOrigin, WaitlistConfigError } from "@/server/waitlist";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     console.error(e instanceof WaitlistConfigError ? `[waitlist] ${e.message}` : "[waitlist] init failed");
     return NextResponse.json({ error: "unavailable" }, { status: 503 });
   }
-  if (!isSameOrigin(request.headers.get("origin"), waitlist.env.baseUrl)) {
+  if (!checkSameOrigin("POST /api/waitlist", request.headers.get("origin"), waitlist.env.baseUrl)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   if (!request.headers.get("content-type")?.includes("application/json")) {

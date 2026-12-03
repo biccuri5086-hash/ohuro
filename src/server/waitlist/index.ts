@@ -79,14 +79,48 @@ export function getWaitlist(): { service: WaitlistService; env: WaitlistEnv } {
   return cached;
 }
 
+/**
+ * 同一オリジン検査で拒否する理由を返す（一致すれば null）。
+ * ログに出してよい情報だけを返す: Origin は URL の origin 部分（scheme://host:port）に正規化し、
+ * パス・クエリ・メールアドレス・トークンは含めない。
+ */
+export function originMismatchReason(originHeader: string | null, baseUrl: string): string | null {
+  if (!originHeader) return "Origin ヘッダーがありません";
+  let expected: string;
+  try {
+    expected = new URL(baseUrl).origin;
+  } catch {
+    return "APP_BASE_URL を URL として解釈できません";
+  }
+  let actual: string;
+  try {
+    actual = new URL(originHeader).origin;
+  } catch {
+    return originHeader === "null" ? "Origin が null です" : "Origin ヘッダーを URL として解釈できません";
+  }
+  if (actual === "null") return "Origin が null です";
+  return actual === expected ? null : `Origin ${actual} が APP_BASE_URL の ${expected} と一致しません`;
+}
+
 /** 同一オリジンからの送信かを検査する（CSRF 対策） */
 export function isSameOrigin(originHeader: string | null, baseUrl: string): boolean {
-  if (!originHeader) return false;
-  try {
-    return new URL(originHeader).origin === new URL(baseUrl).origin;
-  } catch {
-    return false;
-  }
+  return originMismatchReason(originHeader, baseUrl) === null;
+}
+
+/**
+ * 同一オリジン検査を行い、拒否したときは理由をログに 1 行残す（本番での原因の特定用。Issue #64）。
+ * 判定は isSameOrigin と同じ。
+ */
+export function checkSameOrigin(
+  route: string,
+  originHeader: string | null,
+  baseUrl: string,
+  log: (msg: string) => void = console.warn,
+): boolean {
+  const reason = originMismatchReason(originHeader, baseUrl);
+  if (reason === null) return true;
+  log(`[waitlist] ${route} を拒否しました（同一オリジン検査）: ${reason}`);
+  return false;
 }
 
 /** 送信元識別子。Vercel では x-forwarded-for の先頭がクライアント IP */

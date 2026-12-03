@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getWaitlist, isSameOrigin } from "@/server/waitlist";
+import { getWaitlist, checkSameOrigin } from "@/server/waitlist";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   try {
     const waitlist = getWaitlist();
     base = waitlist.env.baseUrl;
-    if (isSameOrigin(request.headers.get("origin"), base)) {
+    if (checkSameOrigin("POST /api/waitlist/confirm", request.headers.get("origin"), base)) {
       const form = await request.formData();
       // 宣伝メールの同意は、確認ページでメールの受信者が選んだ値だけを使う
       const marketingOptIn = form.get("marketing_opt_in") === "on";
