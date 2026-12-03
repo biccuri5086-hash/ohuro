@@ -1,5 +1,19 @@
 import type { NextConfig } from "next";
 
+const LAB_CSP = [
+  "default-src 'self'",
+  // Next.js のインライン スクリプトと、開発サーバーの eval、MediaPipe の WASM のため
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -20,6 +34,9 @@ const nextConfig: NextConfig = {
       { source: "/unsubscribe", headers: [{ key: "Referrer-Policy", value: "same-origin" }] },
       { source: "/survey", headers: [{ key: "Referrer-Policy", value: "same-origin" }] },
       { source: "/survey/:path*", headers: [{ key: "Referrer-Policy", value: "same-origin" }] },
+      // 写真チェックの試作（Issue #38）: 画像を端末の外に出さないため、通信・画像の読み込み先を自分のオリジンに限る。
+      // MediaPipe には利用状況を外部へ送る処理が含まれるため、connect-src 'self' で止める（lab/assets.json）
+      { source: "/lab/:path*", headers: [{ key: "Content-Security-Policy", value: LAB_CSP }, { key: "X-Robots-Tag", value: "noindex" }] },
     ];
   },
 };

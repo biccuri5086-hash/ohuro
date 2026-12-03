@@ -34,3 +34,6 @@ tmp-captures/
 
 # 画面スクリーンショット検証の出力（Issue #25）。基準画像は git の参照から作るためコミットしない
 .art-shots/
+
+# 写真チェックの試作（Issue #38）の WASM。build・dev の前に node_modules から写す（lab/assets.json）
+public/lab/mediapipe/
