@@ -271,11 +271,11 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 
 ## D-020: 写真チェックの試作（G1-2）に MediaPipe と EfficientNet-Lite0 を使う
 - 日付: 2026-12-03
-- 状態: 決定（所有者がセッション内で選択）
+- 状態: 承認（所有者が PR #71 に承認コメントを記載）
 - 種別: 依存の追加（Gate 1 の試作）
 - 提案者: Claude Code（① MediaPipe＋EfficientNet-Lite0 int8／② TensorFlow.js の MobileNet を、利用条件・大きさ・保守状況とともに提示）
 - 承認者: 所有者（2026-12-03 のセッション内で、方式 A＋C を選び、部品は「①で進める」と回答。Issue #38 に status:approved）
-- 承認の証跡: セッション内の所有者の回答、Issue #38
+- 承認の証跡: 所有者の承認コメント https://github.com/biccuri5086-hash/ohuro/pull/71#issuecomment-7383350111 、セッション内の所有者の回答、Issue #38
 - 変更内容:
   1. 方式 A（画像分類）に `@mediapipe/tasks-vision` 1.2.3（Apache-2.0。版を固定し、毎日の試験版は使わない）と、EfficientNet-Lite0 int8（Apache-2.0。約 5.4MB）を使う。出所・ハッシュ・利用条件は `lab/assets.json` に記録する
   2. 方式 C（2 枚の比較）は部品を使わず、自前のコードで書く
