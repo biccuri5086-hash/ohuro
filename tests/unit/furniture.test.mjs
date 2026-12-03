@@ -10,7 +10,7 @@ const css = readFileSync("src/app/globals.css", "utf8");
 const intro = readFileSync("src/components/lp/NorenIntro.tsx", "utf8");
 const comp = readFileSync("src/components/lp/Furniture.tsx", "utf8");
 
-describe("画像生成 AI の家具画像の台帳（Issue #66・D-015・D-016）", () => {
+describe("画像生成 AI の家具画像の台帳（Issue #66・D-015・D-018）", () => {
   it("置き場所の画像はすべて台帳に記録され、ハッシュが一致する", () => {
     expect(files.sort()).toEqual(ledger.furniture.map((f) => `${f.id}.webp`).sort());
     for (const f of ledger.furniture) expect(sha(f.file), f.id).toBe(f.sha256);
@@ -84,5 +84,12 @@ describe("LP の見た目（Issue #66 案B）", () => {
     const latest = Number(intro.match(/LATEST_START_MS = (\d+)/)[1]);
     expect(latest).toBeLessThan(fallback);
     expect(intro).toMatch(/performance\.now\(\) > LATEST_START_MS/);
+  });
+
+  it("端末に残す印は、プライバシーポリシーと DATA_HANDLING に書いてある", () => {
+    const privacy = readFileSync("src/app/privacy/page.tsx", "utf8");
+    expect(privacy).toContain("localStorage");
+    expect(privacy).toContain("送信せず");
+    expect(readFileSync("DATA_HANDLING.md", "utf8")).toContain("ohuro_noren_seen");
   });
 });

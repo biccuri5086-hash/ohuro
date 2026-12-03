@@ -12,7 +12,7 @@ import rotenburo from "@/assets/furniture/rotenburo.webp";
 import senmendai from "@/assets/furniture/senmendai.webp";
 import tansu from "@/assets/furniture/tansu.webp";
 
-// 画像生成 AI で作った家具のコンセプト画像（台帳: art/furniture.json、DECISIONS.md D-015・D-016）。
+// 画像生成 AI で作った家具のコンセプト画像（台帳: art/furniture.json、DECISIONS.md D-015・D-018）。
 // 開発中のコンセプトイメージとして表示する。のれん（開始演出用）は NorenIntro.tsx で読み込む。
 export const FURNITURE = {
   andon: { src: andon, name: "行灯" },
