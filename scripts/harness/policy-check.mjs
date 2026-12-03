@@ -145,17 +145,31 @@ export function checkDecisionEntries(text, changedLines) {
 }
 
 /** base からの差分で、DECISIONS.md の追加・変更された行番号（HEAD 側） */
+/**
+ * `git diff --unified=0` の出力から、変更後のファイルで変わった行の番号を集める。
+ * 削除だけのハンク（`+N,0`）は変更後に行が残らないため、削除した位置の前後の行（N と N+1）を変更行として扱う。
+ * 証跡の行だけを消す変更も、その記録の変更として検査するため（Codex 指摘 PR #74）。空行は checkDecisionEntries が無視する
+ */
+export function parseChangedLines(diffText) {
+  const lines = new Set();
+  for (const m of diffText.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
+    const startLine = Number(m[1]);
+    const count = m[2] === undefined ? 1 : Number(m[2]);
+    if (count === 0) {
+      if (startLine > 0) lines.add(startLine);
+      lines.add(startLine + 1);
+      continue;
+    }
+    for (let i = 0; i < count; i++) lines.add(startLine + i);
+  }
+  return lines;
+}
+
 function changedDecisionLines(base) {
   const out = execFileSync("git", ["diff", "--unified=0", `${base}...HEAD`, "--", "DECISIONS.md"], {
     encoding: "utf8",
   });
-  const lines = new Set();
-  for (const m of out.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
-    const startLine = Number(m[1]);
-    const count = m[2] === undefined ? 1 : Number(m[2]);
-    for (let i = 0; i < count; i++) lines.add(startLine + i);
-  }
-  return lines;
+  return parseChangedLines(out);
 }
 
 function walk(dir, out = []) {

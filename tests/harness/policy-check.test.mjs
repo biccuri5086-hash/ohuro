@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkDecisionEntries, checkDeletedFiles, checkPackageJson, checkSource } from "../../scripts/harness/policy-check.mjs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { checkDecisionEntries, checkDeletedFiles, checkPackageJson, checkSource, parseChangedLines } from "../../scripts/harness/policy-check.mjs";
 
 const USE_CLIENT = '"use client";\n';
 // 検出対象の書き方をそのまま書くとこのファイル自体が違反になるため、実行時に組み立てる
@@ -91,5 +95,32 @@ describe("DECISIONS.md の承認の証跡（Issue #72）", () => {
     const blank = second - 1;
     expect(text.split("\n")[blank - 1]).toBe("");
     expect(checkDecisionEntries(text, new Set([blank]))).toEqual([]);
+  });
+
+  it("証跡の行を消すだけの変更（削除だけのハンク）も、その記録の変更として検査する（Codex 指摘 PR #74）", () => {
+    const dir = mkdtempSync(join(tmpdir(), "policy-decisions-"));
+    try {
+      const git = (...args) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { encoding: "utf8" });
+      git("init", "-q");
+      const before = [entry("D-001", "承認", "人間が記録"), entry("D-107", "承認", url)].join("\n");
+      writeFileSync(join(dir, "DECISIONS.md"), before);
+      git("add", ".");
+      git("commit", "-q", "-m", "base");
+      const after = before.replace(`- 承認の証跡: ${url}\n`, "");
+      writeFileSync(join(dir, "DECISIONS.md"), after);
+      const diff = git("diff", "--unified=0", "--", "DECISIONS.md");
+      expect(diff).toMatch(/\+\d+,0 @@/);
+      const errors = checkDecisionEntries(after, parseChangedLines(diff));
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain("D-107");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("削除だけのハンクは、削除した位置の前後の行を変更行として扱う", () => {
+    expect([...parseChangedLines("@@ -3 +2,0 @@\n")]).toEqual([2, 3]);
+    expect([...parseChangedLines("@@ -1 +0,0 @@\n")]).toEqual([1]);
+    expect([...parseChangedLines("@@ -5,0 +6,2 @@\n")]).toEqual([6, 7]);
   });
 });
