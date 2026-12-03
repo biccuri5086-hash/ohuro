@@ -8,6 +8,7 @@
   - 現在のキャラクター・世界観を出発点にし、勝手に変えない。変更は「案」として提示し、承認後に実装する（Issue #27）
   - Figma・Frontend Design Plugin は導入しない。追加の有料サービスは事前承認が必要
   - **D-015（2026-11-24）で一部変更**: Gate 0 の LP・広告のコンセプト画像に限り、画像生成 AI（ChatGPT）のキャラクター画像を使う。台帳は `art/characters.json`、画像は `src/assets/characters/`
+  - **D-016（2026-12-03）**: 同じ方針で、家具の画像も LP に使う（案B「銭湯ののれん」と、初回だけの開始演出）。台帳は `art/furniture.json`、画像は `src/assets/furniture/`
 
 ## 文書一覧
 
@@ -39,7 +40,7 @@
 4. **ペットの表情・ポーズは 1 種類だけ**
 5. **単体のペットの湯気の中央が、viewBox の上端で切れている**（`M62 18c-5-6 3-11-1-17` の線の太さ分が y=0 を越える。`baseline/current-art-sheet.png` で確認できる）
 6. **パレットが 2 系統**。`Illustrations.tsx` の色と、広告の場面だけで使う色（`#b9a6f0` `#f7b267` `#9fb3c8` `#2e3a59` `#f1e4d6` `#e8f5fb` など）がある
-7. `prefers-reduced-motion` は `scroll-behavior` だけに対応（現行はアニメーションなし）
+7. `prefers-reduced-motion` は `scroll-behavior` だけに対応（現行はアニメーションなし） → **Issue #66 で LP に初回だけの開始演出を追加し、動きを減らす設定では出さないようにした**
 
 これらを直すのは Issue #24〜#27。本書では規格だけを定める。
 
