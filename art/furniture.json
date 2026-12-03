@@ -1,0 +1,239 @@
+{
+  "note": "画像生成 AI で作った家具画像の台帳（Issue #66、DECISIONS.md D-015・D-016）。Gate 0 の LP のコンセプト画像に限って使う。生成に使ったプロンプトは記録がない",
+  "termsCheck": {
+    "status": "キャラクター画像と同じ ChatGPT で生成。商用利用は可能と所有者が ChatGPT の規約で確認（2026-11-25）。生成物の権利の扱いは未記録",
+    "items": [
+      "商用利用（広告を含む）: 可（所有者確認）",
+      "生成物の権利: 未記録"
+    ],
+    "checkedAt": "2026-11-25",
+    "checkedBy": "所有者"
+  },
+  "notUsed": "受け取った 20 種のうち LP で使わない 8 種（bed・shelf・kyodai・tsuitate・coat-hanger・wagon・zabuton・clock）は取り込んでいない。元のシートは所有者がブランチ biccuri5086-hash-patch-1（コミット 4ae85b7）に置いたもの",
+  "furniture": [
+    {
+      "id": "senmendai",
+      "nameJa": "洗面台",
+      "file": "src/assets/furniture/senmendai.webp",
+      "sha256": "5cfec5d5d12178d1fe9579f78ba50ba7952f54c1986dc881b1ce00d53b330dc6",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "4d1baf9a-b874-4696-bbac-751158d1899d.png",
+        "originalSha256": "8f274b525617aa74f1ee1585840973d35488cbdd0c43ad63af58d16a8f2b2ab8",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの左下を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "rotenburo",
+      "nameJa": "露天風呂",
+      "file": "src/assets/furniture/rotenburo.webp",
+      "sha256": "44cf29c127775017be77f09a71037d29bb07484596496af26aaa97712fb28045",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "2026-11-25",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "ChatGPT 画像 2026年11月25日 23_30_03.png",
+        "originalSha256": "237fc710ccbf59a4f9cfa02044fa4a16be2c8239dc171eafc5c400388cd8cc1c",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの右下を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "furoisu",
+      "nameJa": "風呂いす",
+      "file": "src/assets/furniture/furoisu.webp",
+      "sha256": "ea84424797518407d650d548f6f06d1a03d10e01de24d0a9ec4e386773e5a030",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "4d1baf9a-b874-4696-bbac-751158d1899d.png",
+        "originalSha256": "8f274b525617aa74f1ee1585840973d35488cbdd0c43ad63af58d16a8f2b2ab8",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの左上を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "kago",
+      "nameJa": "脱衣かご",
+      "file": "src/assets/furniture/kago.webp",
+      "sha256": "dc463da40c57eccc2c9c5f7558b76786f17e7c7eab04db2e3811fbb2cdd0fb87",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "4d1baf9a-b874-4696-bbac-751158d1899d.png",
+        "originalSha256": "8f274b525617aa74f1ee1585840973d35488cbdd0c43ad63af58d16a8f2b2ab8",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの右上を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "tansu",
+      "nameJa": "たんす",
+      "file": "src/assets/furniture/tansu.webp",
+      "sha256": "f779ef18e705ab0f7a0c96534155636ee9d1fe77710349956e81eca2fa294db7",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "023b4551-2294-4752-bdd0-80537bf7a78e.png",
+        "originalSha256": "c50fb9bcd48db9b5323e1cfbfec05191263173a46eaac06186fdec4600dc8344",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの右下を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "marumado",
+      "nameJa": "丸窓",
+      "file": "src/assets/furniture/marumado.webp",
+      "sha256": "020400e7ad66897b6d439f7f567f9bd30296a7c81944269af431c28e888a00f4",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "f3a95406-7e34-46d5-9ce3-ab8784f7c17c.png",
+        "originalSha256": "b9bc1a0defa45f04731090a36de4281e61112c09004c1170d0b368fb1a65e731",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの左下を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "hanakazari",
+      "nameJa": "花飾り",
+      "file": "src/assets/furniture/hanakazari.webp",
+      "sha256": "98686a317d668f8b9d8a3c8ba566e745d6ecdbd0fa5e5113e7861562c2ddbd83",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "f3a95406-7e34-46d5-9ce3-ab8784f7c17c.png",
+        "originalSha256": "b9bc1a0defa45f04731090a36de4281e61112c09004c1170d0b368fb1a65e731",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの右下を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "bookshelf",
+      "nameJa": "本棚",
+      "file": "src/assets/furniture/bookshelf.webp",
+      "sha256": "0a9e04cafa4fc5a28115b31ffe86cb7984226612cc3cc05f0c93441d163b9d1e",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "2026-11-25",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "ChatGPT 画像 2026年11月25日 23_30_03.png",
+        "originalSha256": "237fc710ccbf59a4f9cfa02044fa4a16be2c8239dc171eafc5c400388cd8cc1c",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの左上を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "andon",
+      "nameJa": "行灯",
+      "file": "src/assets/furniture/andon.webp",
+      "sha256": "e700740d80404c3bcfbc716ebd0a25d7d511cd5f8c477234ca65ff5aabf96c83",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "f3a95406-7e34-46d5-9ce3-ab8784f7c17c.png",
+        "originalSha256": "b9bc1a0defa45f04731090a36de4281e61112c09004c1170d0b368fb1a65e731",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの左上を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "chabudai",
+      "nameJa": "ちゃぶ台",
+      "file": "src/assets/furniture/chabudai.webp",
+      "sha256": "a65f7629af87b5bd14f90eeb51a1efc13550a30d7454f880d9119f0e92632fc3",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "023b4551-2294-4752-bdd0-80537bf7a78e.png",
+        "originalSha256": "c50fb9bcd48db9b5323e1cfbfec05191263173a46eaac06186fdec4600dc8344",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの右上を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "rattan-chair",
+      "nameJa": "籐の椅子",
+      "file": "src/assets/furniture/rattan-chair.webp",
+      "sha256": "e9bbb2146128a4d60121be888caa237c15005668e29f2f335b248c7d85fac502",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "023b4551-2294-4752-bdd0-80537bf7a78e.png",
+        "originalSha256": "c50fb9bcd48db9b5323e1cfbfec05191263173a46eaac06186fdec4600dc8344",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの左下を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    },
+    {
+      "id": "noren-rod",
+      "nameJa": "のれん（棒）",
+      "file": "src/assets/furniture/noren-rod.webp",
+      "sha256": "b36f04ad8b3e44833099d90ef5e6db8d376b478dea1c6587f8995208f9e10d11",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "4d1baf9a-b874-4696-bbac-751158d1899d.png",
+        "originalSha256": "8f274b525617aa74f1ee1585840973d35488cbdd0c43ad63af58d16a8f2b2ab8",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの右下を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）。のれんの画像の上端 66px（棒と布の付け根）を切り出した（開始演出用）"
+    },
+    {
+      "id": "noren-left",
+      "nameJa": "のれん（左の布）",
+      "file": "src/assets/furniture/noren-left.webp",
+      "sha256": "8be41ee3a1efd19fcbd5e362d4154a8a46b84652663e25656dfe4c9ef4154e8e",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "4d1baf9a-b874-4696-bbac-751158d1899d.png",
+        "originalSha256": "8f274b525617aa74f1ee1585840973d35488cbdd0c43ad63af58d16a8f2b2ab8",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの右下を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）。のれんの画像の 60px より下を左右に半分ずつ分けた左側（開始演出用）"
+    },
+    {
+      "id": "noren-right",
+      "nameJa": "のれん（右の布）",
+      "file": "src/assets/furniture/noren-right.webp",
+      "sha256": "8b3b87fb1c6b9965f0539f0dc3261b4dfaea91a49672e88db7a0c7d4acbd9a13",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-03",
+        "originalFile": "4d1baf9a-b874-4696-bbac-751158d1899d.png",
+        "originalSha256": "8f274b525617aa74f1ee1585840973d35488cbdd0c43ad63af58d16a8f2b2ab8",
+        "originalSize": "1254x1254 PNG（4 種を 2x2 に並べたシート）"
+      },
+      "processing": "4 種を並べたシートの右下を切り出し、半透明（アルファ 40 未満）と小さな切れ端を消して、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）。のれんの画像の 60px より下を左右に半分ずつ分けた右側（開始演出用）"
+    }
+  ]
+}

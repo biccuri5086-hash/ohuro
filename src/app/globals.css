@@ -1,4 +1,4 @@
-/* おふろクエスト LP: スマホ最優先・2D ゲーム風・軽量（外部フォント・アニメーションなし） */
+/* おふろクエスト LP: スマホ最優先・2D ゲーム風・軽量（外部フォントなし。動きは初回だけの開始演出のみで、動きを減らす設定では出さない） */
 :root {
   color-scheme: light;
   --bg: #fdf6ec;
@@ -14,6 +14,11 @@
   --danger: #c0392b;
   --radius: 14px;
   --gutter: 16px;
+  /* 案B（銭湯ののれん）のセクションの枠と波の帯（Issue #66） */
+  --yu: #2f6f8f;
+  --yu-soft: #e8f6f6;
+  --yu-wave: #8fc9cf;
+  --yu-wave-light: #bfe3e6;
 }
 
 * {
@@ -61,7 +66,7 @@ h3 {
 /* ファーストビュー */
 .hero {
   text-align: center;
-  padding: 28px 0 12px;
+  padding: 20px 0 12px;
 }
 
 .badge {
@@ -75,11 +80,22 @@ h3 {
   font-weight: 700;
 }
 
-.hero-pet {
-  width: 160px;
-  height: 160px;
-  display: block;
-  margin: 0 auto 8px;
+/* 銭湯の洗い場の場面（家具の画像を重ねる。Issue #66 案B） */
+.bath {
+  position: relative;
+  height: 170px;
+  margin: 0 0 4px;
+}
+
+.bath img {
+  position: absolute;
+  height: auto;
+}
+
+.bath .hero-pet {
+  left: 34%;
+  top: 0;
+  width: 32%;
 }
 
 .hero-title {
@@ -108,9 +124,21 @@ h3 {
   margin: 28px 0;
   padding: 20px;
   background: var(--surface);
-  border: 3px solid var(--line);
+  border: 3px solid var(--yu);
   border-radius: var(--radius);
-  box-shadow: 0 4px 0 var(--line);
+  box-shadow: 0 4px 0 var(--yu);
+}
+
+/* セクションの上端の波（青海波）の帯 */
+.section::before {
+  content: "";
+  display: block;
+  height: 12px;
+  margin: -20px -20px 14px;
+  border-radius: 10px 10px 0 0;
+  background:
+    radial-gradient(circle at 50% 100%, var(--yu-wave-light) 0 6px, var(--yu-wave) 6px 8px, transparent 8px) 0 0 / 16px 12px,
+    var(--yu-soft);
 }
 
 .section-title {
@@ -147,6 +175,13 @@ h3 {
   flex: 0 0 48px;
 }
 
+.feature-photo {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  object-fit: contain;
+}
+
 .feature-title {
   font-size: 16px;
   margin: 0 0 4px;
@@ -161,23 +196,37 @@ h3 {
   margin: 16px 0 0;
 }
 
-.room-image {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-/* 部屋の絵のソファの上に、キャラクターの画像を重ねる（Issue #54） */
-.room-stage {
+/* 部屋の場面（家具の画像を重ねる。Issue #66） */
+.scene {
   position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 3px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: linear-gradient(#fbeed8 0 64%, #e9c99a 64% 100%);
 }
 
-.room-character {
+.scene::after {
+  content: "";
   position: absolute;
-  left: 37%;
-  top: 22%;
-  width: 26%;
+  left: 0;
+  right: 0;
+  top: 64%;
+  height: 4px;
+  background: #c99a62;
+}
+
+.scene img {
+  position: absolute;
   height: auto;
+}
+
+.scene .room-character {
+  left: 46%;
+  top: 44%;
+  width: 18%;
+  z-index: 1;
 }
 
 /* 写真チェック */
@@ -361,9 +410,136 @@ h3 {
   }
 }
 
+/* 初回だけの開始演出「のれんをくぐる」（Issue #66。src/components/lp/NorenIntro.tsx） */
+.nr-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  cursor: pointer;
+  background: #22304a;
+  /* JavaScript が動かないときの保険: 少し遅れて消える */
+  animation: nr-out 0.3s ease 1.6s forwards;
+}
+
+/* JavaScript で布を動かし始めたら、動きに合わせて消す */
+.nr-intro.nr-run {
+  animation: nr-out-run 0.3s ease 0.75s forwards;
+}
+
+.nr-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nr-noren {
+  position: absolute;
+  left: 50%;
+  top: 25%;
+  width: min(84vw, 420px);
+  transform: translateX(-50%);
+}
+
+.nr-noren img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 棒: 画像の両端（飾り）を切り、同じ色の棒を画面の外まで伸ばす */
+.nr-rod {
+  position: relative;
+  z-index: 2;
+}
+
+.nr-rod img {
+  position: relative;
+  clip-path: inset(0 11% 0 11%);
+}
+
+.nr-rod::before {
+  content: "";
+  position: absolute;
+  left: -60vw;
+  right: -60vw;
+  top: 36%;
+  height: 49%;
+  border-radius: 4px;
+  background: linear-gradient(#6a3205 0%, #c98a4c 18%, #ffd48d 30%, #dc934a 48%, #aa5f34 66%, #5d2408 100%);
+}
+
+.nr-panels {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  margin-top: -1.2%;
+}
+
+.nr-panel {
+  position: relative;
+  width: 50%;
+}
+
+/* 布をマスに分けたら、元の 1 枚の画像は隠す */
+.nr-panel.nr-folded img {
+  visibility: hidden;
+}
+
+.nr-cell {
+  position: absolute;
+  background-repeat: no-repeat;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.nr-shade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+
+/* ひだの山（明るい）と谷（暗い）。外側に向かって明るさが変わる */
+.nr-left.nr-hill {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%);
+}
+
+.nr-left.nr-valley {
+  background: linear-gradient(90deg, rgba(70, 35, 25, 0.14), rgba(70, 35, 25, 0.55));
+}
+
+.nr-right.nr-hill {
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%);
+}
+
+.nr-right.nr-valley {
+  background: linear-gradient(270deg, rgba(70, 35, 25, 0.14), rgba(70, 35, 25, 0.55));
+}
+
+@keyframes nr-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes nr-out-run {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
+  }
+  /* 動きを減らす設定では、開始演出を出さない */
+  .nr-intro {
+    display: none;
   }
 }
 
