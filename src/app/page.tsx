@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { CharacterImage } from "@/components/lp/Characters";
-import { CoinIcon, PhoneIcon, RoomIllustration, TowelIcon } from "@/components/lp/Illustrations";
-import { PageViewTracker, TrackedSignupForm } from "@/components/lp/Tracking";
+import { FurnitureImage } from "@/components/lp/Furniture";
+import { CoinIcon, TowelIcon } from "@/components/lp/Illustrations";
+import { NorenIntro } from "@/components/lp/NorenIntro";
+import { HeroCta, PageViewTracker, ScrollTracker, TrackedSignupForm } from "@/components/lp/Tracking";
 
 export const metadata: Metadata = {
   title: "おふろクエスト（開発中）| お風呂が、毎日の小さなクエストになる。",
@@ -13,7 +15,7 @@ const FEATURES = [
   {
     title: "お風呂までの|小さなクエスト",
     body: "「タオルを用意する」など、お風呂に入るまでの行動を小さなステップに分けて案内する予定です。",
-    icon: <TowelIcon className="feature-icon" />,
+    icon: <FurnitureImage id="kago" className="feature-icon feature-photo" sizes="64px" />,
   },
   {
     title: "入浴で|コインが貯まる",
@@ -33,12 +35,12 @@ const FEATURES = [
   {
     title: "家具や衣装を|集める",
     body: "集めた衣装でペットを着せ替えたり、家具をコレクションしたりできる予定です。",
-    icon: <TowelIcon className="feature-icon" title="衣装と家具" />,
+    icon: <FurnitureImage id="tansu" className="feature-icon feature-photo" sizes="64px" />,
   },
   {
     title: "横から見る|2Dマイホーム",
     body: "横から見た2Dの部屋に、集めた家具を置いて自分だけの部屋を作れる予定です。",
-    icon: <PhoneIcon className="feature-icon" title="マイホーム" />,
+    icon: <FurnitureImage id="marumado" className="feature-icon feature-photo" sizes="64px" />,
   },
 ];
 
@@ -69,10 +71,19 @@ const FAQ = [
 export default function Home() {
   return (
     <main className="lp">
+      <NorenIntro />
       <PageViewTracker />
+      <ScrollTracker />
       <header className="hero">
         <p className="badge">開発中のアプリです・公開日未定</p>
-        <CharacterImage id="mizuhane" className="hero-pet" priority sizes="160px" />
+        {/* 銭湯の洗い場の場面（家具の画像を重ねる。Issue #66 案B） */}
+        <div className="bath" role="img" aria-label="洗面台・お風呂・風呂いす・かごの並ぶお風呂場に、みずはねがいるイメージ（開発中のコンセプト）">
+          <FurnitureImage id="senmendai" decorative priority sizes="110px" style={{ left: 0, top: 22, width: "26%" }} />
+          <FurnitureImage id="rotenburo" decorative priority sizes="220px" style={{ left: "24%", top: 52, width: "52%" }} />
+          <CharacterImage id="mizuhane" className="hero-pet" priority sizes="130px" />
+          <FurnitureImage id="furoisu" decorative priority sizes="80px" style={{ left: "78%", top: 92, width: "19%" }} />
+          <FurnitureImage id="kago" decorative priority sizes="90px" style={{ left: "76%", top: 30, width: "22%" }} />
+        </div>
         <h1 className="hero-title">
           <span className="nb">お風呂が、</span>
           <span className="nb">毎日の小さな</span>
@@ -83,9 +94,9 @@ export default function Home() {
           <span className="nb">ガチャでペットや家具を集めて、</span>
           <span className="nb">自分だけの部屋を育てよう。</span>
         </p>
-        <a href="#signup" className="button-primary button-block">
+        <HeroCta>
           無料で事前登録する
-        </a>
+        </HeroCta>
         <p className="note">リリース情報をメールでお届けします。画像はすべて開発中のコンセプトイメージです。</p>
       </header>
 
@@ -123,9 +134,15 @@ export default function Home() {
           ))}
         </ul>
         <figure className="room">
-          <div className="room-stage">
-            <RoomIllustration className="room-image" />
-            <CharacterImage id="yuzunyan" className="room-character" sizes="120px" />
+          {/* 家具の画像を重ねて作る部屋の場面（Issue #66） */}
+          <div className="scene">
+            <FurnitureImage id="marumado" decorative sizes="130px" style={{ left: "38%", top: "6%", width: "24%" }} />
+            <FurnitureImage id="hanakazari" decorative sizes="60px" style={{ left: "72%", top: "8%", width: "11%" }} />
+            <FurnitureImage id="bookshelf" decorative sizes="150px" style={{ left: "3%", top: "30%", width: "28%" }} />
+            <FurnitureImage id="andon" decorative sizes="60px" style={{ left: "31%", top: "46%", width: "11%" }} />
+            <FurnitureImage id="chabudai" decorative sizes="140px" style={{ left: "42%", top: "62%", width: "26%" }} />
+            <FurnitureImage id="rattan-chair" decorative sizes="150px" style={{ left: "70%", top: "42%", width: "27%" }} />
+            <CharacterImage id="yuzunyan" className="room-character" sizes="100px" />
           </div>
           <figcaption className="note">2Dマイホームのイメージ（開発中のコンセプトイメージです）</figcaption>
         </figure>

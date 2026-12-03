@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildConfirmationEmail, createConsoleSender, createResendSender, maskEmail, redactUrlSecrets } from "@/server/waitlist/email";
-import { clientKeyFrom, isSameOrigin, readWaitlistEnv, WaitlistConfigError } from "@/server/waitlist";
+import {
+  checkSameOrigin,
+  clientKeyFrom,
+  isSameOrigin,
+  originMismatchReason,
+  readWaitlistEnv,
+  WaitlistConfigError,
+} from "@/server/waitlist";
 import { generateToken, hashToken, isWellFormedToken, keyedHash } from "@/server/waitlist/tokens";
 
 const sender = { operatorName: "テスト運営", contact: "contact@example.com" };
@@ -122,6 +129,40 @@ describe("リクエスト検査", () => {
     expect(isSameOrigin("https://evil.example", "https://ohuro.example")).toBe(false);
     expect(isSameOrigin(null, "https://ohuro.example")).toBe(false);
     expect(isSameOrigin("not a url", "https://ohuro.example")).toBe(false);
+  });
+  it("拒否の理由を返す（一致すれば null）", () => {
+    const base = "https://ohuro-quest.com";
+    expect(originMismatchReason("https://ohuro-quest.com", base)).toBeNull();
+    expect(originMismatchReason("https://ohuro-quest.com", "https://ohuro-quest.com/")).toBeNull();
+    expect(originMismatchReason(null, base)).toBe("Origin ヘッダーがありません");
+    expect(originMismatchReason("null", base)).toBe("Origin が null です");
+    expect(originMismatchReason("not a url", base)).toBe("Origin ヘッダーを URL として解釈できません");
+    expect(originMismatchReason("https://ohuro-quest.com", "not a url")).toBe("APP_BASE_URL を URL として解釈できません");
+    expect(originMismatchReason("https://www.ohuro-quest.com", base)).toBe(
+      "Origin https://www.ohuro-quest.com が APP_BASE_URL の https://ohuro-quest.com と一致しません",
+    );
+    expect(originMismatchReason("http://ohuro-quest.com", base)).toContain("一致しません");
+  });
+  it("理由には origin 部分だけを出し、パスやクエリは出さない", () => {
+    const reason = originMismatchReason("https://evil.example/path?token=secret-value", "https://ohuro-quest.com/x?y=1");
+    expect(reason).toBe("Origin https://evil.example が APP_BASE_URL の https://ohuro-quest.com と一致しません");
+    expect(reason).not.toContain("secret-value");
+    expect(reason).not.toContain("?");
+  });
+  it("拒否したときだけログに 1 行残し、判定は isSameOrigin と同じ", () => {
+    const cases: [string | null, string][] = [
+      ["https://ohuro.example", "https://ohuro.example"],
+      ["https://evil.example", "https://ohuro.example"],
+      [null, "https://ohuro.example"],
+      ["not a url", "https://ohuro.example"],
+    ];
+    for (const [origin, base] of cases) {
+      const logs: string[] = [];
+      const ok = checkSameOrigin("POST /api/waitlist", origin, base, (m) => logs.push(m));
+      expect(ok).toBe(isSameOrigin(origin, base));
+      expect(logs.length).toBe(ok ? 0 : 1);
+      if (!ok) expect(logs[0]).toMatch(/^\[waitlist\] POST \/api\/waitlist を拒否しました（同一オリジン検査）: /);
+    }
   });
   it("x-forwarded-for の先頭を送信元とする", () => {
     expect(clientKeyFrom(new Headers({ "x-forwarded-for": "203.0.113.5, 10.0.0.1" }))).toBe("203.0.113.5");
