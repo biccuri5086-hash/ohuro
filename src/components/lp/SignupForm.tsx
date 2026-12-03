@@ -17,7 +17,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   rate_limited: "短時間に多くの送信がありました。しばらく時間をおいてからお試しください。",
 };
 
-export function SignupForm({ onEvent }: { onEvent?: (name: "form_view" | "form_submit") => void }) {
+export type SignupFormEvent = "form_view" | "form_start" | "form_submit";
+
+export function SignupForm({ onEvent }: { onEvent?: (name: SignupFormEvent) => void }) {
   const [state, setState] = useState<State>({ kind: "idle" });
   const shownAt = useRef<number>(0);
   const utm = useRef<Utm>({});
@@ -111,6 +113,8 @@ export function SignupForm({ onEvent }: { onEvent?: (name: "form_view" | "form_s
         maxLength={254}
         placeholder="you@example.com"
         className="field-input"
+        // 入力の開始だけを記録する（入力内容は送らない）
+        onInput={() => onEvent?.("form_start")}
       />
       {/* Bot 対策（人には見えない入力欄。入力しないでください） */}
       <div className="hp" aria-hidden="true">
