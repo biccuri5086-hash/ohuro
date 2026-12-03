@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isLabEnabled, isLabPath } from "@/lib/lab/enabled";
 import { colorHistogram, compareFeatures, differenceHash, hammingDistance, histogramOverlap } from "@/lib/photo-check/compare";
-import { COMPARE_THRESHOLDS, judgeTowel, LAB_ASSETS, TOWEL_MIN_SCORE } from "@/lib/photo-check/config";
+import { CLASSIFY_MAX_RESULTS, COMPARE_THRESHOLDS, judgeTowel, LAB_ASSETS, TOWEL_LABELS, TOWEL_MIN_SCORE } from "@/lib/photo-check/config";
 import { proxy } from "@/proxy";
 
 const ledger = JSON.parse(readFileSync("lab/assets.json", "utf8"));
@@ -101,7 +101,30 @@ describe("方式 A: タオルらしさの判定（仮のしきい値）", () => 
   it("bath towel の確からしさがしきい値以上なら「タオルらしい」", () => {
     expect(judgeTowel([{ categoryName: "bath towel", score: TOWEL_MIN_SCORE }]).verdict).toBe("towel");
     expect(judgeTowel([{ categoryName: "bath towel", score: TOWEL_MIN_SCORE - 0.01 }]).verdict).toBe("not-sure");
-    expect(judgeTowel([{ categoryName: "dishrag", score: 0.9 }])).toEqual({ verdict: "not-sure", towelScore: 0 });
+    expect(judgeTowel([{ categoryName: "bathtub", score: 0.9 }])).toEqual({ verdict: "not-sure", towelScore: 0, parts: [] });
+  });
+
+  it("近いラベルの確からしさを合計して判定する（Issue #77 段階 1）", () => {
+    const split = [
+      { categoryName: "bath towel", score: 0.12 },
+      { categoryName: "dishrag", score: 0.1 },
+      { categoryName: "bathtub", score: 0.3 },
+    ];
+    expect(judgeTowel([{ categoryName: "bath towel", score: 0.12 }]).verdict).toBe("not-sure"); // 単独では足りない
+    const j = judgeTowel(split);
+    expect(j.verdict).toBe("towel");
+    expect(j.towelScore).toBeCloseTo(0.22);
+    expect(j.parts.map((c) => c.categoryName)).toEqual(["bath towel", "dishrag"]);
+  });
+
+  it("合計は 1 を超えず、ラベルは引数で差し替えられる", () => {
+    expect(judgeTowel([{ categoryName: "bath towel", score: 0.9 }, { categoryName: "dishrag", score: 0.8 }]).towelScore).toBe(1);
+    expect(judgeTowel([{ categoryName: "dishrag", score: 0.5 }], TOWEL_MIN_SCORE, ["bath towel"]).verdict).toBe("not-sure");
+  });
+
+  it("合算するラベルは bath towel を含み、モデルからは合算に足りる数の候補を受け取る", () => {
+    expect(TOWEL_LABELS).toContain("bath towel");
+    expect(CLASSIFY_MAX_RESULTS).toBeGreaterThan(5);
   });
 });
 
@@ -134,6 +157,7 @@ describe("画像を外に出さない・残さない（Issue #38・DATA_HANDLING
   it("撮影の案内は物だけを求め、結果を入浴の証明と言わない", () => {
     expect(component).toContain("人や体は写さないでください");
     expect(component).toContain("入浴したことの証明にはなりません");
+    expect(component).toContain("タオルの端や、畳んだ形");
     expect(component).not.toMatch(/入浴を証明します|入浴の証明になります|科学的/);
   });
 });
