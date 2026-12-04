@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ImageClassifier, ImageEmbedder } from "@mediapipe/tasks-vision";
 import { colorHistogram, compareFeatures, differenceHash, type CompareResult, type PhotoFeatures } from "@/lib/photo-check/compare";
 import styles from "./PhotoCheck.module.css";
-import { CLASSIFY_MAX_RESULTS, DISPLAY_TOP, EMBEDDER_ID, judgeTowel, LAB_ASSETS, LABEL_JA, MAX_SIDE, TOWEL_LABEL, type Category, type TowelJudgement } from "@/lib/photo-check/config";
+import { DISPLAY_TOP, EMBEDDER_ID, judgeTowel, LAB_ASSETS, LABEL_JA, MAX_SIDE, summarizeCategories, type Category, type TowelJudgement } from "@/lib/photo-check/config";
 import {
   addMisjudge,
   clearMisjudgeLog,
@@ -36,6 +36,8 @@ type Slot = "before" | "after";
 
 type PhotoResult = {
   categories: Category[];
+  /** `bath towel` の確からしさ（上位の候補に入らなくても実際の値） */
+  bathTowelScore: number;
   towel: TowelJudgement;
   classifyMs: number;
   features: PhotoFeatures;
@@ -87,7 +89,8 @@ async function createClassifier(): Promise<{ classifier: ImageClassifier; ms: nu
   const classifier = await ImageClassifier.createFromOptions(fileset, {
     baseOptions: { modelAssetPath: LAB_ASSETS.model, delegate: "CPU" },
     runningMode: "IMAGE",
-    maxResults: CLASSIFY_MAX_RESULTS,
+    // 全ラベルを受け取る（判定には上位 CLASSIFY_MAX_RESULTS 件だけを使う。bath towel の実際の値を記録するため。#87）
+    maxResults: -1,
   });
   return { classifier, ms: Math.round(performance.now() - t0) };
 }
@@ -203,10 +206,11 @@ export default function PhotoCheck() {
     try {
       const classifier = await getClassifier();
       await drawToCanvas(file, canvas);
-      const { categories, ms: classifyMs } = classifyTimed(classifier, canvas);
+      const { categories: all, ms: classifyMs } = classifyTimed(classifier, canvas);
+      const { categories, bathTowelScore } = summarizeCategories(all);
       const features = extractFeatures(canvas);
       const match = profile ? matchTimed(await getEmbedder(), canvas, profile) : undefined;
-      setResults((r) => ({ ...r, [slot]: { categories, towel: judgeTowel(categories), classifyMs, features, profile: match } }));
+      setResults((r) => ({ ...r, [slot]: { categories, bathTowelScore, towel: judgeTowel(categories), classifyMs, features, profile: match } }));
     } catch {
       setError("判定できませんでした。別の画像で試すか、ページを読み込み直してください。");
     } finally {
@@ -255,8 +259,14 @@ export default function PhotoCheck() {
     }
     const verdict = finalVerdict(r);
     const kind: MisjudgeKind = verdict === "towel" ? "false-pass" : "missed";
-    const bathTowelScore = r.categories.find((c) => c.categoryName === TOWEL_LABEL)?.score ?? 0;
-    setMisjudgeLog(addMisjudge(s, { kind, verdict, bathTowelScore }));
+    try {
+      setMisjudgeLog(addMisjudge(s, { kind, verdict, bathTowelScore: r.bathTowelScore }));
+    } catch {
+      // 保存できなかったとき（容量の上限など）は、未報告のまま残して知らせる
+      setError("記録を残せませんでした（この端末の保存できる量が足りない可能性があります）。");
+      return;
+    }
+    setError(null);
     setResults((prev) => ({ ...prev, [slot]: { ...r, reported: true } }));
   }
 

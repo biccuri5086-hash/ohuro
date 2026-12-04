@@ -26,7 +26,7 @@ export const TOWEL_LABEL = "bath towel";
  * どのラベルを入れるかは、評価用の写真での測定で決める（確定には DECISIONS.md の承認が要る）。
  */
 export const TOWEL_LABELS: readonly string[] = [TOWEL_LABEL, "dishrag", "handkerchief"];
-/** 合算に使うため、モデルから受け取る候補の数（画面に出すのは上位 DISPLAY_TOP だけ） */
+/** 判定（合算）に使う候補の数（画面に出すのは上位 DISPLAY_TOP だけ） */
 export const CLASSIFY_MAX_RESULTS = 20;
 export const DISPLAY_TOP = 5;
 
@@ -66,4 +66,16 @@ export function judgeTowel(
   const parts = categories.filter((c) => labels.includes(c.categoryName) && c.score > 0);
   const towelScore = Math.min(1, parts.reduce((sum, c) => sum + c.score, 0));
   return { verdict: towelScore >= minScore ? "towel" : "not-sure", towelScore, parts };
+}
+
+/**
+ * モデルが返した全ラベルの候補（確からしさの高い順）から、判定に使う上位 CLASSIFY_MAX_RESULTS 件と、
+ * `bath towel` の確からしさを取り出す。`bath towel` が上位に入らなくても、実際の値を返す（Issue #87 の記録用）
+ */
+export function summarizeCategories(all: readonly Category[], max = CLASSIFY_MAX_RESULTS): { categories: Category[]; bathTowelScore: number } {
+  const sorted = [...all].sort((a, b) => b.score - a.score);
+  return {
+    categories: sorted.slice(0, max),
+    bathTowelScore: all.find((c) => c.categoryName === TOWEL_LABEL)?.score ?? 0,
+  };
 }

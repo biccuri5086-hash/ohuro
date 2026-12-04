@@ -9,6 +9,7 @@ import {
   MISJUDGE_MAX_ENTRIES,
   MISJUDGE_STORAGE_KEY,
 } from "@/lib/photo-check/misjudge-log";
+import { summarizeCategories } from "@/lib/photo-check/config";
 import type { ProfileStorage } from "@/lib/photo-check/towel-profile";
 
 function memory(): ProfileStorage & { data: Map<string, string> } {
@@ -66,6 +67,40 @@ describe("判定の間違いの報告（Issue #87・D-026）", () => {
       ]),
     );
     expect(loadMisjudgeLog(s)).toHaveLength(1);
+  });
+
+  it("bath towel が判定に使う上位の候補に入らなくても、実際の確からしさを記録用に取り出す（監査指摘）", () => {
+    const all = [
+      ...Array.from({ length: 25 }, (_, i) => ({ categoryName: `label${i}`, score: 0.5 - i * 0.01 })),
+      { categoryName: "bath towel", score: 0.012 },
+    ];
+    const { categories, bathTowelScore } = summarizeCategories(all, 20);
+    expect(categories).toHaveLength(20);
+    expect(categories.some((c) => c.categoryName === "bath towel")).toBe(false);
+    expect(bathTowelScore).toBe(0.012);
+    // 判定に使う候補は、確からしさの高い順の上位（今までと同じ）
+    expect(categories[0]!.categoryName).toBe("label0");
+    expect(summarizeCategories([{ categoryName: "quilt", score: 0.9 }]).bathTowelScore).toBe(0);
+  });
+
+  it("保存に失敗したら（容量の上限など）例外を投げ、記録は変わらない（監査指摘）", () => {
+    const s = memory();
+    addMisjudge(s, { kind: "missed", verdict: "not-sure", bathTowelScore: 0.1 }, at);
+    const before = s.data.get(MISJUDGE_STORAGE_KEY);
+    const full: ProfileStorage = {
+      ...s,
+      setItem: () => {
+        throw new DOMException("full", "QuotaExceededError");
+      },
+    };
+    expect(() => addMisjudge(full, { kind: "false-pass", verdict: "towel", bathTowelScore: 0.9 }, at)).toThrow();
+    expect(s.data.get(MISJUDGE_STORAGE_KEY)).toBe(before);
+  });
+
+  it("画面は保存の失敗を捕まえて知らせ、未報告のまま残す（監査指摘）", () => {
+    const component = readFileSync("src/components/lab/PhotoCheck.tsx", "utf8");
+    expect(component).toMatch(/try \{\s*setMisjudgeLog\(addMisjudge\(/);
+    expect(component).toContain("記録を残せませんでした");
   });
 
   it("種類ごとの件数を数える", () => {

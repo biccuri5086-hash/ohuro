@@ -190,6 +190,25 @@ test.describe("写真チェックの試作（G1-2）", () => {
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
   });
 
+  test("判定の間違いの報告（#87）: 保存できないときは知らせ、未報告のまま残す", async ({ page }) => {
+    await page.goto("/lab/photo-check");
+    const first = await drawPattern(page, 0);
+    await page.getByTestId("before-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: first });
+    const result = page.getByTestId("photo-result").first();
+    await expect(result).toBeVisible({ timeout: 45_000 });
+    // 保存できる量の上限に達した状態を再現する
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("full", "QuotaExceededError");
+      };
+    });
+    await result.getByTestId("misjudge-report").click();
+    await expect(page.getByRole("alert").filter({ hasText: "記録を残せませんでした" })).toBeVisible();
+    await expect(result.getByTestId("misjudge-report")).toBeVisible();
+    await expect(result.getByTestId("misjudge-thanks")).toHaveCount(0);
+    await expect(page.getByTestId("misjudge-log")).toHaveCount(0);
+  });
+
   test("外部への通信は CSP で止まる（MediaPipe の利用状況の送信を想定）", async ({ page }) => {
     await page.goto("/lab/photo-check");
     const outcome = await page.evaluate(async () => {
