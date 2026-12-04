@@ -93,6 +93,13 @@ function embed(embedder: ImageEmbedder, canvas: HTMLCanvasElement): number[] {
   return Array.from(e);
 }
 
+/** 登録したタオルと比べて、近さと、かかった時間（準備の時間を含まない。特徴の抽出と照合）を返す */
+function matchTimed(embedder: ImageEmbedder, canvas: HTMLCanvasElement, profile: TowelProfile): ProfileMatch & { ms: number } {
+  const t0 = performance.now();
+  const m = matchProfile(profile, embed(embedder, canvas));
+  return { ...m, ms: Math.round(performance.now() - t0) };
+}
+
 /** 選んだ画像を MAX_SIDE 以下に縮めて canvas に描く */
 async function drawToCanvas(file: File, canvas: HTMLCanvasElement) {
   const bitmap = await createImageBitmap(file);
@@ -178,13 +185,7 @@ export default function PhotoCheck() {
       await drawToCanvas(file, canvas);
       const { categories, ms: classifyMs } = classifyTimed(classifier, canvas);
       const features = extractFeatures(canvas);
-      let match: PhotoResult["profile"];
-      if (profile) {
-        const embedder = await getEmbedder();
-        const t0 = performance.now();
-        const m = matchProfile(profile, embed(embedder, canvas));
-        match = { ...m, ms: Math.round(performance.now() - t0) };
-      }
+      const match = profile ? matchTimed(await getEmbedder(), canvas, profile) : undefined;
       setResults((r) => ({ ...r, [slot]: { categories, towel: judgeTowel(categories), classifyMs, features, profile: match } }));
     } catch {
       setError("判定できませんでした。別の画像で試すか、ページを読み込み直してください。");
