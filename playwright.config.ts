@@ -52,6 +52,8 @@ export default defineConfig({
       EMAIL_PROVIDER: "outbox",
       EMAIL_OUTBOX_FILE: E2E.outboxFile,
       NEXT_TELEMETRY_DISABLED: "1",
+      // 写真チェックの試作（/lab。Issue #38）を本番ビルドでも開く。Vercel の本番では開かない（src/lib/lab/enabled.ts）
+      OHURO_LAB: "1",
     },
   },
 });
