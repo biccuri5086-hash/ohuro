@@ -112,6 +112,9 @@ test.describe("写真チェックの試作（G1-2）", () => {
     // 登録したのと同じ画像は「登録したタオルに近い」、違う模様は近さが低い
     await page.getByTestId("before-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: towel });
     await expect(page.getByTestId("profile-similarity").first()).toBeVisible({ timeout: 45_000 });
+    // 登録との比較にかかった時間も、判定の時間とは別に出す（準備の時間を含まない）
+    await expect(page.getByTestId("profile-ms").first()).toHaveText(/^\d+ ms$/);
+    await expect(page.getByTestId("photo-result").first()).toContainText("判定にかかった時間（比較を除く）");
     const same = Number((await page.getByTestId("profile-similarity").first().textContent())?.replace("%", ""));
     expect(same).toBeGreaterThanOrEqual(90);
     await page.getByTestId("after-file").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: other });

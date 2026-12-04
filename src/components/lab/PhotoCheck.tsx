@@ -29,8 +29,8 @@ type PhotoResult = {
   towel: TowelJudgement;
   classifyMs: number;
   features: PhotoFeatures;
-  /** 自分のタオルを登録しているときだけ: 登録したタオルとの近さ */
-  profile?: ProfileMatch;
+  /** 自分のタオルを登録しているときだけ: 登録したタオルとの近さと、比較にかかった時間（準備の時間を含まない） */
+  profile?: ProfileMatch & { ms: number };
 };
 
 const SLOT_LABEL: Record<Slot, string> = { before: "1 枚目（入浴前のつもり）", after: "2 枚目（入浴後のつもり）" };
@@ -178,7 +178,13 @@ export default function PhotoCheck() {
       await drawToCanvas(file, canvas);
       const { categories, ms: classifyMs } = classifyTimed(classifier, canvas);
       const features = extractFeatures(canvas);
-      const match = profile ? matchProfile(profile, embed(await getEmbedder(), canvas)) : undefined;
+      let match: PhotoResult["profile"];
+      if (profile) {
+        const embedder = await getEmbedder();
+        const t0 = performance.now();
+        const m = matchProfile(profile, embed(embedder, canvas));
+        match = { ...m, ms: Math.round(performance.now() - t0) };
+      }
       setResults((r) => ({ ...r, [slot]: { categories, towel: judgeTowel(categories), classifyMs, features, profile: match } }));
     } catch {
       setError("判定できませんでした。別の画像で試すか、ページを読み込み直してください。");
@@ -356,9 +362,11 @@ function PhotoResultView({ result }: { result: PhotoResult }) {
           <>
             <dt>登録したタオルとの近さ</dt>
             <dd data-testid="profile-similarity">{Math.round(Math.max(0, result.profile.similarity) * 100)}%</dd>
+            <dt>登録したタオルとの比較にかかった時間</dt>
+            <dd data-testid="profile-ms">{result.profile.ms} ms</dd>
           </>
         )}
-        <dt>判定にかかった時間</dt>
+        <dt>{result.profile ? "判定にかかった時間（比較を除く）" : "判定にかかった時間"}</dt>
         <dd>{result.classifyMs} ms</dd>
       </dl>
       <ol className={styles.top}>
