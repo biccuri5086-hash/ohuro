@@ -1,6 +1,6 @@
 # Wikimedia Commons の Category:Towels 以下から、CC0・PD・CC BY の画像を一覧にし、縮小画像を取る。
 # 連絡先は環境変数 WM_CONTACT から読む（スクリプトには書かない）。
-import json,os,sys,time,urllib.request,urllib.parse
+import hashlib,json,os,sys,time,urllib.request,urllib.parse
 contact=os.environ.get("WM_CONTACT")
 if not contact: raise SystemExit("WM_CONTACT が未設定です")
 UA={"User-Agent":f"ohuro-dataset-research/0.1 ({contact})"}
@@ -16,10 +16,19 @@ def get(url):
             print("retry",i,e,"wait",wait,flush=True); time.sleep(wait)
     return None
 def q(**p):
-    # API の取得に失敗したら止める（カテゴリを黙って飛ばし、欠けた台帳を作らないため）
-    p.update(format="json"); b=get(API+"?"+urllib.parse.urlencode(p))
-    if b is None: raise SystemExit("API の取得に失敗したため中止します: "+p.get("cmtitle",p.get("titles","")[:80]))
-    return json.loads(b)
+    # API の取得に失敗したら止める（カテゴリを黙って飛ばし、欠けた台帳を作らないため）。
+    # HTTP は成功でも本文に error があるとき・query がないときも失敗として扱う。
+    # 一時的な error（maxlag・ratelimited）だけは待って取り直す
+    p.update(format="json"); what=p.get("cmtitle",p.get("titles","")[:80])
+    for i in range(4):
+        b=get(API+"?"+urllib.parse.urlencode(p))
+        if b is None: raise SystemExit("API の取得に失敗したため中止します: "+what)
+        d=json.loads(b); err=d.get("error")
+        if not err and "query" in d: return d
+        code=(err or {}).get("code","no-query")
+        if code in ("maxlag","ratelimited") and i<3:
+            print("api-error",code,"wait",30*(i+1),flush=True); time.sleep(30*(i+1)); continue
+        raise SystemExit(f"API がエラーを返したため中止します: {code} {what}")
 seen=set();files={};todo=[("Category:Towels",0)]
 while todo:
     c,dep=todo.pop()
@@ -50,7 +59,9 @@ for i in range(0,len(titles),50):
     time.sleep(1)
 print(len(meta),"usable-license files",flush=True)
 for n,m in enumerate(meta,1):
-    m["n"]=n; f=f"{OUT}/img/{n:04d}.jpg"
+    # ファイル名は Commons のファイル名から決める（取り直しで順番が変わっても、別の画像と取り違えないため）
+    ext=os.path.splitext(urllib.parse.urlparse(m["thumb"]).path)[1].lower() or ".jpg"
+    m["n"]=n; m["file"]="img/"+hashlib.sha1(m["title"].encode()).hexdigest()[:16]+ext; f=f"{OUT}/{m['file']}"
     if m["thumb"] and not os.path.exists(f):
         b=get(m["thumb"])
         if b: open(f,"wb").write(b)
