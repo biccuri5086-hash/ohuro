@@ -49,3 +49,4 @@
 | R-5 | 機械検査（policy/secret/migration）はヒューリスティック | 独立監査で補完 | 実装の進展に合わせて規則追加 |
 | R-6 | ブランチ保護の詳細設定を Claude Code から読み取れない | 所有者が設定（D-005 に記録） | 設定変更時は所有者が DECISIONS.md に記録 |
 | R-7 | 開発依存の脆弱性はマージを止めない（D-006）。2026-11-17 時点で picomatch の ReDoS（GHSA-fc5q-39xc-vjpf、修正版未公開）が開発ツール経由で存在 | 本番依存は引き続きマージ条件。CI のジョブサマリーに全体結果を表示、Dependabot alerts | 修正版の公開後に Dependabot で更新。開発依存の高リスク脆弱性は人間が個別に判断 |
+| R-8 | 写真チェックの試作で使う MediaPipe（D-020）には、利用状況を外部（odml.pa.googleapis.com）へ送る処理が含まれる。2026-12-03 にブラウザで約 60 秒ごとの送信の試みを確認 | 試作は `/lab` だけで動き、本番では 404（`src/proxy.ts`）。`/lab` は CSP の `connect-src 'self'`・`img-src 'self' data: blob:` で外部への通信を止める（E2E で確認） | アプリ本体で使う前に、送信を止める方法（CSP の全体適用など）を決める |

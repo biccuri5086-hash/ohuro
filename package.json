@@ -7,7 +7,9 @@
     "node": ">=22.12.0 <23"
   },
   "scripts": {
+    "predev": "node scripts/lab/copy-mediapipe-wasm.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/lab/copy-mediapipe-wasm.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -21,12 +23,13 @@
     "ads:render": "node scripts/ads/render-ads.mjs",
     "report:gate0": "node scripts/report/gate0-report.mjs docs/gates/gate0_ad_metrics.csv",
     "waitlist:purge": "node scripts/waitlist/purge-expired.mjs",
-    "test:e2e": "node scripts/e2e/prepare-db.mjs && next build && playwright test",
+    "test:e2e": "node scripts/e2e/prepare-db.mjs && npm run build && playwright test",
     "art:build": "node scripts/art/build-art.mjs",
     "art:shots": "node scripts/art/capture.mjs",
     "art:compare": "node scripts/art/compare.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
     "next": "16.4.6",
     "postgres": "3.4.9",
     "react": "19.3.1",

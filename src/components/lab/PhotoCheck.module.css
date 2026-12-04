@@ -1,0 +1,89 @@
+/* 写真チェックの試作（Issue #38）。開発用の画面なので、LP の globals.css は変えずにここだけで整える */
+.notice {
+  margin: 0 0 16px;
+  padding: 12px 12px 12px 28px;
+  background: var(--caution-bg);
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.guide {
+  font-weight: 700;
+}
+
+.slot {
+  margin: 20px 0;
+  padding: 16px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+
+.slot h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.file {
+  position: relative;
+  min-height: 48px;
+  font-size: 16px;
+  padding: 10px 18px;
+}
+
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.file:focus-within {
+  outline: 3px solid #ffb703;
+  outline-offset: 2px;
+}
+
+.secondary {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+
+.verdict {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 8px 0;
+}
+
+.dl dd {
+  margin: 0;
+}
+
+.top {
+  margin: 8px 0 0;
+  padding-left: 24px;
+  font-size: 14px;
+}
+
+.error {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.meta {
+  margin-top: 24px;
+  font-size: 13px;
+  opacity: 0.8;
+}
