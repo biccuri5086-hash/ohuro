@@ -7,13 +7,19 @@ UA={"User-Agent":f"ohuro-dataset-research/0.1 ({contact})"}
 API="https://commons.wikimedia.org/w/api.php"
 OUT=sys.argv[1]; os.makedirs(OUT+"/img",exist_ok=True)
 def get(url):
+    # 失敗が続いたら None を返す。待ち時間はサーバーの Retry-After があればそれに従う
     for i in range(6):
         try: return urllib.request.urlopen(urllib.request.Request(url,headers=UA),timeout=60).read()
         except Exception as e:
-            print("retry",i,e,flush=True); time.sleep(20*(i+1))
+            ra=getattr(e,"headers",None) and e.headers.get("Retry-After")
+            wait=max(int(ra) if ra and ra.isdigit() else 0,20*(i+1))
+            print("retry",i,e,"wait",wait,flush=True); time.sleep(wait)
     return None
 def q(**p):
-    p.update(format="json"); b=get(API+"?"+urllib.parse.urlencode(p)); return json.loads(b) if b else {}
+    # API の取得に失敗したら止める（カテゴリを黙って飛ばし、欠けた台帳を作らないため）
+    p.update(format="json"); b=get(API+"?"+urllib.parse.urlencode(p))
+    if b is None: raise SystemExit("API の取得に失敗したため中止します: "+p.get("cmtitle",p.get("titles","")[:80]))
+    return json.loads(b)
 seen=set();files={};todo=[("Category:Towels",0)]
 while todo:
     c,dep=todo.pop()
@@ -49,5 +55,7 @@ for n,m in enumerate(meta,1):
         b=get(m["thumb"])
         if b: open(f,"wb").write(b)
         time.sleep(0.5)
+    m["downloaded"]=os.path.exists(f)
 json.dump(meta,open(OUT+"/meta.json","w"),ensure_ascii=False,indent=1)
-print("done",len(meta),flush=True)
+miss=sum(not m["downloaded"] for m in meta)
+print("done",len(meta),"missing",miss,flush=True)
