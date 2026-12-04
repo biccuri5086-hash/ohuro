@@ -70,6 +70,70 @@ test.describe("写真チェックの試作（G1-2）", () => {
     expect(stored).toEqual({ local: 0, session: 0, idb: 0, caches: 0, canvases: 0 });
   });
 
+  test("自分のタオルの登録（#86）: 特徴の数値だけを端末に残し、外に送らず、消せる", async ({ page }) => {
+    const origin = new URL(E2E.baseUrl).origin;
+    const requests: { url: string; method: string; body: number }[] = [];
+    page.on("request", (r) => requests.push({ url: r.url(), method: r.method(), body: r.postDataBuffer()?.length ?? 0 }));
+
+    await page.goto("/lab/photo-check");
+    await expect(page.getByTestId("profile-count")).toHaveText("まだ登録していません");
+    // 画面を開いただけでは何も残さない
+    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+
+    const towel = await drawPattern(page, 0);
+    const other = await drawPattern(page, 1);
+    const before = requests.length;
+
+    await page.getByTestId("profile-file").setInputFiles({ name: "t.png", mimeType: "image/png", buffer: towel });
+    await expect(page.getByTestId("profile-count")).toContainText("登録済み: 1 回", { timeout: 45_000 });
+
+    // 残したのは決まったキーの、数値の並びだけ（画像・Base64 なし）
+    const stored = await page.evaluate(() => ({
+      keys: Object.keys(localStorage),
+      raw: localStorage.getItem("ohuro_lab_towel_profile") ?? "",
+      session: sessionStorage.length,
+      canvases: document.querySelectorAll("canvas").length,
+    }));
+    expect(stored.keys).toEqual(["ohuro_lab_towel_profile"]);
+    expect(stored.session).toBe(0);
+    expect(stored.canvases).toBe(0);
+    expect(stored.raw).not.toMatch(/data:|base64|image\//i);
+    const profile = JSON.parse(stored.raw);
+    expect(Object.keys(profile).sort()).toEqual(["items", "model", "v"]);
+    expect(profile.items).toHaveLength(1);
+    expect(profile.items[0].length).toBeGreaterThan(0);
+    expect(profile.items[0].length).toBeLessThanOrEqual(1280);
+    expect(profile.items[0].every((x: unknown) => typeof x === "number")).toBe(true);
+
+    // 再読み込みしても登録が残る
+    await page.reload();
+    await expect(page.getByTestId("profile-count")).toContainText("登録済み: 1 回");
+
+    // 登録したのと同じ画像は「登録したタオルに近い」、違う模様は近さが低い
+    await page.getByTestId("before-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: towel });
+    await expect(page.getByTestId("profile-similarity").first()).toBeVisible({ timeout: 45_000 });
+    const same = Number((await page.getByTestId("profile-similarity").first().textContent())?.replace("%", ""));
+    expect(same).toBeGreaterThanOrEqual(90);
+    await page.getByTestId("after-file").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: other });
+    await expect(page.getByTestId("profile-similarity")).toHaveCount(2, { timeout: 45_000 });
+    const diff = Number((await page.getByTestId("profile-similarity").nth(1).textContent())?.replace("%", ""));
+    expect(diff).toBeLessThan(same);
+
+    // 登録と判定の間の通信は、自分のオリジンからの読み込み（GET・本文なし）だけ
+    const during = requests.slice(before);
+    for (const r of during) {
+      expect(new URL(r.url).origin, r.url).toBe(origin);
+      expect(r.method, r.url).toBe("GET");
+      expect(r.body, r.url).toBe(0);
+    }
+    expect(requests.some((r) => r.url.endsWith("/lab/models/mobilenet_v3_small_embedder.tflite"))).toBe(true);
+
+    // 「登録を消す」で端末から消える
+    await page.getByTestId("profile-clear").click();
+    await expect(page.getByTestId("profile-count")).toHaveText("まだ登録していません");
+    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  });
+
   test("外部への通信は CSP で止まる（MediaPipe の利用状況の送信を想定）", async ({ page }) => {
     await page.goto("/lab/photo-check");
     const outcome = await page.evaluate(async () => {

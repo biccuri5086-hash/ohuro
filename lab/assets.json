@@ -36,6 +36,21 @@
       "labels": "ImageNet の 1000 種類（ファイルに埋め込み）。434 番が bath towel",
       "trainingData": "ImageNet（学習データの利用条件とモデルの利用条件の関係は未確認）",
       "checkedAt": "2026-12-03"
+    },
+    {
+      "id": "mobilenet-v3-small-embedder",
+      "kind": "学習済みモデル（TFLite）",
+      "name": "MediaPipe Image Embedder MobileNetV3-Small（float32）",
+      "license": "Apache-2.0",
+      "licenseEvidence": "モデルのファイルに埋め込まれた情報（「Apache License. Version 2.0」）",
+      "source": "https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/latest/mobilenet_v3_small.tflite",
+      "sourceLastModified": "2023-04-26",
+      "file": "public/lab/models/mobilenet_v3_small_embedder.tflite",
+      "size": 4117670,
+      "sha256": "bbbb4c51a55a53905af1daec995ca1aae355046f8839bb8c9f5ce9271394bc40",
+      "usedFor": "自分のタオルの登録（Issue #86・D-026）。画像から 1,024 個の数値の特徴を出し、登録したタオルとの近さを比べる",
+      "trainingData": "未確認（配布元の説明では ImageNet で学習したモデルを元にしている。学習データの利用条件とモデルの利用条件の関係は未確認）",
+      "checkedAt": "2026-12-04"
     }
   ]
 }

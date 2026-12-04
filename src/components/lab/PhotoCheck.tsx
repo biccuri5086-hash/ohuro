@@ -4,12 +4,23 @@
 // - 画像は端末の中だけで判定し、送信・保存しない。判定が終わったら画像への参照を捨て、canvas を消す
 // - 画像から作った「特徴」（ハッシュと色の分布）だけを、2 枚目との比較のために画面の状態として持つ
 // - 結果は「チェックの手助け」であり、入浴の証明ではない（PHOTO-8）
+// - 自分のタオルの登録（Issue #86・D-026）では、画像から作った特徴の数値だけを端末に残す（画像は残さない。保存は towel-profile.ts だけが行う）
 
 import { useEffect, useRef, useState } from "react";
-import type { ImageClassifier } from "@mediapipe/tasks-vision";
+import type { ImageClassifier, ImageEmbedder } from "@mediapipe/tasks-vision";
 import { colorHistogram, compareFeatures, differenceHash, type CompareResult, type PhotoFeatures } from "@/lib/photo-check/compare";
 import styles from "./PhotoCheck.module.css";
-import { CLASSIFY_MAX_RESULTS, DISPLAY_TOP, judgeTowel, LAB_ASSETS, LABEL_JA, MAX_SIDE, type Category, type TowelJudgement } from "@/lib/photo-check/config";
+import { CLASSIFY_MAX_RESULTS, DISPLAY_TOP, EMBEDDER_ID, judgeTowel, LAB_ASSETS, LABEL_JA, MAX_SIDE, type Category, type TowelJudgement } from "@/lib/photo-check/config";
+import {
+  addToProfile,
+  browserProfileStorage as storage,
+  clearProfile,
+  loadProfile,
+  matchProfile,
+  PROFILE_MAX_ITEMS,
+  type ProfileMatch,
+  type TowelProfile,
+} from "@/lib/photo-check/towel-profile";
 
 type Slot = "before" | "after";
 
@@ -18,6 +29,8 @@ type PhotoResult = {
   towel: TowelJudgement;
   classifyMs: number;
   features: PhotoFeatures;
+  /** 自分のタオルを登録しているときだけ: 登録したタオルとの近さ */
+  profile?: ProfileMatch;
 };
 
 const SLOT_LABEL: Record<Slot, string> = { before: "1 枚目（入浴前のつもり）", after: "2 枚目（入浴後のつもり）" };
@@ -62,6 +75,37 @@ async function createClassifier(): Promise<{ classifier: ImageClassifier; ms: nu
   return { classifier, ms: Math.round(performance.now() - t0) };
 }
 
+/** 特徴を出す部品を作る（登録したときと、登録があるときの判定でだけ読む） */
+async function createEmbedder(): Promise<ImageEmbedder> {
+  const { FilesetResolver, ImageEmbedder } = await import("@mediapipe/tasks-vision");
+  const fileset = await FilesetResolver.forVisionTasks(LAB_ASSETS.wasmBase);
+  return ImageEmbedder.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: LAB_ASSETS.embedder, delegate: "CPU" },
+    runningMode: "IMAGE",
+    l2Normalize: true,
+  });
+}
+
+/** 画像の特徴（数値の並び）を出す */
+function embed(embedder: ImageEmbedder, canvas: HTMLCanvasElement): number[] {
+  const e = embedder.embed(canvas).embeddings[0]?.floatEmbedding;
+  if (!e || e.length === 0) throw new Error("特徴を出せませんでした");
+  return Array.from(e);
+}
+
+/** 選んだ画像を MAX_SIDE 以下に縮めて canvas に描く */
+async function drawToCanvas(file: File, canvas: HTMLCanvasElement) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** 判定して、上位の候補と、かかった時間（準備の時間を含まない）を返す */
 function classifyTimed(classifier: ImageClassifier, canvas: HTMLCanvasElement): { categories: Category[]; ms: number } {
   const t0 = performance.now();
@@ -73,6 +117,9 @@ function classifyTimed(classifier: ImageClassifier, canvas: HTMLCanvasElement): 
 
 export default function PhotoCheck() {
   const classifierRef = useRef<Promise<ImageClassifier> | null>(null);
+  const embedderRef = useRef<Promise<ImageEmbedder> | null>(null);
+  const [profile, setProfile] = useState<TowelProfile | null>(null);
+  const [registering, setRegistering] = useState(false);
   const [loadMs, setLoadMs] = useState<number | null>(null);
   const [busy, setBusy] = useState<Slot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -82,9 +129,28 @@ export default function PhotoCheck() {
     () => () => {
       void classifierRef.current?.then((c) => c.close()).catch(() => undefined);
       classifierRef.current = null;
+      void embedderRef.current?.then((e) => e.close()).catch(() => undefined);
+      embedderRef.current = null;
     },
     [],
   );
+
+  // 登録済みの特徴を読む（読むだけ。登録がなければ何も書かない）
+  useEffect(() => {
+    const s = storage();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 端末に残した登録を、画面を開いたときに 1 回だけ読む
+    if (s) setProfile(loadProfile(s, EMBEDDER_ID));
+  }, []);
+
+  function getEmbedder() {
+    if (!embedderRef.current) {
+      embedderRef.current = createEmbedder();
+      embedderRef.current.catch(() => {
+        embedderRef.current = null;
+      });
+    }
+    return embedderRef.current;
+  }
 
   function getClassifier() {
     if (!classifierRef.current) {
@@ -109,18 +175,11 @@ export default function PhotoCheck() {
     const canvas = document.createElement("canvas");
     try {
       const classifier = await getClassifier();
-      const bitmap = await createImageBitmap(file);
-      try {
-        const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-        canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      } finally {
-        bitmap.close();
-      }
+      await drawToCanvas(file, canvas);
       const { categories, ms: classifyMs } = classifyTimed(classifier, canvas);
       const features = extractFeatures(canvas);
-      setResults((r) => ({ ...r, [slot]: { categories, towel: judgeTowel(categories), classifyMs, features } }));
+      const match = profile ? matchProfile(profile, embed(await getEmbedder(), canvas)) : undefined;
+      setResults((r) => ({ ...r, [slot]: { categories, towel: judgeTowel(categories), classifyMs, features, profile: match } }));
     } catch {
       setError("判定できませんでした。別の画像で試すか、ページを読み込み直してください。");
     } finally {
@@ -128,6 +187,38 @@ export default function PhotoCheck() {
       setBusy(null);
     }
   }
+
+  async function onRegister(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    const s = storage();
+    if (!s) {
+      setError("この端末では登録を残せません（ブラウザの設定で保存が止められています）。");
+      return;
+    }
+    setRegistering(true);
+    setError(null);
+    const canvas = document.createElement("canvas");
+    try {
+      const embedder = await getEmbedder();
+      await drawToCanvas(file, canvas);
+      setProfile(addToProfile(s, EMBEDDER_ID, embed(embedder, canvas)));
+    } catch {
+      setError("登録できませんでした。別の画像で試すか、ページを読み込み直してください。");
+    } finally {
+      wipe(canvas);
+      setRegistering(false);
+    }
+  }
+
+  function onClearProfile() {
+    const s = storage();
+    if (s) clearProfile(s);
+    setProfile(null);
+  }
+
+  const working = busy !== null || registering;
 
   const compared: CompareResult | null =
     results.before && results.after ? compareFeatures(results.before.features, results.after.features) : null;
@@ -139,6 +230,40 @@ export default function PhotoCheck() {
         <li>判定はこの端末の中だけで行い、画像は送信も保存もしません。</li>
         <li>結果はチェックの手助けで、入浴したことの証明にはなりません。精度は確かめている途中です。</li>
       </ul>
+      <section className={styles.slot} aria-busy={registering} data-testid="profile-section">
+        <h2>自分のタオルを登録（試し）</h2>
+        <p className={styles.guide}>
+          いつも使うタオルを撮ると、そのタオルに近いかどうかも判定に使います（{PROFILE_MAX_ITEMS} 回まで。効果は確かめている途中です）。
+          この端末には、画像から作った数値だけを残し、画像は残しません。数値も外には送りません。
+        </p>
+        <div className={styles.actions}>
+          <label className={`button-primary ${styles.file}`}>
+            タオルを撮って登録
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              disabled={working}
+              onChange={(e) => void onRegister(e.currentTarget)}
+              data-testid="profile-camera"
+            />
+          </label>
+          <label className={`button-primary ${styles.file} ${styles.secondary}`}>
+            画像を選んで登録
+            <input type="file" accept="image/*" disabled={working} onChange={(e) => void onRegister(e.currentTarget)} data-testid="profile-file" />
+          </label>
+        </div>
+        {registering && <p role="status">登録しています（初回は約 4MB を読み込みます）…</p>}
+        <p data-testid="profile-count">
+          {profile ? `登録済み: ${profile.items.length} 回（${PROFILE_MAX_ITEMS} 回まで。超えると古いものから消えます）` : "まだ登録していません"}
+        </p>
+        {profile && (
+          <button type="button" className={`button-primary ${styles.secondary}`} onClick={onClearProfile} disabled={working} data-testid="profile-clear">
+            登録を消す
+          </button>
+        )}
+      </section>
+
       <p className={styles.guide}>タオルなどの「物」だけを撮ってください。人や体は写さないでください。タオルの端や、畳んだ形が見えるように撮ると、判定しやすくなる場合があります（確かめている途中です）。</p>
 
       {(["before", "after"] as const).map((slot) => (
@@ -151,7 +276,7 @@ export default function PhotoCheck() {
                 type="file"
                 accept="image/*"
                 capture="environment"
-                disabled={busy !== null}
+                disabled={working}
                 onChange={(e) => void onFile(slot, e.currentTarget)}
                 data-testid={`${slot}-camera`}
               />
@@ -161,7 +286,7 @@ export default function PhotoCheck() {
               <input
                 type="file"
                 accept="image/*"
-                disabled={busy !== null}
+                disabled={working}
                 onChange={(e) => void onFile(slot, e.currentTarget)}
                 data-testid={`${slot}-file`}
               />
@@ -200,13 +325,13 @@ export default function PhotoCheck() {
       )}
 
       {(results.before || results.after) && (
-        <button type="button" className={`button-primary ${styles.secondary}`} onClick={() => setResults({})} disabled={busy !== null}>
+        <button type="button" className={`button-primary ${styles.secondary}`} onClick={() => setResults({})} disabled={working}>
           最初からやり直す
         </button>
       )}
 
       <p className={styles.meta}>
-        モデル: EfficientNet-Lite0（int8・MediaPipe）。しきい値はすべて仮の値です。
+        モデル: EfficientNet-Lite0（int8・MediaPipe）。登録したタオルとの比較は MobileNetV3-Small（MediaPipe）。しきい値はすべて仮の値です。
         {loadMs !== null && <> 準備にかかった時間: {loadMs} ms</>}
       </p>
     </div>
@@ -214,14 +339,25 @@ export default function PhotoCheck() {
 }
 
 function PhotoResultView({ result }: { result: PhotoResult }) {
+  const towel = result.towel.verdict === "towel" || result.profile?.matched === true;
   return (
     <div data-testid="photo-result">
       <p className={styles.verdict}>
-        {result.towel.verdict === "towel" ? "タオルらしい物が写っています" : "タオルとは判断できませんでした"}
+        {towel
+          ? result.towel.verdict === "towel"
+            ? "タオルらしい物が写っています"
+            : "登録したタオルに近い物が写っています"
+          : "タオルとは判断できませんでした"}
       </p>
       <dl className={styles.dl}>
         <dt>タオルらしさ（近いものの合計）</dt>
         <dd>{Math.round(result.towel.towelScore * 100)}%</dd>
+        {result.profile && (
+          <>
+            <dt>登録したタオルとの近さ</dt>
+            <dd data-testid="profile-similarity">{Math.round(Math.max(0, result.profile.similarity) * 100)}%</dd>
+          </>
+        )}
         <dt>判定にかかった時間</dt>
         <dd>{result.classifyMs} ms</dd>
       </dl>
