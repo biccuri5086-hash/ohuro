@@ -1,4 +1,5 @@
-# Wikimedia Commons の Category:Towels 以下から、CC0・PD・CC BY の画像を一覧にし、縮小画像を取る。
+# Wikimedia Commons の指定したカテゴリ（既定は Category:Towels）以下から、CC0・PD・CC BY の画像を一覧にし、縮小画像を取る。
+# 使い方: python3 -I collect_commons_towels.py <出力フォルダ> [カテゴリ ...]（カテゴリを変えるときは出力フォルダも分ける）
 # 連絡先は環境変数 WM_CONTACT から読む（スクリプトには書かない）。
 import collections,hashlib,json,os,sys,time,urllib.request,urllib.parse
 contact=os.environ.get("WM_CONTACT")
@@ -6,12 +7,16 @@ if not contact: raise SystemExit("WM_CONTACT が未設定です")
 UA={"User-Agent":f"ohuro-dataset-research/0.1 ({contact})"}
 API="https://commons.wikimedia.org/w/api.php"
 OUT=sys.argv[1]; os.makedirs(OUT+"/img",exist_ok=True)
+# 探索を始めるカテゴリ。引数がなければタオル（Category:Towels）。「タオルでないもの」を集めるときは別のカテゴリを渡す
+ROOTS=[c if c.startswith("Category:") else "Category:"+c for c in sys.argv[2:]] or ["Category:Towels"]
 # 縮小画像の幅。Wikimedia の標準サムネイルサイズから選ぶ（標準外の幅は強い回数制限を受けるため）
 WIDTH=330
 # サーバーが求める待ち時間がこれより長いときは、待ち続けずに中止する（進み具合は保存済みで、再実行で続きから取る）
 MAX_WAIT=300
 # 一覧（ライセンスで絞り込んだ後）の保存先。あれば一覧の取得を省いて続きから取る。取り直すときは消す
 LIST=f"{OUT}/list_w{WIDTH}.json"
+# 一覧を作ったときのカテゴリの記録
+ROOTS_FILE=f"{OUT}/roots.json"
 def get(url):
     # 失敗が続いたら None を返す。待ち時間はサーバーの Retry-After があればそれに従う
     for i in range(6):
@@ -42,7 +47,7 @@ def save(obj,path):
     os.replace(path+".tmp",path)
 def listing():
     # 幅優先で探索する（同じカテゴリに複数の経路があっても、最も浅い深さで先に訪れ、深さ 2 までの子を取りこぼさないため）
-    seen=set();files={};todo=collections.deque([("Category:Towels",0)])
+    seen=set();files={};todo=collections.deque((r,0) for r in ROOTS)
     while todo:
         c,dep=todo.popleft()
         if c in seen: continue
@@ -76,13 +81,21 @@ def listing():
         ext=os.path.splitext(urllib.parse.urlparse(m["thumb"]).path)[1].lower() or ".jpg"
         m["n"]=n; m["file"]="img/"+hashlib.sha1(m["title"].encode()).hexdigest()[:16]+f"_w{WIDTH}"+ext
     return meta
+def is_original(url):
+    # 原寸の画像（縮小版がなく、元の画像そのものの URL）。upload.wikimedia.org が 10 分待つよう求める 429 を返すことがあるため、最後に回す
+    return "thumbnail_unscaled" in url or ("/thumb/" not in url and "thumb.wikimedia.org" not in url)
 if os.path.exists(LIST):
     meta=json.load(open(LIST)); print("保存済みの一覧を使います:",LIST,len(meta),flush=True)
+    # 一覧を作ったときのカテゴリと違うなら止める（別のカテゴリの画像を混ぜないため）。記録がない古い一覧は Category:Towels とみなす
+    old=json.load(open(ROOTS_FILE)) if os.path.exists(ROOTS_FILE) else ["Category:Towels"]
+    if sorted(old)!=sorted(ROOTS):
+        raise SystemExit(f"保存済みの一覧のカテゴリ {old} と、指定したカテゴリ {ROOTS} が違います。出力フォルダを分けてください")
 else:
-    meta=listing(); save(meta,LIST)
+    meta=listing(); save(meta,LIST); save(ROOTS,ROOTS_FILE)
 print(len(meta),"usable-license files",flush=True)
 try:
-    for m in meta:
+    # 縮小画像を先に、原寸の画像を後に取る（原寸で中止しても、縮小画像は取り終えているように）
+    for m in sorted(meta,key=lambda m:is_original(m["thumb"])):
         f=f"{OUT}/{m['file']}"
         if m["thumb"] and not os.path.exists(f):
             b=get(m["thumb"])
