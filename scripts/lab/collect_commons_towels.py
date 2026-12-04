@@ -8,7 +8,10 @@ UA={"User-Agent":f"ohuro-dataset-research/0.1 ({contact})"}
 API="https://commons.wikimedia.org/w/api.php"
 OUT=sys.argv[1]; os.makedirs(OUT+"/img",exist_ok=True)
 # 探索を始めるカテゴリ。引数がなければタオル（Category:Towels）。「タオルでないもの」を集めるときは別のカテゴリを渡す
-ROOTS=[c if c.startswith("Category:") else "Category:"+c for c in sys.argv[2:]] or ["Category:Towels"]
+ARGS=[a for a in sys.argv[2:] if not a.startswith("--limit=")]
+ROOTS=[c if c.startswith("Category:") else "Category:"+c for c in ARGS] or ["Category:Towels"]
+# 取る件数の上限（--limit=N）。カテゴリが大きいとき、ファイル名から決まる固定の順番で N 件だけ選ぶ（何度実行しても同じ N 件になる）
+LIMIT=next((int(a.split("=",1)[1]) for a in sys.argv[2:] if a.startswith("--limit=")),None)
 # 縮小画像の幅。Wikimedia の標準サムネイルサイズから選ぶ（標準外の幅は強い回数制限を受けるため）
 WIDTH=330
 # サーバーが求める待ち時間がこれより長いときは、待ち続けずに中止する（進み具合は保存済みで、再実行で続きから取る）
@@ -17,10 +20,10 @@ MAX_WAIT=300
 LIST=f"{OUT}/list_w{WIDTH}.json"
 # 一覧を作ったときのカテゴリの記録
 ROOTS_FILE=f"{OUT}/roots.json"
-def get(url):
+def get(url,data=None):
     # 失敗が続いたら None を返す。待ち時間はサーバーの Retry-After があればそれに従う
     for i in range(6):
-        try: return urllib.request.urlopen(urllib.request.Request(url,headers=UA),timeout=60).read()
+        try: return urllib.request.urlopen(urllib.request.Request(url,data=data,headers=UA),timeout=60).read()
         except Exception as e:
             ra=getattr(e,"headers",None) and e.headers.get("Retry-After")
             wait=max(int(ra) if ra and ra.isdigit() else 0,20*(i+1))
@@ -33,7 +36,8 @@ def q(**p):
     # 一時的な error（maxlag・ratelimited）だけは待って取り直す
     p.update(format="json"); what=p.get("cmtitle",p.get("titles","")[:80])
     for i in range(4):
-        b=get(API+"?"+urllib.parse.urlencode(p))
+        # POST で送る（50 件分のファイル名を URL に入れると、長い名前のとき 414 URI Too Long になるため）
+        b=get(API,urllib.parse.urlencode(p).encode())
         if b is None: raise SystemExit("API の取得に失敗したため中止します: "+what)
         d=json.loads(b); err=d.get("error")
         if not err and "query" in d: return d
@@ -61,6 +65,10 @@ def listing():
             cont=d["continue"]; time.sleep(1)
         time.sleep(1)
     print(len(seen),"categories",len(files),"files",flush=True)
+    if LIMIT is not None and len(files)>LIMIT*3:
+        # ライセンスで減る分を見込んで、上限の 3 倍を固定の順番で選んでから imageinfo を取る（API の呼び出しを減らすため）
+        keep=sorted(files,key=lambda t:hashlib.sha1(t.encode()).hexdigest())[:LIMIT*3]
+        files={t:files[t] for t in keep}
     ok=("cc0","public domain","pd","cc by 1.0","cc by 2.0","cc by 2.5","cc by 3.0","cc by 4.0","cc-by")
     meta=[];titles=[t for t in files if t.lower().endswith((".jpg",".jpeg",".png",".webp"))]
     for i in range(0,len(titles),50):
@@ -76,6 +84,8 @@ def listing():
               "page":ii.get("descriptionurl",""),"thumb":ii.get("thumburl","")})
         time.sleep(1)
     # 順番を固定し、ファイル名を Commons のファイル名と幅から決める（取り直しで順番が変わっても、別の画像や別の幅と取り違えないため）
+    if LIMIT is not None:
+        meta=sorted(meta,key=lambda m:hashlib.sha1(m["title"].encode()).hexdigest())[:LIMIT]
     meta.sort(key=lambda m:m["title"])
     for n,m in enumerate(meta,1):
         ext=os.path.splitext(urllib.parse.urlparse(m["thumb"]).path)[1].lower() or ".jpg"
