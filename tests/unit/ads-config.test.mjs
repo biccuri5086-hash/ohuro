@@ -1,7 +1,13 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ADS, landingUrl, LP_URL, VIDEO } from "../../scripts/ads/ads.config.mjs";
+import { ADS, AUDIO, landingUrl, LP_URL, VIDEO, VOICE } from "../../scripts/ads/ads.config.mjs";
+import { VOICE_DIR, VOICE_MANIFEST, voiceFile } from "../../scripts/ads/voice-files.mjs";
 
-const textOf = (ad) => [ad.headline, ad.primaryText, ad.cta, ...ad.scenes.flatMap((s) => [...s.lines, s.sub ?? ""])].join("\n");
+// 声で読ませる文（narration）も表現ルールの対象にする（Issue #91）
+const textOf = (ad) =>
+  [ad.headline, ad.primaryText, ad.cta, ...ad.scenes.flatMap((s) => [...s.lines, s.sub ?? "", s.narration ?? ""])].join("\n");
 
 // 広告表現のルール（docs/legal/GATE0_LEGAL_CHECKLIST.md 4〜5章）を機械的に確認する。網羅的ではない
 const BANNED = [
@@ -58,5 +64,62 @@ describe("広告素材の定義（G0-7）", () => {
   }
   it("動画は 9:16（1080×1920）", () => {
     expect(VIDEO.width / VIDEO.height).toBeCloseTo(9 / 16);
+  });
+});
+
+describe("広告動画の声と音声（Issue #91・D-027）", () => {
+  // 読み間違えた語だけをひらがなにした台本（ads.config.mjs のコメント）。画面の文字と同じ意味であることを、読みを揃えて確かめる
+  const READINGS = [
+    ["貯まる", "たまる"],
+    ["受付中", "うけつけちゅう"],
+    ["先延ばし", "さきのばし"],
+    ["一歩", "いっぽ"],
+  ];
+  const normalize = (t) => {
+    let x = t.replace(/[、。\s]/g, "").replace("2D", "");
+    for (const [kanji, kana] of READINGS) x = x.replaceAll(kanji, kana);
+    return x;
+  };
+
+  for (const ad of ADS) {
+    it(`${ad.id}: 全場面に台本があり、画面の文字と同じ内容を読む`, () => {
+      for (const scene of ad.scenes) {
+        expect(scene.narration, scene.art).toMatch(/\S/);
+        // 最後の場面は「おふろクエスト」と、補足（無料で事前登録受付中・公開日未定）のうち「事前登録受付中」を読む
+        const screen = scene.art === "cta" ? `${scene.lines.join("")}事前登録受付中` : scene.lines.join("");
+        expect(normalize(scene.narration)).toBe(normalize(screen));
+      }
+    });
+    it(`${ad.id}: BGM の雰囲気が定義済み`, () => {
+      expect(["bright", "night-to-bright"]).toContain(ad.music);
+    });
+  }
+
+  it("A/B で同じ声・モデルを使う（声の違いを比較に混ぜない）", () => {
+    expect(VOICE.model).toBe("eleven_v4");
+    expect(VOICE.voiceId).toMatch(/^[A-Za-z0-9]{20}$/);
+  });
+
+  it("音量の目標は平均 -16 LUFS・最大 -1.5 dBTP 以下", () => {
+    expect(AUDIO.loudnessLufs).toBe(-16);
+    expect(AUDIO.truePeakDb).toBeLessThanOrEqual(-1.5);
+  });
+
+  it("保存した声は、いまの台本・声の設定で作ったもの（manifest と台本・ファイルが一致する）", () => {
+    const manifest = JSON.parse(readFileSync(VOICE_MANIFEST, "utf8"));
+    expect(manifest.model).toBe(VOICE.model);
+    expect(manifest.voiceId).toBe(VOICE.voiceId);
+    for (const ad of ADS) {
+      for (const [i, scene] of ad.scenes.entries()) {
+        const entry = manifest.files.find((e) => e.ad === ad.id && e.scene === i + 1);
+        expect(entry, `${ad.id} 場面${i + 1}`).toBeDefined();
+        expect(entry.text).toBe(scene.narration);
+        expect(entry.file).toBe(voiceFile(ad.id, i));
+        const path = join(VOICE_DIR, entry.file);
+        expect(existsSync(path)).toBe(true);
+        expect(createHash("sha256").update(readFileSync(path)).digest("hex")).toBe(entry.sha256);
+      }
+    }
+    expect(manifest.files).toHaveLength(ADS.reduce((n, ad) => n + ad.scenes.length, 0));
   });
 });
