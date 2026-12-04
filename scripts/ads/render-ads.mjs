@@ -1,13 +1,19 @@
 #!/usr/bin/env node
-// 広告素材の生成（Issue #15）。ads.config.mjs を元に、シーン画像 → 縦型動画（MP4・無音）・サムネイル・確認用の一覧画像を作る。
+// 広告素材の生成（Issue #15・#91）。ads.config.mjs を元に、シーン画像 → 縦型動画（MP4・BGM と効果音と声つき）・サムネイル・確認用の一覧画像を作る。
 // 必要なもの: Playwright（Chromium）、ffmpeg、日本語フォント（IPAGothic）。CI では実行しない（生成物をコミットする）。
+// 音声: BGM・効果音は synth-audio.mjs で合成した自作の音。声は marketing/ads/voice/ に保存した ElevenLabs の声（npm run ads:voice で作る）。
+// 場面の長さは声の長さに合わせて決める（timing.mjs）。この処理は API を呼ばない。
 // 使用素材: キャラクターは画像生成 AI のコンセプト画像（src/assets/characters/*.webp、台帳 art/characters.json、D-015）、
 // それ以外は本スクリプト内のオリジナル SVG。フォントは IPA ゴシック（art/ASSETS.json に記録）。
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { ADS, landingUrl, VIDEO } from "./ads.config.mjs";
+import { ADS, AUDIO, landingUrl, VIDEO, VOICE } from "./ads.config.mjs";
+import { synthesizeMusic, toWav } from "./synth-audio.mjs";
+import { sceneTiming } from "./timing.mjs";
+import { VOICE_DIR, VOICE_MANIFEST, voiceFile } from "./voice-files.mjs";
 
 const require = createRequire(import.meta.url);
 const OUT = join(process.cwd(), "marketing", "ads");
@@ -95,9 +101,8 @@ function sceneHtml(scene) {
   </body></html>`;
 }
 
-function copyMarkdown(ad) {
-  const { sceneSeconds: d, fadeSeconds: f } = VIDEO;
-  const seconds = (ad.scenes.length * d - (ad.scenes.length - 1) * f).toFixed(1);
+function copyMarkdown(ad, timing) {
+  const seconds = timing.total.toFixed(1);
   return `# ${ad.name}（${ad.id}）
 
 自動生成ファイル（編集は scripts/ads/ads.config.mjs）。
@@ -113,18 +118,57 @@ function copyMarkdown(ad) {
 | CTA | ${ad.cta}（${ad.ctaNote}） |
 
 ## 入稿ファイル（掲載用データ: upload/）
-- \`upload/video_1080x1920.mp4\`: 9:16、1080×1920、H.264、約 ${seconds} 秒、音声なし
+- \`upload/video_1080x1920.mp4\`: 9:16、1080×1920、H.264、約 ${seconds} 秒、音声あり（AAC 48kHz ステレオ。BGM・効果音・声。平均 ${AUDIO.loudnessLufs} LUFS 前後）
 - \`upload/thumbnail_1080x1920.png\`: 静止画サムネイル（9:16）
 
 ## 確認用（完成イメージ: preview/）
 - \`preview/storyboard.png\`: 全シーンの一覧（縮小）
 
-## シーン構成（音声なしで伝わる構成。最初のシーンで訴求を提示）
-${ad.scenes.map((s, i) => `${i + 1}. ${s.lines.join("")}${s.sub ? `（${s.sub}）` : ""}`).join("\n")}
+## 音声（Issue #91・D-027）
+- BGM・効果音: プログラムで合成した自作の音（scripts/ads/synth-audio.mjs。雰囲気: ${ad.music}）
+- 声: ${VOICE.provider} ${VOICE.model}、声「${VOICE.voiceName}」。保存した声は marketing/ads/voice/（台本を変えたら \`npm run ads:voice\`）
+- 音を消しても伝わるように、画面の文字は変えない
+
+## シーン構成（最初のシーンで訴求を提示。声は画面の文字とほぼ同じ）
+${ad.scenes.map((s, i) => `${i + 1}. ${s.lines.join("")}${s.sub ? `（${s.sub}）` : ""} ／ 声: 「${s.narration}」（${timing.starts[i].toFixed(1)} 秒〜）`).join("\n")}
 `;
 }
 
+const TRIM_SILENCE =
+  "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse";
+
+function ffmpeg(args) {
+  execFileSync("ffmpeg", ["-nostdin", "-y", "-loglevel", "error", ...args], { stdio: "inherit" });
+}
+
+function durationOf(file) {
+  return Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString().trim());
+}
+
+function measureLoudness(file, loud) {
+  const r = spawnSync("ffmpeg", ["-nostdin", "-hide_banner", "-i", file, "-af", `${loud}:print_format=json`, "-f", "null", "-"], { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`音量の測定に失敗しました: ${r.stderr.slice(-300)}`);
+  const json = r.stderr.slice(r.stderr.lastIndexOf("{"), r.stderr.lastIndexOf("}") + 1);
+  return JSON.parse(json);
+}
+
+// 保存した声が、いまの台本（narration）と声の設定で作られたものかを確かめる（台本だけ変えて声を作り忘れるのを防ぐ）
+function checkVoices() {
+  const manifest = JSON.parse(readFileSync(VOICE_MANIFEST, "utf8"));
+  const stale = "npm run ads:voice で声を作り直してください";
+  if (manifest.model !== VOICE.model || manifest.voiceId !== VOICE.voiceId) throw new Error(`声のモデルまたは声が設定と違います。${stale}`);
+  for (const ad of ADS) {
+    for (const [i, scene] of ad.scenes.entries()) {
+      const entry = manifest.files.find((e) => e.ad === ad.id && e.scene === i + 1);
+      if (!entry || entry.text !== scene.narration) throw new Error(`${ad.id} 場面${i + 1} の台本と声が一致しません。${stale}`);
+      const sha = createHash("sha256").update(readFileSync(join(VOICE_DIR, entry.file))).digest("hex");
+      if (sha !== entry.sha256) throw new Error(`${ad.id} 場面${i + 1} の声のファイルが manifest と違います。${stale}`);
+    }
+  }
+}
+
 async function main() {
+  checkVoices();
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: VIDEO.width, height: VIDEO.height }, deviceScaleFactor: 1 });
@@ -144,26 +188,58 @@ async function main() {
     }
     // サムネイル（掲載用）= 最初のシーン
     execFileSync("cp", [frames[0], join(dir, "upload", "thumbnail_1080x1920.png")]);
-    // 動画（掲載用）: シーンを順にクロスフェードでつなぐ。音声なし
-    const { sceneSeconds: d, fadeSeconds: f, fps } = VIDEO;
-    const inputs = frames.flatMap((p) => ["-loop", "1", "-framerate", String(fps), "-t", String(d), "-i", p]);
+    // 声: 前後の無音を削り、長さを測る。場面の長さを声に合わせて決める
+    const voices = ad.scenes.map((_, i) => {
+      const wav = join(tmp, `voice-${i + 1}.wav`);
+      ffmpeg(["-i", join(VOICE_DIR, voiceFile(ad.id, i)), "-af", TRIM_SILENCE, "-ar", String(AUDIO.sampleRate), "-ac", "1", wav]);
+      return wav;
+    });
+    const timing = sceneTiming(voices.map(durationOf));
+    // BGM・効果音（自作の合成音）
+    const music = join(tmp, "music.wav");
+    writeFileSync(music, toWav(synthesizeMusic(ad.music, timing.starts, timing.total, AUDIO.sampleRate), AUDIO.sampleRate));
+    // 音声を混ぜる: 声が出ている間は BGM を下げる（サイドチェイン）
+    const mixed = join(tmp, "mixed.wav");
+    const delays = voices.map((_, i) => `[${i + 1}:a]adelay=${Math.round(timing.voiceStarts[i] * 1000)}:all=1,aformat=channel_layouts=stereo[v${i}]`).join(";");
+    ffmpeg([
+      "-i", music, ...voices.flatMap((v) => ["-i", v]),
+      "-filter_complex",
+      `${delays};${voices.map((_, i) => `[v${i}]`).join("")}amix=inputs=${voices.length}:normalize=0,asplit[vo1][vo2];` +
+        `[0:a]volume=0.55[m];[m][vo1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=300[duck];` +
+        `[duck][vo2]amix=inputs=2:normalize=0,apad,atrim=0:${timing.total}[a]`,
+      "-map", "[a]", "-ar", String(AUDIO.sampleRate), mixed,
+    ]);
+    // 音量をそろえる（2 回に分けた loudnorm: 1 回目で測り、2 回目でその値を使う）
+    const loud = `loudnorm=I=${AUDIO.loudnessLufs}:TP=${AUDIO.truePeakDb}:LRA=11`;
+    const measured = measureLoudness(mixed, loud);
+    // 動画（掲載用）: シーンを順にクロスフェードでつなぎ、音声を付ける
+    const { fadeSeconds: f, fps } = VIDEO;
+    const inputs = frames.flatMap((p, i) => ["-loop", "1", "-framerate", String(fps), "-t", timing.frameSeconds[i].toFixed(3), "-i", p]);
     let chain = "";
     let last = "[0:v]";
     for (let i = 1; i < frames.length; i++) {
       const out = i === frames.length - 1 ? ",format=yuv420p[v]" : `[x${i}]`;
-      chain += `${last}[${i}:v]xfade=transition=fade:duration=${f}:offset=${(i * (d - f)).toFixed(2)}${out};`;
+      chain += `${last}[${i}:v]xfade=transition=fade:duration=${f}:offset=${timing.starts[i].toFixed(3)}${out};`;
       last = out;
     }
-    execFileSync(
-      "ffmpeg",
-      ["-y", "-loglevel", "error", ...inputs, "-filter_complex", chain.replace(/;$/, ""), "-map", "[v]", "-r", String(fps), "-c:v", "libx264", "-crf", "23", "-movflags", "+faststart", "-an", join(dir, "upload", "video_1080x1920.mp4")],
-      { stdio: "inherit" },
-    );
+    const audioFilter =
+      `[${frames.length}:a]${loud}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}` +
+      `:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true,aresample=${AUDIO.sampleRate},` +
+      // AAC に変換するとピークが少し上がるので、上限より 1 dB 低く抑える
+      `alimiter=limit=${(10 ** ((AUDIO.truePeakDb - 1) / 20)).toFixed(4)}:level=disabled[a]`;
+    ffmpeg([
+      ...inputs, "-i", mixed,
+      "-filter_complex", `${chain}${audioFilter}`,
+      "-map", "[v]", "-map", "[a]", "-r", String(fps), "-c:v", "libx264", "-crf", "23",
+      "-c:a", "aac", "-b:a", "128k", "-ar", String(AUDIO.sampleRate), "-ac", "2",
+      "-t", String(timing.total), "-movflags", "+faststart", join(dir, "upload", "video_1080x1920.mp4"),
+    ]);
     // 確認用: 全シーンを横に並べた一覧（縮小）
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...frames.flatMap((p) => ["-i", p]), "-filter_complex", `${frames.map((_, i) => `[${i}:v]scale=270:480[s${i}]`).join(";")};${frames.map((_, i) => `[s${i}]`).join("")}hstack=inputs=${frames.length}`, join(dir, "preview", "storyboard.png")]);
     rmSync(tmp, { recursive: true, force: true });
     writeFileSync(join(dir, "preview", "README.md"), `確認用の画像です（入稿には upload/ のファイルを使う）。生成元: scripts/ads/ads.config.mjs\n`);
-    writeFileSync(join(dir, "copy.md"), copyMarkdown(ad));
+    writeFileSync(join(dir, "copy.md"), copyMarkdown(ad, timing));
+    console.log(`  ${ad.id}: 長さ ${timing.total} 秒、場面の開始 ${timing.starts.join(" / ")} 秒`);
     console.log(`rendered ${ad.id}`);
   }
   await browser.close();
