@@ -1,6 +1,6 @@
 # Wikimedia Commons の Category:Towels 以下から、CC0・PD・CC BY の画像を一覧にし、縮小画像を取る。
 # 連絡先は環境変数 WM_CONTACT から読む（スクリプトには書かない）。
-import hashlib,json,os,sys,time,urllib.request,urllib.parse
+import collections,hashlib,json,os,sys,time,urllib.request,urllib.parse
 contact=os.environ.get("WM_CONTACT")
 if not contact: raise SystemExit("WM_CONTACT が未設定です")
 UA={"User-Agent":f"ohuro-dataset-research/0.1 ({contact})"}
@@ -29,9 +29,10 @@ def q(**p):
         if code in ("maxlag","ratelimited") and i<3:
             print("api-error",code,"wait",30*(i+1),flush=True); time.sleep(30*(i+1)); continue
         raise SystemExit(f"API がエラーを返したため中止します: {code} {what}")
-seen=set();files={};todo=[("Category:Towels",0)]
+# 幅優先で探索する（同じカテゴリに複数の経路があっても、最も浅い深さで先に訪れ、深さ 2 までの子を取りこぼさないため）
+seen=set();files={};todo=collections.deque([("Category:Towels",0)])
 while todo:
-    c,dep=todo.pop()
+    c,dep=todo.popleft()
     if c in seen: continue
     seen.add(c); cont={}
     while True:

@@ -1,6 +1,6 @@
 # Wikimedia Commons からのタオル画像の収集（Issue #77）
 
-`collect_commons_towels.py` は、Commons の `Category:Towels` 以下（2 段まで）から、
+`collect_commons_towels.py` は、Commons の `Category:Towels` 以下（2 段まで。幅優先で探索し、複数の経路があるカテゴリも浅い深さで訪れる）から、
 ライセンスが CC0・パブリックドメイン・CC BY の画像だけを選び、幅 384px の縮小版と台帳（meta.json）を作る。
 
 - 連絡先は環境変数 `WM_CONTACT` から読む（Wikimedia の規約で、自動取得は連絡先を名乗る）。スクリプトとリポジトリには書かない
