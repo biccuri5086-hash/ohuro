@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ImageClassifier } from "@mediapipe/tasks-vision";
 import { colorHistogram, compareFeatures, differenceHash, type CompareResult, type PhotoFeatures } from "@/lib/photo-check/compare";
 import styles from "./PhotoCheck.module.css";
-import { judgeTowel, LAB_ASSETS, LABEL_JA, MAX_SIDE, type Category, type TowelJudgement } from "@/lib/photo-check/config";
+import { CLASSIFY_MAX_RESULTS, DISPLAY_TOP, judgeTowel, LAB_ASSETS, LABEL_JA, MAX_SIDE, type Category, type TowelJudgement } from "@/lib/photo-check/config";
 
 type Slot = "before" | "after";
 
@@ -57,7 +57,7 @@ async function createClassifier(): Promise<{ classifier: ImageClassifier; ms: nu
   const classifier = await ImageClassifier.createFromOptions(fileset, {
     baseOptions: { modelAssetPath: LAB_ASSETS.model, delegate: "CPU" },
     runningMode: "IMAGE",
-    maxResults: 5,
+    maxResults: CLASSIFY_MAX_RESULTS,
   });
   return { classifier, ms: Math.round(performance.now() - t0) };
 }
@@ -139,7 +139,7 @@ export default function PhotoCheck() {
         <li>判定はこの端末の中だけで行い、画像は送信も保存もしません。</li>
         <li>結果はチェックの手助けで、入浴したことの証明にはなりません。精度は確かめている途中です。</li>
       </ul>
-      <p className={styles.guide}>タオルなどの「物」だけを撮ってください。人や体は写さないでください。</p>
+      <p className={styles.guide}>タオルなどの「物」だけを撮ってください。人や体は写さないでください。タオルの端や、畳んだ形が見えるように撮ると、判定しやすくなる場合があります（確かめている途中です）。</p>
 
       {(["before", "after"] as const).map((slot) => (
         <section key={slot} className={styles.slot} aria-busy={busy === slot}>
@@ -220,13 +220,13 @@ function PhotoResultView({ result }: { result: PhotoResult }) {
         {result.towel.verdict === "towel" ? "タオルらしい物が写っています" : "タオルとは判断できませんでした"}
       </p>
       <dl className={styles.dl}>
-        <dt>バスタオルの確からしさ</dt>
+        <dt>タオルらしさ（近いものの合計）</dt>
         <dd>{Math.round(result.towel.towelScore * 100)}%</dd>
         <dt>判定にかかった時間</dt>
         <dd>{result.classifyMs} ms</dd>
       </dl>
       <ol className={styles.top}>
-        {result.categories.map((c) => (
+        {result.categories.slice(0, DISPLAY_TOP).map((c) => (
           <li key={c.categoryName}>
             {LABEL_JA[c.categoryName] ?? c.categoryName}（{Math.round(c.score * 100)}%）
           </li>

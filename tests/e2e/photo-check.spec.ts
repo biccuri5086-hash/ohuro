@@ -41,7 +41,7 @@ test.describe("写真チェックの試作（G1-2）", () => {
     await page.getByTestId("before-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: first });
     await expect(page.getByTestId("photo-result").first()).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId("photo-result").first()).toContainText("判定にかかった時間");
-    await expect(page.getByTestId("photo-result").first()).toContainText("バスタオルの確からしさ");
+    await expect(page.getByTestId("photo-result").first()).toContainText("タオルらしさ（近いものの合計）");
 
     await page.getByTestId("after-file").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: second });
     await expect(page.getByTestId("compare-result")).toBeVisible({ timeout: 45_000 });
