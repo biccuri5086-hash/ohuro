@@ -503,3 +503,20 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
   - ElevenLabs の `eleven_v4` が正式提供（ベータではない）であることの公式ページでの確認（所有者・配信前）。検索結果の公式ページの抜粋と API の表示（`requires_alpha_access: false`）では正式提供と判断したが、公式ページの原文はこの環境から読めていない
   - 有料プランの商用ライセンスの条件（ElevenLabs の規約の原文）の確認（所有者・配信前）
   - 声の読み・イントネーションの最終確認（所有者が試聴。文字起こしでは読みだけを確認済み）
+
+## D-030: ハーネスに担当 4 つを追加し、外部スキル founder-skill（MIT）を参照用に取り込む
+- 日付: 2026-12-09
+- 状態: 提案（Issue #95 に所有者が `status:approved`・`approved:harness-change` を付与。PR #103 のマージで確定）。番号は、#93 の D-028・PR #104 の D-029 と重ならないよう D-030 とした
+- 種別: ハーネス
+- 提案者: Claude Code（2026-12-09 の事業の見直しで、競合・採算・需要確認の順番を見る担当がいないことを確認）
+- 承認者: 所有者（2026-12-09 のセッション内で「提案を受けたい」「ハーネスの改善案を改善させてほしい」「外部スキルのインストールは確認してくれれば大丈夫」と回答。Issue #95 にラベルを付与）
+- 承認の証跡: Issue #95、PR #103
+- 変更内容:
+  1. 担当スキルを 4 つ追加: `mkt-competitor-researcher`（競合調査）、`mkt-persona-panel`（想定顧客の下見。結果を需要の証拠にしない）、`ops-unit-economics`（お金の計算）、`ops-business-review`（事業の見直し・撤退基準の下書き）
+  2. 外部スキル founder-skill（https://github.com/Jakeschincariol/founder-skill 、コミット `fd9385b`、MIT）を、書き換えずに `.claude/skills/_vendor/founder-skill/` に置く。自動では読み込まれず、上の担当が手順・計算の道具として参照する。使い方の決まりは同じフォルダの `OHURO_NOTES.md`
+  3. 想定顧客パネル（サブエージェントを多数呼ぶ）は、動かす前に回数を所有者に伝えて了承を得る
+  4. 競合調査 v1 を `docs/research/COMPETITORS.md` に記録
+- 変更理由: 需要の確認前に作り込みが進むことを防ぎ、競合と採算を見る担当を置くため
+- 影響する文書・コード: `.claude/skills/`（新規 4・部長 2・社長・`_vendor/`）、`docs/team/ORG_CHART.md`、`docs/research/COMPETITORS.md`
+- 保留:
+  - 外部スキルの更新の扱い（更新するときは版を書き換え、差分を読んでから入れる。`OHURO_NOTES.md`）
