@@ -10,28 +10,28 @@
     "similarity_boost": 0.75
   },
   "seed": 7,
-  "generatedAt": "2026-12-04",
+  "generatedAt": "2026-12-09",
   "files": [
     {
       "ad": "ad_a_v1",
       "scene": 1,
-      "text": "お風呂に入ると、コインがたまる。",
+      "text": "お風呂に入ると、ペットが育つ。",
       "file": "ad_a_v1/scene-1.mp3",
-      "sha256": "c8235bf79c48905eae58abdec1fe51d3ba50cb3a23c5a806aa53fdcd36a22e12"
+      "sha256": "e1b590b64df4127143ae05321331d5a97c4bf81b5382a7798ab364498f3f285c"
     },
     {
       "ad": "ad_a_v1",
       "scene": 2,
-      "text": "貯めたコインで、無料ガチャ。",
+      "text": "入るたびに、すこしずつ成長。",
       "file": "ad_a_v1/scene-2.mp3",
-      "sha256": "c694762b5c0cc2d89fbda500bd62481a5080fc751c4e9e4ddc9260a03c680651"
+      "sha256": "d0886d95be7df3dea0e319e414c147a35b9a14a727807d8045d6ade8503655be"
     },
     {
       "ad": "ad_a_v1",
       "scene": 3,
-      "text": "ペットや家具を、集めよう。",
+      "text": "コインで、衣装や家具も。",
       "file": "ad_a_v1/scene-3.mp3",
-      "sha256": "5480d471e608fff94b3afe8ee56d5dc547f5a8590e44076367a0a63722e8eac4"
+      "sha256": "41ad8cb20df02f5bdc04c7ce02d7fb7be681444be58a7e995dbc54f42cf6c3f0"
     },
     {
       "ad": "ad_a_v1",
