@@ -1,0 +1,33 @@
+{
+  "note": "広告などの場面で使う小物のコンセプト画像の台帳（Issue #101、DECISIONS.md D-015）。Gate 0 の LP・広告のコンセプト画像に限って使う",
+  "termsCheck": {
+    "status": "未確認。生成したサービスとその利用条件を所有者に確認中（家具・キャラクターと同じ ChatGPT なら、商用利用は可能と所有者が 2026-11-25 に確認済み）",
+    "items": [
+      "生成したサービス: 未確認",
+      "商用利用（広告を含む）: 未確認",
+      "生成物の権利: 未記録"
+    ],
+    "checkedAt": "未確認",
+    "checkedBy": "未確認"
+  },
+  "props": [
+    {
+      "id": "gacha-machine",
+      "nameJa": "ガチャの機械（湯桶の形）",
+      "file": "src/assets/props/gacha-machine.webp",
+      "sha256": "89b80e9c389de593b00fc3d20894135301de3c64502f57b793af6aabf513baab",
+      "source": {
+        "service": "未確認（所有者がセッション内で提供）",
+        "generatedAt": "未記録",
+        "generatedBy": "未確認",
+        "receivedAt": "2026-12-09",
+        "originalSha256": "f1bdba8019a4a9464c22f01e91934c8b93758f8320ebcb7bef4e2162dcd68dd0",
+        "originalSize": "1199x1312 WebP（背景は透明）"
+      },
+      "processing": "透明な余白を切り取り（アルファ 40 以上の範囲）、長辺 512px の WebP（品質 88）に変換（Claude Code）",
+      "usedBy": [
+        "scripts/ads/render-ads.mjs（広告 A のガチャの場面）"
+      ]
+    }
+  ]
+}

@@ -36,8 +36,8 @@ function webpSize(buf) {
   if (kind === "VP8 ") return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
   throw new Error(`WebP の形式を読めません: ${kind}`);
 }
-function furniture(id, x, y, width) {
-  const buf = readFileSync(join(process.cwd(), "src", "assets", "furniture", `${id}.webp`));
+function furniture(id, x, y, width, dir = "furniture") {
+  const buf = readFileSync(join(process.cwd(), "src", "assets", dir, `${id}.webp`));
   const { w, h } = webpSize(buf);
   const height = Math.round((width * h) / w);
   return `<image href="data:image/webp;base64,${buf.toString("base64")}" x="${x}" y="${y}" width="${width}" height="${height}"/>`;
@@ -47,14 +47,10 @@ const coin = (x, y, r = 34) => `<g transform="translate(${x} ${y})"><circle r="$
 
 const ART = {
   "pet-coins": `<svg viewBox="0 0 600 520">${character("furopen", 100, 10, 400)}${coin(110, 380)}${coin(500, 360)}${coin(470, 120, 28)}${coin(130, 150, 26)}</svg>`,
+  // ガチャの場面: 所有者が用意したガチャの機械の画像（台帳 art/props.json、Issue #101）
   gacha: `<svg viewBox="0 0 600 560">
-    <rect x="150" y="250" width="300" height="260" rx="28" fill="#f39c8b" stroke="${L}" stroke-width="8"/>
-    <circle cx="300" cy="200" r="150" fill="#e8f5fb" stroke="${L}" stroke-width="8"/>
-    <circle cx="240" cy="180" r="34" fill="#ffd35c" stroke="${L}" stroke-width="5"/><circle cx="330" cy="150" r="34" fill="#8cc7a0" stroke="${L}" stroke-width="5"/>
-    <circle cx="350" cy="240" r="34" fill="#b9a6f0" stroke="${L}" stroke-width="5"/><circle cx="260" cy="260" r="30" fill="#f7b267" stroke="${L}" stroke-width="5"/>
-    <circle cx="300" cy="380" r="44" fill="#fff4e4" stroke="${L}" stroke-width="7"/><rect x="292" y="345" width="16" height="70" rx="8" fill="${L}"/>
-    <rect x="250" y="450" width="100" height="40" rx="10" fill="#fff4e4" stroke="${L}" stroke-width="6"/>
-    ${coin(500, 430, 40)}</svg>`,
+    ${furniture("gacha-machine", 150, 20, 300, "props")}
+    ${coin(500, 430, 40)}${coin(95, 470, 32)}</svg>`,
   // ペットと家具を集める場面: LP と同じ家具の画像を並べる
   collection: `<svg viewBox="0 0 600 520">
     <ellipse cx="300" cy="470" rx="270" ry="26" fill="#bfe0c8" stroke="${L}" stroke-width="5"/>
