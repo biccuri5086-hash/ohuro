@@ -4,7 +4,8 @@
 // 音声: BGM・効果音は synth-audio.mjs で合成した自作の音。声は marketing/ads/voice/ に保存した ElevenLabs の声（npm run ads:voice で作る）。
 // 場面の長さは声の長さに合わせて決める（timing.mjs）。この処理は API を呼ばない。
 // 使用素材: キャラクターは画像生成 AI のコンセプト画像（src/assets/characters/*.webp、台帳 art/characters.json、D-015）、
-// それ以外は本スクリプト内のオリジナル SVG。フォントは IPA ゴシック（art/ASSETS.json に記録）。
+// 家具は同じく画像生成 AI の画像（src/assets/furniture/*.webp、台帳 art/furniture.json、D-018）、ガチャの機械は
+// src/assets/props/gacha.webp（台帳 art/props.json、Issue #97）、それ以外は本スクリプト内のオリジナル SVG。フォントは IPA ゴシック（art/ASSETS.json に記録）。
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -25,32 +26,41 @@ function character(id, x, y, size, extra = "") {
   return `<image href="data:image/webp;base64,${b64}" x="${x}" y="${y}" width="${size}" height="${size}"${extra}/>`;
 }
 
+// 家具（src/assets/furniture/、台帳 art/furniture.json、D-018）と小物（src/assets/props/、台帳 art/props.json）の画像（Issue #97）。
+// 縦横比を保って (x, y, w, h) の枠に収める
+function picture(dir, id, x, y, w, h) {
+  const b64 = readFileSync(join(process.cwd(), "src", "assets", dir, `${id}.webp`)).toString("base64");
+  return `<image href="data:image/webp;base64,${b64}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`;
+}
+const furniture = (id, x, y, w, h) => picture("furniture", id, x, y, w, h);
+const prop = (id, x, y, w, h) => picture("props", id, x, y, w, h);
+
 const coin = (x, y, r = 34) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#ffd35c" stroke="${L}" stroke-width="6"/><circle r="${r * 0.62}" fill="none" stroke="#e3a92a" stroke-width="5"/><circle cx="${-r * 0.25}" cy="${-r * 0.2}" r="${r * 0.14}" fill="#fff"/></g>`;
 
 const ART = {
   "pet-coins": `<svg viewBox="0 0 600 520">${character("furopen", 100, 10, 400)}${coin(110, 380)}${coin(500, 360)}${coin(470, 120, 28)}${coin(130, 150, 26)}</svg>`,
+  // ガチャの機械は所有者が ChatGPT で作った画像（Issue #97）
   gacha: `<svg viewBox="0 0 600 560">
-    <rect x="150" y="250" width="300" height="260" rx="28" fill="#f39c8b" stroke="${L}" stroke-width="8"/>
-    <circle cx="300" cy="200" r="150" fill="#e8f5fb" stroke="${L}" stroke-width="8"/>
-    <circle cx="240" cy="180" r="34" fill="#ffd35c" stroke="${L}" stroke-width="5"/><circle cx="330" cy="150" r="34" fill="#8cc7a0" stroke="${L}" stroke-width="5"/>
-    <circle cx="350" cy="240" r="34" fill="#b9a6f0" stroke="${L}" stroke-width="5"/><circle cx="260" cy="260" r="30" fill="#f7b267" stroke="${L}" stroke-width="5"/>
-    <circle cx="300" cy="380" r="44" fill="#fff4e4" stroke="${L}" stroke-width="7"/><rect x="292" y="345" width="16" height="70" rx="8" fill="${L}"/>
-    <rect x="250" y="450" width="100" height="40" rx="10" fill="#fff4e4" stroke="${L}" stroke-width="6"/>
-    ${coin(500, 430, 40)}</svg>`,
+    <ellipse cx="300" cy="530" rx="200" ry="18" fill="#e8d8c4"/>
+    ${prop("gacha", 90, 10, 420, 525)}
+    ${coin(505, 440, 40)}${coin(95, 400, 30)}</svg>`,
+  // 集めた家具を棚の上に並べる（家具は D-018 の画像）
   collection: `<svg viewBox="0 0 600 520">
-    ${character("mizuhane", 10, 80, 340)}
-    <path d="M150 120l40-40 40 40z" fill="#6fb3dd" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
-    <rect x="360" y="240" width="160" height="90" rx="20" fill="#f39c8b" stroke="${L}" stroke-width="6"/><rect x="350" y="290" width="30" height="70" rx="12" fill="#f39c8b" stroke="${L}" stroke-width="6"/><rect x="500" y="290" width="30" height="70" rx="12" fill="#f39c8b" stroke="${L}" stroke-width="6"/>
-    <rect x="420" y="60" width="16" height="140" fill="${L}"/><path d="M380 60h96l-20 50h-56z" fill="#ffd35c" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
-    <rect x="300" y="400" width="240" height="20" rx="10" fill="#bfe0c8" stroke="${L}" stroke-width="5"/></svg>`,
+    ${character("mizuhane", 0, 150, 300)}
+    <rect x="300" y="226" width="290" height="16" rx="8" fill="#e8c39a" stroke="${L}" stroke-width="5"/>
+    <rect x="300" y="456" width="290" height="16" rx="8" fill="#e8c39a" stroke="${L}" stroke-width="5"/>
+    ${furniture("andon", 310, 60, 120, 168)}${furniture("hanakazari", 450, 60, 120, 168)}
+    ${furniture("rattan-chair", 300, 300, 140, 158)}${furniture("tansu", 445, 320, 145, 138)}
+    <path d="M150 90l12 26 28 4-20 20 5 28-25-13-25 13 5-28-20-20 28-4z" fill="#ffd35c" stroke="${L}" stroke-width="5" stroke-linejoin="round"/></svg>`,
   room: `<svg viewBox="0 0 640 400">
     <rect x="4" y="4" width="632" height="392" rx="26" fill="#fff4e4" stroke="${L}" stroke-width="8"/>
     <rect x="8" y="290" width="624" height="102" rx="20" fill="#e8c39a"/><path d="M8 290h624" stroke="${L}" stroke-width="6"/>
-    <rect x="56" y="60" width="140" height="112" rx="10" fill="#cfe9f7" stroke="${L}" stroke-width="6"/><path d="M126 60v112M56 116h140" stroke="${L}" stroke-width="6"/>
-    <rect x="452" y="90" width="140" height="200" rx="10" fill="#d9a877" stroke="${L}" stroke-width="6"/><path d="M452 156h140M452 222h140" stroke="${L}" stroke-width="6"/>
-    <rect x="220" y="216" width="190" height="72" rx="22" fill="#f39c8b" stroke="${L}" stroke-width="6"/>
-    ${character("yuzunyan", 225, 85, 190)}
-    <ellipse cx="320" cy="340" rx="140" ry="20" fill="#bfe0c8" stroke="${L}" stroke-width="5"/></svg>`,
+    ${furniture("marumado", 52, 40, 150, 150)}
+    ${furniture("bookshelf", 452, 110, 160, 190)}
+    ${furniture("andon", 40, 180, 100, 150)}
+    <ellipse cx="320" cy="350" rx="150" ry="22" fill="#bfe0c8" stroke="${L}" stroke-width="5"/>
+    ${character("yuzunyan", 225, 112, 190)}
+    ${furniture("chabudai", 205, 230, 230, 135)}</svg>`,
   "phone-night": `<svg viewBox="0 0 600 600">
     <rect x="170" y="40" width="260" height="500" rx="40" fill="#2e3a59" stroke="${L}" stroke-width="10"/>
     <rect x="195" y="90" width="210" height="370" rx="14" fill="#cfe9f7"/>
