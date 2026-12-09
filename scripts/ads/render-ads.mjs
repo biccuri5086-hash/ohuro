@@ -25,6 +25,24 @@ function character(id, x, y, size, extra = "") {
   return `<image href="data:image/webp;base64,${b64}" x="${x}" y="${y}" width="${size}" height="${size}"${extra}/>`;
 }
 
+// 家具の画像（Issue #66・#101。台帳 art/furniture.json、D-015・D-018）。幅を指定し、高さは画像の縦横比から決める
+function webpSize(buf) {
+  const kind = buf.toString("ascii", 12, 16);
+  if (kind === "VP8X") return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
+  if (kind === "VP8L") {
+    const b = buf.readUInt32LE(21);
+    return { w: (b & 0x3fff) + 1, h: ((b >> 14) & 0x3fff) + 1 };
+  }
+  if (kind === "VP8 ") return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+  throw new Error(`WebP の形式を読めません: ${kind}`);
+}
+function furniture(id, x, y, width) {
+  const buf = readFileSync(join(process.cwd(), "src", "assets", "furniture", `${id}.webp`));
+  const { w, h } = webpSize(buf);
+  const height = Math.round((width * h) / w);
+  return `<image href="data:image/webp;base64,${buf.toString("base64")}" x="${x}" y="${y}" width="${width}" height="${height}"/>`;
+}
+
 const coin = (x, y, r = 34) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#ffd35c" stroke="${L}" stroke-width="6"/><circle r="${r * 0.62}" fill="none" stroke="#e3a92a" stroke-width="5"/><circle cx="${-r * 0.25}" cy="${-r * 0.2}" r="${r * 0.14}" fill="#fff"/></g>`;
 
 const ART = {
@@ -37,20 +55,24 @@ const ART = {
     <circle cx="300" cy="380" r="44" fill="#fff4e4" stroke="${L}" stroke-width="7"/><rect x="292" y="345" width="16" height="70" rx="8" fill="${L}"/>
     <rect x="250" y="450" width="100" height="40" rx="10" fill="#fff4e4" stroke="${L}" stroke-width="6"/>
     ${coin(500, 430, 40)}</svg>`,
+  // ペットと家具を集める場面: LP と同じ家具の画像を並べる
   collection: `<svg viewBox="0 0 600 520">
-    ${character("mizuhane", 10, 80, 340)}
-    <path d="M150 120l40-40 40 40z" fill="#6fb3dd" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
-    <rect x="360" y="240" width="160" height="90" rx="20" fill="#f39c8b" stroke="${L}" stroke-width="6"/><rect x="350" y="290" width="30" height="70" rx="12" fill="#f39c8b" stroke="${L}" stroke-width="6"/><rect x="500" y="290" width="30" height="70" rx="12" fill="#f39c8b" stroke="${L}" stroke-width="6"/>
-    <rect x="420" y="60" width="16" height="140" fill="${L}"/><path d="M380 60h96l-20 50h-56z" fill="#ffd35c" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
-    <rect x="300" y="400" width="240" height="20" rx="10" fill="#bfe0c8" stroke="${L}" stroke-width="5"/></svg>`,
+    <ellipse cx="300" cy="470" rx="270" ry="26" fill="#bfe0c8" stroke="${L}" stroke-width="5"/>
+    ${furniture("hanakazari", 470, 40, 105)}
+    ${furniture("andon", 345, 120, 115)}
+    ${furniture("rattan-chair", 395, 255, 200)}
+    ${character("mizuhane", 0, 120, 340)}</svg>`,
+  // 自分だけの部屋の場面: LP の部屋の絵（src/app/page.tsx）と同じ家具の組み合わせ
   room: `<svg viewBox="0 0 640 400">
     <rect x="4" y="4" width="632" height="392" rx="26" fill="#fff4e4" stroke="${L}" stroke-width="8"/>
     <rect x="8" y="290" width="624" height="102" rx="20" fill="#e8c39a"/><path d="M8 290h624" stroke="${L}" stroke-width="6"/>
-    <rect x="56" y="60" width="140" height="112" rx="10" fill="#cfe9f7" stroke="${L}" stroke-width="6"/><path d="M126 60v112M56 116h140" stroke="${L}" stroke-width="6"/>
-    <rect x="452" y="90" width="140" height="200" rx="10" fill="#d9a877" stroke="${L}" stroke-width="6"/><path d="M452 156h140M452 222h140" stroke="${L}" stroke-width="6"/>
-    <rect x="220" y="216" width="190" height="72" rx="22" fill="#f39c8b" stroke="${L}" stroke-width="6"/>
-    ${character("yuzunyan", 225, 85, 190)}
-    <ellipse cx="320" cy="340" rx="140" ry="20" fill="#bfe0c8" stroke="${L}" stroke-width="5"/></svg>`,
+    ${furniture("marumado", 255, 26, 130)}
+    ${furniture("hanakazari", 470, 40, 62)}
+    ${furniture("bookshelf", 24, 120, 170)}
+    ${furniture("andon", 196, 196, 66)}
+    ${furniture("chabudai", 262, 268, 160)}
+    ${furniture("rattan-chair", 446, 176, 165)}
+    ${character("yuzunyan", 330, 178, 140)}</svg>`,
   "phone-night": `<svg viewBox="0 0 600 600">
     <rect x="170" y="40" width="260" height="500" rx="40" fill="#2e3a59" stroke="${L}" stroke-width="10"/>
     <rect x="195" y="90" width="210" height="370" rx="14" fill="#cfe9f7"/>
