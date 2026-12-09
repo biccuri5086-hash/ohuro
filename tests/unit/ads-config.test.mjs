@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ADS, AUDIO, landingUrl, LP_URL, VIDEO, VOICE } from "../../scripts/ads/ads.config.mjs";
+import { ADS, AUDIO, FORMATS, landingUrl, LP_URL, VIDEO, VOICE } from "../../scripts/ads/ads.config.mjs";
 import { VOICE_DIR, VOICE_MANIFEST, voiceFile } from "../../scripts/ads/voice-files.mjs";
 
 // 声で読ませる文（narration）も表現ルールの対象にする（Issue #91）
@@ -64,6 +64,13 @@ describe("広告素材の定義（G0-7）", () => {
   }
   it("動画は 9:16（1080×1920）", () => {
     expect(VIDEO.width / VIDEO.height).toBeCloseTo(9 / 16);
+  });
+  it("出力する比率は 9:16（1080×1920）と 16:9（1920×1080）（Issue #102）", () => {
+    const byLayout = Object.fromEntries(FORMATS.map((f) => [f.layout, f]));
+    expect(byLayout.portrait).toMatchObject({ id: "1080x1920", width: 1080, height: 1920, label: "9:16" });
+    expect(byLayout.landscape).toMatchObject({ id: "1920x1080", width: 1920, height: 1080, label: "16:9" });
+    for (const f of FORMATS) expect(f.id).toBe(`${f.width}x${f.height}`);
+    expect(new Set(FORMATS.map((f) => f.id)).size).toBe(FORMATS.length);
   });
 });
 

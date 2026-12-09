@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 広告素材の生成（Issue #15・#91）。ads.config.mjs を元に、シーン画像 → 縦型動画（MP4・BGM と効果音と声つき）・サムネイル・確認用の一覧画像を作る。
+// 広告素材の生成（Issue #15・#91・#102）。ads.config.mjs を元に、シーン画像 → 動画（9:16 と 16:9。MP4・BGM と効果音と声つき）・サムネイル・確認用の一覧画像を作る。
 // 必要なもの: Playwright（Chromium）、ffmpeg、日本語フォント（IPAGothic）。CI では実行しない（生成物をコミットする）。
 // 音声: BGM・効果音は synth-audio.mjs で合成した自作の音。声は marketing/ads/voice/ に保存した ElevenLabs の声（npm run ads:voice で作る）。
 // 場面の長さは声の長さに合わせて決める（timing.mjs）。この処理は API を呼ばない。
@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { ADS, AUDIO, landingUrl, VIDEO, VOICE } from "./ads.config.mjs";
+import { ADS, AUDIO, FORMATS, landingUrl, VIDEO, VOICE } from "./ads.config.mjs";
 import { synthesizeMusic, toWav } from "./synth-audio.mjs";
 import { sceneTiming } from "./timing.mjs";
 import { VOICE_DIR, VOICE_MANIFEST, voiceFile } from "./voice-files.mjs";
@@ -75,21 +75,37 @@ const ART = {
   cta: `<svg viewBox="0 0 600 480">${character("yuzukapi", 20, 20, 300)}${character("mizuhane", 280, 0, 310)}</svg>`,
 };
 
-function sceneHtml(scene) {
+// 場面の HTML。portrait（9:16）は上から「表示・絵・文字」、landscape（16:9）は左に絵・右に文字
+const LAYOUT_CSS = {
+  portrait: `
+  .badge { top: 250px; left: 50%; transform: translateX(-50%); }
+  .art { top: 380px; left: 50%; transform: translateX(-50%); width: 760px; height: 620px; }
+  .text { top: 1040px; left: 80px; right: 80px; }
+  .foot { top: 1460px; left: 80px; right: 80px; }`,
+  landscape: `
+  .badge { top: 80px; left: 50%; transform: translateX(-50%); }
+  .art { top: 230px; left: 120px; width: 760px; height: 620px; }
+  .text { top: 170px; bottom: 150px; left: 940px; right: 90px; display: flex; flex-direction: column; justify-content: center; }
+  .line { font-size: var(--line-size-landscape) !important; }
+  .foot { bottom: 70px; left: 80px; right: 80px; }`,
+};
+
+function sceneHtml(scene, format) {
   const isCta = scene.art === "cta";
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><style>
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: ${VIDEO.width}px; height: ${VIDEO.height}px; }
-  body { background: #fdf6ec; font-family: "IPAGothic", "IPAPGothic", sans-serif; color: #3b2a22; position: relative; overflow: hidden; }
+  html, body { width: ${format.width}px; height: ${format.height}px; }
+  body { background: #fdf6ec; font-family: "IPAGothic", "IPAPGothic", sans-serif; color: #3b2a22; position: relative; overflow: hidden; --line-size-landscape: ${isCta ? 104 : 80}px; }
   .frame { position: absolute; inset: 36px; border: 10px solid ${L}; border-radius: 48px; background: ${isCta ? "#fff4e4" : "#fdf6ec"}; }
-  .badge { position: absolute; top: 250px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 14px 34px; border: 6px solid ${L}; border-radius: 999px; background: #ffe7c7; font-size: 40px; font-weight: bold; }
-  .art { position: absolute; top: 380px; left: 50%; transform: translateX(-50%); width: 760px; height: 620px; display: flex; align-items: center; justify-content: center; }
+  .badge { position: absolute; white-space: nowrap; padding: 14px 34px; border: 6px solid ${L}; border-radius: 999px; background: #ffe7c7; font-size: 40px; font-weight: bold; }
+  .art { position: absolute; display: flex; align-items: center; justify-content: center; }
   .art svg { width: 100%; height: 100%; }
-  .text { position: absolute; top: 1040px; left: 80px; right: 80px; text-align: center; }
+  .text { position: absolute; text-align: center; }
   .line { font-size: ${isCta ? 104 : 88}px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
   .sub { margin-top: 32px; font-size: 46px; font-weight: bold; }
   .cta-button { margin: 40px auto 0; width: 760px; padding: 30px 0; border: 8px solid ${L}; border-radius: 28px; background: #2b7bb9; color: #fff; font-size: 56px; font-weight: bold; box-shadow: 0 10px 0 #1d5a88; }
-  .foot { position: absolute; top: 1460px; left: 0; right: 0; text-align: center; font-size: 34px; color: #6a5448; }
+  .foot { position: absolute; text-align: center; font-size: 34px; color: #6a5448; }
+  ${LAYOUT_CSS[format.layout]}
   </style></head><body>
   <div class="frame"></div>
   <div class="badge">開発中のアプリ・コンセプトイメージ</div>
@@ -99,6 +115,30 @@ function sceneHtml(scene) {
   ${isCta ? `<div class="cta-button">無料で事前登録</div>` : ""}</div>
   ${isCta ? `<div class="foot">iPhone・Android 向けに開発中（PWA 予定）</div>` : ""}
   </body></html>`;
+}
+
+// 文字・表示・絵が画面からはみ出していないか、文字が絵や表示と重なっていないかを確かめる（はみ出しがあれば生成を止める）
+async function assertFits(page, label) {
+  const problems = await page.evaluate(() => {
+    const W = document.body.clientWidth;
+    const H = document.body.clientHeight;
+    const out = [];
+    const rect = (el) => el.getBoundingClientRect();
+    const inside = (r, m) => r.left >= m && r.top >= m && r.right <= W - m && r.bottom <= H - m;
+    for (const sel of [".badge", ".art", ".line", ".sub", ".cta-button", ".foot"]) {
+      for (const el of document.querySelectorAll(sel)) if (!inside(rect(el), 46)) out.push(`${sel} が枠の外に出ている`);
+    }
+    const text = document.querySelector(".text");
+    if (text.scrollWidth > text.clientWidth + 1) out.push("文字が横にはみ出している");
+    const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const lines = [...document.querySelectorAll(".line, .sub, .cta-button")].map(rect);
+    for (const sel of [".art", ".badge"]) {
+      const r = rect(document.querySelector(sel));
+      if (lines.some((l) => overlap(l, r))) out.push(`文字が ${sel} と重なっている`);
+    }
+    return out;
+  });
+  if (problems.length) throw new Error(`${label}: ${problems.join("、")}`);
 }
 
 function copyMarkdown(ad, timing) {
@@ -118,11 +158,12 @@ function copyMarkdown(ad, timing) {
 | CTA | ${ad.cta}（${ad.ctaNote}） |
 
 ## 入稿ファイル（掲載用データ: upload/）
-- \`upload/video_1080x1920.mp4\`: 9:16、1080×1920、H.264、約 ${seconds} 秒、音声あり（AAC 48kHz ステレオ。BGM・効果音・声。平均 ${AUDIO.loudnessLufs} LUFS 前後）
-- \`upload/thumbnail_1080x1920.png\`: 静止画サムネイル（9:16）
+${FORMATS.map((f) => `- \`upload/video_${f.id}.mp4\`: ${f.label}、${f.width}×${f.height}、H.264、約 ${seconds} 秒、音声あり（AAC 48kHz ステレオ。BGM・効果音・声。平均 ${AUDIO.loudnessLufs} LUFS 前後）
+- \`upload/thumbnail_${f.id}.png\`: 静止画サムネイル（${f.label}）`).join("\n")}
+- 9:16 は Instagram のリール・ストーリーズ向け、16:9 は 16:9 を求める配置向け。音声と長さはどちらも同じ
 
 ## 確認用（完成イメージ: preview/）
-- \`preview/storyboard.png\`: 全シーンの一覧（縮小）
+${FORMATS.map((f) => `- \`preview/${storyboardName(f)}\`: 全シーンの一覧（${f.label}・縮小）`).join("\n")}
 
 ## 音声（Issue #91・D-027）
 - BGM・効果音: プログラムで合成した自作の音（scripts/ads/synth-audio.mjs。雰囲気: ${ad.music}）
@@ -133,6 +174,10 @@ function copyMarkdown(ad, timing) {
 ${ad.scenes.map((s, i) => `${i + 1}. ${s.lines.join("")}${s.sub ? `（${s.sub}）` : ""} ／ 声: 「${s.narration}」（${timing.starts[i].toFixed(1)} 秒〜）`).join("\n")}
 `;
 }
+
+// 9:16 の一覧は従来の名前（storyboard.png）のまま。ほかの比率は比率の名前をつける
+const storyboardName = (f) => (f.layout === "portrait" ? "storyboard.png" : `storyboard_${f.id}.png`);
+const STORYBOARD_SCALE = { portrait: "270:480", landscape: "480:270" };
 
 const TRIM_SILENCE =
   "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse";
@@ -171,7 +216,8 @@ async function main() {
   checkVoices();
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: VIDEO.width, height: VIDEO.height }, deviceScaleFactor: 1 });
+  const pages = new Map();
+  for (const f of FORMATS) pages.set(f.id, await browser.newPage({ viewport: { width: f.width, height: f.height }, deviceScaleFactor: 1 }));
   for (const ad of ADS) {
     const dir = join(OUT, ad.id);
     const tmp = join(dir, ".frames");
@@ -179,15 +225,22 @@ async function main() {
     mkdirSync(join(dir, "upload"), { recursive: true });
     mkdirSync(join(dir, "preview"), { recursive: true });
     mkdirSync(tmp, { recursive: true });
-    const frames = [];
-    for (const [i, scene] of ad.scenes.entries()) {
-      await page.setContent(sceneHtml(scene), { waitUntil: "load" });
-      const f = join(tmp, `scene-${i + 1}.png`);
-      await page.screenshot({ path: f });
-      frames.push(f);
+    // 場面の画像を比率ごとに作る
+    const framesByFormat = new Map();
+    for (const format of FORMATS) {
+      const page = pages.get(format.id);
+      const frames = [];
+      for (const [i, scene] of ad.scenes.entries()) {
+        await page.setContent(sceneHtml(scene, format), { waitUntil: "load" });
+        await assertFits(page, `${ad.id} ${format.label} 場面 ${i + 1}`);
+        const f = join(tmp, `scene-${format.id}-${i + 1}.png`);
+        await page.screenshot({ path: f });
+        frames.push(f);
+      }
+      framesByFormat.set(format.id, frames);
+      // サムネイル（掲載用）= 最初のシーン
+      execFileSync("cp", [frames[0], join(dir, "upload", `thumbnail_${format.id}.png`)]);
     }
-    // サムネイル（掲載用）= 最初のシーン
-    execFileSync("cp", [frames[0], join(dir, "upload", "thumbnail_1080x1920.png")]);
     // 声: 前後の無音を削り、長さを測る。場面の長さを声に合わせて決める
     const voices = ad.scenes.map((_, i) => {
       const wav = join(tmp, `voice-${i + 1}.wav`);
@@ -212,30 +265,34 @@ async function main() {
     // 音量をそろえる（2 回に分けた loudnorm: 1 回目で測り、2 回目でその値を使う）
     const loud = `loudnorm=I=${AUDIO.loudnessLufs}:TP=${AUDIO.truePeakDb}:LRA=11`;
     const measured = measureLoudness(mixed, loud);
-    // 動画（掲載用）: シーンを順にクロスフェードでつなぎ、音声を付ける
+    // 動画（掲載用）: シーンを順にクロスフェードでつなぎ、音声を付ける（比率ごと。音声と長さは同じ）
     const { fadeSeconds: f, fps } = VIDEO;
-    const inputs = frames.flatMap((p, i) => ["-loop", "1", "-framerate", String(fps), "-t", timing.frameSeconds[i].toFixed(3), "-i", p]);
-    let chain = "";
-    let last = "[0:v]";
-    for (let i = 1; i < frames.length; i++) {
-      const out = i === frames.length - 1 ? ",format=yuv420p[v]" : `[x${i}]`;
-      chain += `${last}[${i}:v]xfade=transition=fade:duration=${f}:offset=${timing.starts[i].toFixed(3)}${out};`;
-      last = out;
-    }
-    const audioFilter =
-      `[${frames.length}:a]${loud}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}` +
+    const audioFilter = (index) =>
+      `[${index}:a]${loud}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}` +
       `:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true,aresample=${AUDIO.sampleRate},` +
       // AAC に変換するとピークが少し上がるので、上限より 1 dB 低く抑える
       `alimiter=limit=${(10 ** ((AUDIO.truePeakDb - 1) / 20)).toFixed(4)}:level=disabled[a]`;
-    ffmpeg([
-      ...inputs, "-i", mixed,
-      "-filter_complex", `${chain}${audioFilter}`,
-      "-map", "[v]", "-map", "[a]", "-r", String(fps), "-c:v", "libx264", "-crf", "23",
-      "-c:a", "aac", "-b:a", "128k", "-ar", String(AUDIO.sampleRate), "-ac", "2",
-      "-t", String(timing.total), "-movflags", "+faststart", join(dir, "upload", "video_1080x1920.mp4"),
-    ]);
-    // 確認用: 全シーンを横に並べた一覧（縮小）
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...frames.flatMap((p) => ["-i", p]), "-filter_complex", `${frames.map((_, i) => `[${i}:v]scale=270:480[s${i}]`).join(";")};${frames.map((_, i) => `[s${i}]`).join("")}hstack=inputs=${frames.length}`, join(dir, "preview", "storyboard.png")]);
+    for (const format of FORMATS) {
+      const frames = framesByFormat.get(format.id);
+      const inputs = frames.flatMap((p, i) => ["-loop", "1", "-framerate", String(fps), "-t", timing.frameSeconds[i].toFixed(3), "-i", p]);
+      let chain = "";
+      let last = "[0:v]";
+      for (let i = 1; i < frames.length; i++) {
+        const out = i === frames.length - 1 ? ",format=yuv420p[v]" : `[x${i}]`;
+        chain += `${last}[${i}:v]xfade=transition=fade:duration=${f}:offset=${timing.starts[i].toFixed(3)}${out};`;
+        last = out;
+      }
+      ffmpeg([
+        ...inputs, "-i", mixed,
+        "-filter_complex", `${chain}${audioFilter(frames.length)}`,
+        "-map", "[v]", "-map", "[a]", "-r", String(fps), "-c:v", "libx264", "-crf", "23",
+        "-c:a", "aac", "-b:a", "128k", "-ar", String(AUDIO.sampleRate), "-ac", "2",
+        "-t", String(timing.total), "-movflags", "+faststart", join(dir, "upload", `video_${format.id}.mp4`),
+      ]);
+      // 確認用: 全シーンを横に並べた一覧（縮小）
+      const scale = STORYBOARD_SCALE[format.layout];
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...frames.flatMap((p) => ["-i", p]), "-filter_complex", `${frames.map((_, i) => `[${i}:v]scale=${scale}[s${i}]`).join(";")};${frames.map((_, i) => `[s${i}]`).join("")}hstack=inputs=${frames.length}`, join(dir, "preview", storyboardName(format))]);
+    }
     rmSync(tmp, { recursive: true, force: true });
     writeFileSync(join(dir, "preview", "README.md"), `確認用の画像です（入稿には upload/ のファイルを使う）。生成元: scripts/ads/ads.config.mjs\n`);
     writeFileSync(join(dir, "copy.md"), copyMarkdown(ad, timing));

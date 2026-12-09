@@ -73,6 +73,13 @@ export function landingUrl(ad, base = LP_URL) {
 // sceneSeconds は 1 場面の最短の長さ（声が長い場面は、声に合わせて延ばす。timing.mjs）
 export const VIDEO = { width: 1080, height: 1920, sceneSeconds: 2.2, fadeSeconds: 0.3, fps: 30 };
 
+// 出力する画面の比率（Issue #102）。portrait = 9:16（Instagram のリール・ストーリーズ）、landscape = 16:9（Meta の 16:9 を求める配置）。
+// 音声と場面の長さはすべての比率で同じ。ファイル名は upload/video_<id>.mp4・upload/thumbnail_<id>.png
+export const FORMATS = [
+  { id: "1080x1920", label: "9:16", layout: "portrait", width: VIDEO.width, height: VIDEO.height },
+  { id: "1920x1080", label: "16:9", layout: "landscape", width: 1920, height: 1080 },
+];
+
 // 声（ElevenLabs）と音声の仕上げ。所有者が 2026-12-04 に試作を聴いて決定（D-027）
 export const VOICE = {
   provider: "ElevenLabs",

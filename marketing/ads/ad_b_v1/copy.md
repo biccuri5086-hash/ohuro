@@ -15,9 +15,13 @@
 ## 入稿ファイル（掲載用データ: upload/）
 - `upload/video_1080x1920.mp4`: 9:16、1080×1920、H.264、約 15.1 秒、音声あり（AAC 48kHz ステレオ。BGM・効果音・声。平均 -16 LUFS 前後）
 - `upload/thumbnail_1080x1920.png`: 静止画サムネイル（9:16）
+- `upload/video_1920x1080.mp4`: 16:9、1920×1080、H.264、約 15.1 秒、音声あり（AAC 48kHz ステレオ。BGM・効果音・声。平均 -16 LUFS 前後）
+- `upload/thumbnail_1920x1080.png`: 静止画サムネイル（16:9）
+- 9:16 は Instagram のリール・ストーリーズ向け、16:9 は 16:9 を求める配置向け。音声と長さはどちらも同じ
 
 ## 確認用（完成イメージ: preview/）
-- `preview/storyboard.png`: 全シーンの一覧（縮小）
+- `preview/storyboard.png`: 全シーンの一覧（9:16・縮小）
+- `preview/storyboard_1920x1080.png`: 全シーンの一覧（16:9・縮小）
 
 ## 音声（Issue #91・D-027）
 - BGM・効果音: プログラムで合成した自作の音（scripts/ads/synth-audio.mjs。雰囲気: night-to-bright）
