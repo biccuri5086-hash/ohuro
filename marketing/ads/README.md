@@ -36,7 +36,10 @@
 ## 使用素材と商用利用条件
 | 素材 | 出典 | 条件 |
 |---|---|---|
-| イラスト（ペット・部屋・ガチャ等） | 本リポジトリでオリジナルに作成した SVG（`scripts/ads/render-ads.mjs`） | 自作のため制約なし。既存作品のキャラクターに似せていない |
+| ペット（キャラクター） | 所有者が ChatGPT で生成した画像（`src/assets/characters/`、台帳 `art/characters.json`、D-015） | 商用利用は可能と所有者が ChatGPT の規約で確認（2026-11-25）。生成物の権利の扱いは未記録 |
+| 家具（広告 A の「家具を集めよう」「2Dマイホーム」） | 所有者が ChatGPT で生成した画像（`src/assets/furniture/`、台帳 `art/furniture.json`、D-018。Issue #97） | 同上 |
+| ガチャの機械（広告 A の「無料ガチャ」） | 所有者が ChatGPT で生成した画像（`src/assets/props/gacha.webp`、台帳 `art/props.json`。Issue #97） | 同上 |
+| その他のイラスト（コイン・部屋の壁と床・スマホ・月など） | 本リポジトリでオリジナルに作成した SVG（`scripts/ads/render-ads.mjs`） | 自作のため制約なし。既存作品のキャラクターに似せていない |
 | フォント | IPA ゴシック（生成環境にインストール済みのもの） | IPA フォントライセンス v1.0。画像への描画・その画像の商用利用は可能とされる（配信前に所有者がライセンス原文を確認） |
 | BGM・効果音 | 本リポジトリでプログラムで合成した自作の音（`scripts/ads/synth-audio.mjs`）。外部の音源は使わない | 自作のため制約なし |
 | 声（ナレーション） | ElevenLabs の読み上げ（モデル `eleven_v4`、共有ボイス「Yui - Warm, Clear and Natural」。Starter プラン）。記録は `voice/manifest.json` | ElevenLabs のヘルプでは「有料プランには商用ライセンスが含まれる（ベータのサービスを除く）」。v4 が正式提供であること・規約の原文は配信前に所有者が確認（D-027） |
