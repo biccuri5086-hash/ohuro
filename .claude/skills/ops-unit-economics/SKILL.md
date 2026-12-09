@@ -23,6 +23,7 @@ description: 【運営・自動化部/お金の計算】固定費・獲得単価
 - 費用の発生する操作（契約・購入）
 
 ## 手順
+道具: `python3 .claude/skills/_vendor/founder-skill/skills/founder-cfo/unit_economics.py <入力.json> --out docs/research/UNIT_ECONOMICS_calc.md`（入力の形は同じフォルダの `example.json`。通貨の記号はドルで出るので、報告では円と読み替える。使い方の決まりは `.claude/skills/_vendor/founder-skill/OHURO_NOTES.md`）
 1. 実測値（Gate 0 のレポート、請求画面で所有者が確認した額）と仮定を分けて表にする
 2. 3 通りで計算し、式を本文に書く（誰でも検算できるように）
 3. 「この率がこれ以下だと成り立たない」という境目を書く

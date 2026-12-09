@@ -22,6 +22,7 @@ description: 【運営・自動化部/事業の見直し】Gate の順番と作�
 - 結果の出ていないことを「失敗」「成功」と言い切る
 
 ## 手順
+参考: 3 つの見方 `.claude/skills/_vendor/founder-skill/skills/founder-board/lenses.md`（市場と価値の式／独占と届け方／体験と絞り込み。著者本人の意見として書かない）と、先に安い実験をする考え方 `skills/founder-launch/SKILL.md` の Step 1（使い方の決まりは `.claude/skills/_vendor/founder-skill/OHURO_NOTES.md`）
 1. 現在の Gate と、その判定に必要な未取得の数字を確かめる
 2. 進行中・計画中の作業を「判定に必要」「判定の後でよい」「判定しだいで不要」に分ける
 3. 「判定しだいで不要」が多ければ、止める・後回しにする案を、利点・欠点つきで示す

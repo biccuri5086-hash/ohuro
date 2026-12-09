@@ -21,6 +21,8 @@ description: 【マーケ・需要検証部/想定顧客の下見】広告・LP�
 - Gate 0 の判定・基準に使う
 
 ## 手順
+道具: `python3 .claude/skills/_vendor/founder-skill/skills/founder-consumer/panel.py`（人物カードの配布・回答の検査・集計。`--dir docs/research/panel/<日付>` を指定する。使い方の決まりは `.claude/skills/_vendor/founder-skill/OHURO_NOTES.md`）
+0. **動かす前に、サブエージェントを呼ぶ回数を所有者に伝えて了承を得る**（まず 8〜12 人。100 人は所有者が求めたときだけ）
 1. 想定顧客の設定を表にする（厳しめ・無関心・疲れている人を必ず含める）
 2. 対象の文言を読ませ、答えを集める
 3. 複数の想定顧客で出た指摘を優先し、直す候補を 3〜5 件にしぼる
