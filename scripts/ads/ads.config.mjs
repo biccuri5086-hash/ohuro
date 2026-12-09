@@ -73,6 +73,21 @@ export function landingUrl(ad, base = LP_URL) {
 // sceneSeconds は 1 場面の最短の長さ（声が長い場面は、声に合わせて延ばす。timing.mjs）
 export const VIDEO = { width: 1080, height: 1920, sceneSeconds: 2.2, fadeSeconds: 0.3, fps: 30 };
 
+// 出力する比率（Issue #99）。場面・文言・声・長さは共通で、配置（px）だけを比率ごとに変える。
+// 9:16 はリール・ストーリーズ用（Reels の操作ボタンと重ならないよう上下を空ける）、4:5 はフィード用
+export const FORMATS = [
+  {
+    id: "9x16", width: VIDEO.width, height: VIDEO.height, placement: "リール・ストーリーズ",
+    layout: { badgeTop: 250, artTop: 380, artWidth: 760, artHeight: 620, textTop: 1040, footTop: 1460 },
+  },
+  {
+    id: "4x5", width: 1080, height: 1350, placement: "フィード（Facebook・Instagram）",
+    layout: { badgeTop: 84, artTop: 180, artWidth: 730, artHeight: 600, textTop: 812, footTop: 1246 },
+  },
+];
+export const videoFile = (f) => `video_${f.width}x${f.height}.mp4`;
+export const thumbnailFile = (f) => `thumbnail_${f.width}x${f.height}.png`;
+
 // 声（ElevenLabs）と音声の仕上げ。所有者が 2026-12-04 に試作を聴いて決定（D-027）
 export const VOICE = {
   provider: "ElevenLabs",

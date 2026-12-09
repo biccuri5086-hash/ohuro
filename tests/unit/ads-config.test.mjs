@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ADS, AUDIO, landingUrl, LP_URL, VIDEO, VOICE } from "../../scripts/ads/ads.config.mjs";
+import { ADS, AUDIO, FORMATS, landingUrl, LP_URL, thumbnailFile, VIDEO, videoFile, VOICE } from "../../scripts/ads/ads.config.mjs";
 import { VOICE_DIR, VOICE_MANIFEST, voiceFile } from "../../scripts/ads/voice-files.mjs";
 
 // 声で読ませる文（narration）も表現ルールの対象にする（Issue #91）
@@ -65,6 +65,46 @@ describe("広告素材の定義（G0-7）", () => {
   it("動画は 9:16（1080×1920）", () => {
     expect(VIDEO.width / VIDEO.height).toBeCloseTo(9 / 16);
   });
+});
+
+describe("比率ごとの動画（Issue #99）", () => {
+  // PNG の幅と高さ（IHDR）を読む
+  const pngSize = (path) => {
+    const b = readFileSync(path);
+    return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+  };
+
+  it("リール・ストーリーズ用の 9:16 と、フィード用の 4:5 を作る", () => {
+    expect(FORMATS.map((f) => f.id)).toEqual(["9x16", "4x5"]);
+    for (const f of FORMATS) {
+      const [w, h] = f.id.split("x").map(Number);
+      expect(f.width / f.height, f.id).toBeCloseTo(w / h);
+    }
+    expect(FORMATS[0]).toMatchObject({ width: VIDEO.width, height: VIDEO.height });
+    expect(FORMATS[1]).toMatchObject({ width: 1080, height: 1350 });
+  });
+
+  it("どの比率でも、表示・絵・文字・注記の順に重ならず、枠（内側 46px）の中に収まる", () => {
+    for (const f of FORMATS) {
+      const p = f.layout;
+      expect(p.badgeTop, f.id).toBeGreaterThanOrEqual(46);
+      expect(p.artTop, f.id).toBeGreaterThan(p.badgeTop + 70);
+      expect(p.textTop, f.id).toBeGreaterThanOrEqual(p.artTop + p.artHeight);
+      expect(p.artWidth, f.id).toBeLessThanOrEqual(f.width - 2 * 46);
+      // 注記（34px の 1 行）が枠の下端より上で終わる
+      expect(p.footTop + 41, f.id).toBeLessThanOrEqual(f.height - 46);
+    }
+  });
+
+  for (const ad of ADS) {
+    it(`${ad.id}: 比率ごとの動画とサムネイルがあり、サムネイルの大きさが比率と合う`, () => {
+      for (const f of FORMATS) {
+        const dir = join("marketing", "ads", ad.id, "upload");
+        expect(existsSync(join(dir, videoFile(f))), videoFile(f)).toBe(true);
+        expect(pngSize(join(dir, thumbnailFile(f))), f.id).toEqual({ width: f.width, height: f.height });
+      }
+    });
+  }
 });
 
 describe("広告動画の声と音声（Issue #91・D-027）", () => {
