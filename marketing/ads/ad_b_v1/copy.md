@@ -13,11 +13,17 @@
 | CTA | 登録する（Meta 広告の CTA ボタンは「登録する（Sign up）」を想定。実際の選択肢は配信時に確認） |
 
 ## 入稿ファイル（掲載用データ: upload/）
-- `upload/video_1080x1920.mp4`: 9:16、1080×1920、H.264、約 15.1 秒、音声あり（AAC 48kHz ステレオ。BGM・効果音・声。平均 -16 LUFS 前後）
-- `upload/thumbnail_1080x1920.png`: 静止画サムネイル（9:16）
+配置ごとに比率の違う動画を使い分ける（Meta 広告マネージャーの「配置ごとに素材をカスタマイズ」で設定する。Issue #99）。
+内容・長さ・音声はどの比率も同じ。H.264、約 15.1 秒、音声あり（AAC 48kHz ステレオ。BGM・効果音・声。平均 -16 LUFS 前後）
+
+| 配置 | 比率 | 動画 | サムネイル |
+|---|---|---|---|
+| リール・ストーリーズ | 9:16（1080×1920） | `upload/video_1080x1920.mp4` | `upload/thumbnail_1080x1920.png` |
+| フィード（Facebook・Instagram） | 4:5（1080×1350） | `upload/video_1080x1350.mp4` | `upload/thumbnail_1080x1350.png` |
 
 ## 確認用（完成イメージ: preview/）
-- `preview/storyboard.png`: 全シーンの一覧（縮小）
+- `preview/storyboard.png`: 全シーンの一覧（9:16、縮小）
+- `preview/storyboard_4x5.png`: 全シーンの一覧（4:5、縮小）
 
 ## 音声（Issue #91・D-027）
 - BGM・効果音: プログラムで合成した自作の音（scripts/ads/synth-audio.mjs。雰囲気: night-to-bright）
