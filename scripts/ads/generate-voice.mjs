@@ -7,6 +7,7 @@
 //   npm run ads:voice                 # 声を作り直し、文字起こしで読みを確かめる
 //   npm run ads:voice -- --check-only # 保存済みの声を文字起こしで確かめるだけ（作り直さない・manifest も書かない）
 //   npm run ads:voice -- --keep-files # 保存済みの声（手で差し替えたものを含む）をそのまま使い、確かめて manifest を書く
+//   npm run ads:voice -- --changed-only # 台本が manifest と違う場面だけ作り直し、ほかは保存済みの声をそのまま使う（利用枠の節約。Issue #101）
 // 同じ設定でも、作るたびに声は少し変わる。読み間違えた場面だけ、聴いて選んだ声に差し替えるときは --keep-files を使う。
 // API キー: 環境変数 ELEVENLABS_API_KEY。キーはログに出さない。
 //   キーを注入するプロキシ経由で動かすときは、NODE_USE_ENV_PROXY=1 を付け（Node.js の fetch をプロキシに通す）、キーは設定しない。
@@ -19,6 +20,7 @@ import { VOICE_DIR, VOICE_MANIFEST as MANIFEST, voiceFile } from "./voice-files.
 const API = "https://api.elevenlabs.io/v1";
 const checkOnly = process.argv.includes("--check-only");
 const keepFiles = process.argv.includes("--keep-files");
+const changedOnly = process.argv.includes("--changed-only");
 
 function headers(extra = {}) {
   const h = { ...extra };
@@ -55,13 +57,15 @@ async function transcribe(buf) {
 
 async function main() {
   const files = [];
+  const saved = changedOnly ? JSON.parse(readFileSync(MANIFEST, "utf8")).files : [];
+  const unchanged = (adId, i, text) => saved.some((f) => f.ad === adId && f.scene === i + 1 && f.text === text);
   for (const ad of ADS) {
     mkdirSync(join(VOICE_DIR, ad.id), { recursive: true });
     for (const [i, scene] of ad.scenes.entries()) {
       const rel = voiceFile(ad.id, i);
       const path = join(VOICE_DIR, rel);
       let buf;
-      if (checkOnly || keepFiles) {
+      if (checkOnly || keepFiles || (changedOnly && unchanged(ad.id, i, scene.narration))) {
         buf = readFileSync(path);
       } else {
         buf = await tts(scene.narration);

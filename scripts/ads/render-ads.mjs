@@ -38,6 +38,12 @@ const prop = (id, x, y, w, h) => picture("props", id, x, y, w, h);
 const coin = (x, y, r = 34) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#ffd35c" stroke="${L}" stroke-width="6"/><circle r="${r * 0.62}" fill="none" stroke="#e3a92a" stroke-width="5"/><circle cx="${-r * 0.25}" cy="${-r * 0.2}" r="${r * 0.14}" fill="#fff"/></g>`;
 
 const ART = {
+  // 広告 A（Issue #101 の案 1）: 今のペットの絵を使い回す。「成長」は同じ絵の大きさの違いで示す（新しい絵は作らない）
+  pet: `<svg viewBox="0 0 600 520">${character("furopen", 100, 20, 400)}</svg>`,
+  grow: `<svg viewBox="0 0 600 520">
+    ${character("furopen", 10, 250, 170)}
+    <path d="M205 340 H300" stroke="${L}" stroke-width="12" stroke-linecap="round"/><path d="M285 310 L320 340 L285 370" fill="none" stroke="${L}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    ${character("furopen", 310, 90, 290)}</svg>`,
   "pet-coins": `<svg viewBox="0 0 600 520">${character("furopen", 100, 10, 400)}${coin(110, 380)}${coin(500, 360)}${coin(470, 120, 28)}${coin(130, 150, 26)}</svg>`,
   // ガチャの機械は所有者が ChatGPT で作った画像（Issue #97）
   gacha: `<svg viewBox="0 0 600 560">
