@@ -73,8 +73,9 @@ export function landingUrl(ad, base = LP_URL) {
 // sceneSeconds は 1 場面の最短の長さ（声が長い場面は、声に合わせて延ばす。timing.mjs）
 export const VIDEO = { width: 1080, height: 1920, sceneSeconds: 2.2, fadeSeconds: 0.3, fps: 30 };
 
-// 出力する比率（Issue #99）。場面・文言・声・長さは共通で、配置（px）だけを比率ごとに変える。
-// 9:16 はリール・ストーリーズ用（Reels の操作ボタンと重ならないよう上下を空ける）、4:5 はフィード用
+// 出力する比率（Issue #99・#102）。場面・文言・声・長さは共通で、配置（px）だけを比率ごとに変える。
+// 9:16 はリール・ストーリーズ用（Reels の操作ボタンと重ならないよう上下を空ける）、4:5 はフィード用、
+// 16:9 は横長を求める配置用（side: true = 左に絵・右に文字の横並び。それ以外は上から表示・絵・文字の縦並び）
 export const FORMATS = [
   {
     id: "9x16", width: VIDEO.width, height: VIDEO.height, placement: "リール・ストーリーズ",
@@ -83,6 +84,10 @@ export const FORMATS = [
   {
     id: "4x5", width: 1080, height: 1350, placement: "フィード（Facebook・Instagram）",
     layout: { badgeTop: 84, artTop: 180, artWidth: 730, artHeight: 600, textTop: 812, footTop: 1246 },
+  },
+  {
+    id: "16x9", width: 1920, height: 1080, placement: "横長の配置（16:9 を求める配置）",
+    layout: { side: true, badgeTop: 80, artTop: 230, artLeft: 120, artWidth: 760, artHeight: 620, textLeft: 940, textRight: 90, textTop: 170, textBottom: 150, lineSize: 80, footBottom: 70 },
   },
 ];
 export const videoFile = (f) => `video_${f.width}x${f.height}.mp4`;

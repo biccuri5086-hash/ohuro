@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 広告素材の生成（Issue #15・#91）。ads.config.mjs を元に、シーン画像 → 縦型動画（MP4・BGM と効果音と声つき）・サムネイル・確認用の一覧画像を作る。
+// 広告素材の生成（Issue #15・#91・#99・#102）。ads.config.mjs を元に、シーン画像 → 縦型動画（MP4・BGM と効果音と声つき）・サムネイル・確認用の一覧画像を作る。
 // 必要なもの: Playwright（Chromium）、ffmpeg、日本語フォント（IPAGothic）。CI では実行しない（生成物をコミットする）。
 // 音声: BGM・効果音は synth-audio.mjs で合成した自作の音。声は marketing/ads/voice/ に保存した ElevenLabs の声（npm run ads:voice で作る）。
 // 場面の長さは声の長さに合わせて決める（timing.mjs）。この処理は API を呼ばない。
@@ -85,22 +85,32 @@ const ART = {
   cta: `<svg viewBox="0 0 600 480">${character("yuzukapi", 20, 20, 300)}${character("mizuhane", 280, 0, 310)}</svg>`,
 };
 
+// 場面の HTML。縦並び（9:16・4:5）は上から「表示・絵・文字」、横並び（16:9、layout.side）は左に絵・右に文字
 function sceneHtml(scene, format) {
   const isCta = scene.art === "cta";
   const p = format.layout;
+  const place = p.side
+    ? `.art { top: ${p.artTop}px; left: ${p.artLeft}px; }
+  .text { top: ${p.textTop}px; bottom: ${p.textBottom}px; left: ${p.textLeft}px; right: ${p.textRight}px; display: flex; flex-direction: column; justify-content: center; }
+  .line { font-size: ${isCta ? 104 : p.lineSize}px; }
+  .foot { bottom: ${p.footBottom}px; }`
+    : `.art { top: ${p.artTop}px; left: 50%; transform: translateX(-50%); }
+  .text { top: ${p.textTop}px; left: 80px; right: 80px; }
+  .foot { top: ${p.footTop}px; }`;
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><style>
   * { box-sizing: border-box; margin: 0; }
   html, body { width: ${format.width}px; height: ${format.height}px; }
   body { background: #fdf6ec; font-family: "IPAGothic", "IPAPGothic", sans-serif; color: #3b2a22; position: relative; overflow: hidden; }
   .frame { position: absolute; inset: 36px; border: 10px solid ${L}; border-radius: 48px; background: ${isCta ? "#fff4e4" : "#fdf6ec"}; }
   .badge { position: absolute; top: ${p.badgeTop}px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 14px 34px; border: 6px solid ${L}; border-radius: 999px; background: #ffe7c7; font-size: 40px; font-weight: bold; }
-  .art { position: absolute; top: ${p.artTop}px; left: 50%; transform: translateX(-50%); width: ${p.artWidth}px; height: ${p.artHeight}px; display: flex; align-items: center; justify-content: center; }
+  .art { position: absolute; width: ${p.artWidth}px; height: ${p.artHeight}px; display: flex; align-items: center; justify-content: center; }
   .art svg { width: 100%; height: 100%; }
-  .text { position: absolute; top: ${p.textTop}px; left: 80px; right: 80px; text-align: center; }
+  .text { position: absolute; text-align: center; }
   .line { font-size: ${isCta ? 104 : 88}px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
   .sub { margin-top: 32px; font-size: 46px; font-weight: bold; }
   .cta-button { margin: 40px auto 0; width: 760px; padding: 30px 0; border: 8px solid ${L}; border-radius: 28px; background: #2b7bb9; color: #fff; font-size: 56px; font-weight: bold; box-shadow: 0 10px 0 #1d5a88; }
-  .foot { position: absolute; top: ${p.footTop}px; left: 0; right: 0; text-align: center; font-size: 34px; color: #6a5448; }
+  .foot { position: absolute; left: 80px; right: 80px; text-align: center; font-size: 34px; color: #6a5448; }
+  ${place}
   </style></head><body>
   <div class="frame"></div>
   <div class="badge">開発中のアプリ・コンセプトイメージ</div>
@@ -110,6 +120,30 @@ function sceneHtml(scene, format) {
   ${isCta ? `<div class="cta-button">無料で事前登録</div>` : ""}</div>
   ${isCta ? `<div class="foot">iPhone・Android 向けに開発中（PWA 予定）</div>` : ""}
   </body></html>`;
+}
+
+// 文字・表示・絵が枠（内側 46px）からはみ出していないか、文字が絵や表示と重なっていないかを、描画した結果で確かめる（Issue #102）
+async function assertFits(page, label) {
+  const problems = await page.evaluate(() => {
+    const W = document.body.clientWidth;
+    const H = document.body.clientHeight;
+    const out = [];
+    const rect = (el) => el.getBoundingClientRect();
+    const inside = (r, m) => r.left >= m && r.top >= m && r.right <= W - m && r.bottom <= H - m;
+    for (const sel of [".badge", ".art", ".line", ".sub", ".cta-button", ".foot"]) {
+      for (const el of document.querySelectorAll(sel)) if (!inside(rect(el), 46)) out.push(`${sel} が枠の外に出ている`);
+    }
+    const text = document.querySelector(".text");
+    if (text.scrollWidth > text.clientWidth + 1) out.push("文字が横にはみ出している");
+    const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const lines = [...document.querySelectorAll(".line, .sub, .cta-button")].map(rect);
+    for (const sel of [".art", ".badge"]) {
+      const r = rect(document.querySelector(sel));
+      if (lines.some((l) => overlap(l, r))) out.push(`文字が ${sel} と重なっている`);
+    }
+    return out;
+  });
+  if (problems.length) throw new Error(`${label}: ${problems.join("、")}`);
 }
 
 function copyMarkdown(ad, timing) {
@@ -201,6 +235,7 @@ async function main() {
       const frames = [];
       for (const [i, scene] of ad.scenes.entries()) {
         await page.setContent(sceneHtml(scene, format), { waitUntil: "load" });
+        await assertFits(page, `${ad.id} ${format.id} 場面 ${i + 1}`);
         const f = join(tmp, `scene-${format.id}-${i + 1}.png`);
         await page.screenshot({ path: f });
         frames.push(f);
@@ -260,7 +295,7 @@ async function main() {
       ]);
       // 確認用: 全シーンを横に並べた一覧（縮小。9:16 は従来どおり storyboard.png）
       const board = format.id === "9x16" ? "storyboard.png" : `storyboard_${format.id}.png`;
-      execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...frames.flatMap((p) => ["-i", p]), "-filter_complex", `${frames.map((_, i) => `[${i}:v]scale=270:-2[s${i}]`).join(";")};${frames.map((_, i) => `[s${i}]`).join("")}hstack=inputs=${frames.length}`, join(dir, "preview", board)]);
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...frames.flatMap((p) => ["-i", p]), "-filter_complex", `${frames.map((_, i) => `[${i}:v]scale=${format.layout.side ? 480 : 270}:-2[s${i}]`).join(";")};${frames.map((_, i) => `[s${i}]`).join("")}hstack=inputs=${frames.length}`, join(dir, "preview", board)]);
     }
     rmSync(tmp, { recursive: true, force: true });
     writeFileSync(join(dir, "preview", "README.md"), `確認用の画像です（入稿には upload/ のファイルを使う）。生成元: scripts/ads/ads.config.mjs\n`);
