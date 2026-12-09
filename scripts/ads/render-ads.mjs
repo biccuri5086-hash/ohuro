@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { ADS, AUDIO, FORMATS, landingUrl, thumbnailFile, VIDEO, videoFile, VOICE } from "./ads.config.mjs";
 import { synthesizeMusic, toWav } from "./synth-audio.mjs";
 import { sceneTiming } from "./timing.mjs";
-import { VOICE_DIR, VOICE_MANIFEST, voiceFile } from "./voice-files.mjs";
+import { VOICE_DIR, VOICE_MANIFEST, sameVoiceSettings, voiceFile } from "./voice-files.mjs";
 
 const require = createRequire(import.meta.url);
 const OUT = join(process.cwd(), "marketing", "ads");
@@ -212,7 +212,7 @@ function measureLoudness(file, loud) {
 function checkVoices() {
   const manifest = JSON.parse(readFileSync(VOICE_MANIFEST, "utf8"));
   const stale = "npm run ads:voice で声を作り直してください";
-  if (manifest.model !== VOICE.model || manifest.voiceId !== VOICE.voiceId) throw new Error(`声のモデルまたは声が設定と違います。${stale}`);
+  if (!sameVoiceSettings(manifest, VOICE)) throw new Error(`声の設定（モデル・声・設定値）が保存済みの声と違います。${stale}`);
   for (const ad of ADS) {
     for (const [i, scene] of ad.scenes.entries()) {
       const entry = manifest.files.find((e) => e.ad === ad.id && e.scene === i + 1);

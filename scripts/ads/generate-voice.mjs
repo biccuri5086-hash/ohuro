@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ADS, VOICE } from "./ads.config.mjs";
-import { VOICE_DIR, VOICE_MANIFEST as MANIFEST, voiceFile } from "./voice-files.mjs";
+import { VOICE_DIR, VOICE_MANIFEST as MANIFEST, sameVoiceSettings, voiceFile } from "./voice-files.mjs";
 
 const API = "https://api.elevenlabs.io/v1";
 const checkOnly = process.argv.includes("--check-only");
@@ -57,7 +57,15 @@ async function transcribe(buf) {
 
 async function main() {
   const files = [];
-  const saved = changedOnly ? JSON.parse(readFileSync(MANIFEST, "utf8")).files : [];
+  let saved = [];
+  if (changedOnly) {
+    const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
+    // 声の設定が変わっていたら、台本が同じ場面の声も使い回せない（新旧の声が混ざる）。全部の作り直しを求めて止まる
+    if (!sameVoiceSettings(manifest, VOICE)) {
+      throw new Error("声の設定（モデル・声・設定値）が保存済みの声と違うため、--changed-only は使えません。npm run ads:voice で全部作り直してください");
+    }
+    saved = manifest.files;
+  }
   const unchanged = (adId, i, text) => saved.some((f) => f.ad === adId && f.scene === i + 1 && f.text === text);
   for (const ad of ADS) {
     mkdirSync(join(VOICE_DIR, ad.id), { recursive: true });
