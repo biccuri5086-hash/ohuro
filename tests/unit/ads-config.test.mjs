@@ -96,6 +96,11 @@ describe("比率ごとの動画（Issue #99）", () => {
     }
   });
 
+  it("広告 A の画面の文字に「2D」を入れない（所有者の依頼 2026-12-09。声の台本と画面の文字をそろえる）", () => {
+    const adA = ADS.find((a) => a.id === "ad_a_v1");
+    expect(adA.scenes.flatMap((s) => s.lines).join("")).not.toContain("2D");
+  });
+
   for (const ad of ADS) {
     it(`${ad.id}: 比率ごとの動画とサムネイルがあり、サムネイルの大きさが比率と合う`, () => {
       for (const f of FORMATS) {
@@ -116,7 +121,7 @@ describe("広告動画の声と音声（Issue #91・D-027）", () => {
     ["一歩", "いっぽ"],
   ];
   const normalize = (t) => {
-    let x = t.replace(/[、。\s]/g, "").replace("2D", "");
+    let x = t.replace(/[、。\s]/g, "");
     for (const [kanji, kana] of READINGS) x = x.replaceAll(kanji, kana);
     return x;
   };

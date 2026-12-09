@@ -39,7 +39,7 @@ export const ADS = [
       { art: "pet-coins", lines: ["お風呂に入ると", "コインが貯まる。"], narration: "お風呂に入ると、コインがたまる。" },
       { art: "gacha", lines: ["貯めたコインで", "無料ガチャ。"], narration: "貯めたコインで、無料ガチャ。" },
       { art: "collection", lines: ["ペットや家具を", "集めよう。"], narration: "ペットや家具を、集めよう。" },
-      { art: "room", lines: ["自分だけの", "2Dマイホーム。"], narration: "自分だけの、マイホーム。" },
+      { art: "room", lines: ["自分だけの", "マイホーム。"], narration: "自分だけの、マイホーム。" },
       { art: "cta", lines: ["おふろクエスト"], sub: "無料で事前登録受付中・公開日未定", narration: "おふろクエスト。事前登録、うけつけちゅう。" },
     ],
   },
