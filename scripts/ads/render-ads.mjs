@@ -4,13 +4,14 @@
 // 音声: BGM・効果音は synth-audio.mjs で合成した自作の音。声は marketing/ads/voice/ に保存した ElevenLabs の声（npm run ads:voice で作る）。
 // 場面の長さは声の長さに合わせて決める（timing.mjs）。この処理は API を呼ばない。
 // 使用素材: キャラクターは画像生成 AI のコンセプト画像（src/assets/characters/*.webp、台帳 art/characters.json、D-015）、
-// それ以外は本スクリプト内のオリジナル SVG。フォントは IPA ゴシック（art/ASSETS.json に記録）。
+// 家具は同じく画像生成 AI の画像（src/assets/furniture/*.webp、台帳 art/furniture.json、D-018）、ガチャの機械は
+// src/assets/props/gacha.webp（台帳 art/props.json、Issue #97）、それ以外は本スクリプト内のオリジナル SVG。フォントは IPA ゴシック（art/ASSETS.json に記録）。
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { ADS, AUDIO, landingUrl, VIDEO, VOICE } from "./ads.config.mjs";
+import { ADS, AUDIO, FORMATS, landingUrl, thumbnailFile, VIDEO, videoFile, VOICE } from "./ads.config.mjs";
 import { synthesizeMusic, toWav } from "./synth-audio.mjs";
 import { sceneTiming } from "./timing.mjs";
 import { VOICE_DIR, VOICE_MANIFEST, voiceFile } from "./voice-files.mjs";
@@ -25,32 +26,41 @@ function character(id, x, y, size, extra = "") {
   return `<image href="data:image/webp;base64,${b64}" x="${x}" y="${y}" width="${size}" height="${size}"${extra}/>`;
 }
 
+// 家具（src/assets/furniture/、台帳 art/furniture.json、D-018）と小物（src/assets/props/、台帳 art/props.json）の画像（Issue #97）。
+// 縦横比を保って (x, y, w, h) の枠に収める
+function picture(dir, id, x, y, w, h) {
+  const b64 = readFileSync(join(process.cwd(), "src", "assets", dir, `${id}.webp`)).toString("base64");
+  return `<image href="data:image/webp;base64,${b64}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`;
+}
+const furniture = (id, x, y, w, h) => picture("furniture", id, x, y, w, h);
+const prop = (id, x, y, w, h) => picture("props", id, x, y, w, h);
+
 const coin = (x, y, r = 34) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#ffd35c" stroke="${L}" stroke-width="6"/><circle r="${r * 0.62}" fill="none" stroke="#e3a92a" stroke-width="5"/><circle cx="${-r * 0.25}" cy="${-r * 0.2}" r="${r * 0.14}" fill="#fff"/></g>`;
 
 const ART = {
   "pet-coins": `<svg viewBox="0 0 600 520">${character("furopen", 100, 10, 400)}${coin(110, 380)}${coin(500, 360)}${coin(470, 120, 28)}${coin(130, 150, 26)}</svg>`,
+  // ガチャの機械は所有者が ChatGPT で作った画像（Issue #97）
   gacha: `<svg viewBox="0 0 600 560">
-    <rect x="150" y="250" width="300" height="260" rx="28" fill="#f39c8b" stroke="${L}" stroke-width="8"/>
-    <circle cx="300" cy="200" r="150" fill="#e8f5fb" stroke="${L}" stroke-width="8"/>
-    <circle cx="240" cy="180" r="34" fill="#ffd35c" stroke="${L}" stroke-width="5"/><circle cx="330" cy="150" r="34" fill="#8cc7a0" stroke="${L}" stroke-width="5"/>
-    <circle cx="350" cy="240" r="34" fill="#b9a6f0" stroke="${L}" stroke-width="5"/><circle cx="260" cy="260" r="30" fill="#f7b267" stroke="${L}" stroke-width="5"/>
-    <circle cx="300" cy="380" r="44" fill="#fff4e4" stroke="${L}" stroke-width="7"/><rect x="292" y="345" width="16" height="70" rx="8" fill="${L}"/>
-    <rect x="250" y="450" width="100" height="40" rx="10" fill="#fff4e4" stroke="${L}" stroke-width="6"/>
-    ${coin(500, 430, 40)}</svg>`,
+    <ellipse cx="300" cy="530" rx="200" ry="18" fill="#e8d8c4"/>
+    ${prop("gacha", 90, 10, 420, 525)}
+    ${coin(505, 440, 40)}${coin(95, 400, 30)}</svg>`,
+  // 集めた家具を棚の上に並べる（家具は D-018 の画像）
   collection: `<svg viewBox="0 0 600 520">
-    ${character("mizuhane", 10, 80, 340)}
-    <path d="M150 120l40-40 40 40z" fill="#6fb3dd" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
-    <rect x="360" y="240" width="160" height="90" rx="20" fill="#f39c8b" stroke="${L}" stroke-width="6"/><rect x="350" y="290" width="30" height="70" rx="12" fill="#f39c8b" stroke="${L}" stroke-width="6"/><rect x="500" y="290" width="30" height="70" rx="12" fill="#f39c8b" stroke="${L}" stroke-width="6"/>
-    <rect x="420" y="60" width="16" height="140" fill="${L}"/><path d="M380 60h96l-20 50h-56z" fill="#ffd35c" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>
-    <rect x="300" y="400" width="240" height="20" rx="10" fill="#bfe0c8" stroke="${L}" stroke-width="5"/></svg>`,
+    ${character("mizuhane", 0, 150, 300)}
+    <rect x="300" y="226" width="290" height="16" rx="8" fill="#e8c39a" stroke="${L}" stroke-width="5"/>
+    <rect x="300" y="456" width="290" height="16" rx="8" fill="#e8c39a" stroke="${L}" stroke-width="5"/>
+    ${furniture("andon", 310, 60, 120, 168)}${furniture("hanakazari", 450, 60, 120, 168)}
+    ${furniture("rattan-chair", 300, 300, 140, 158)}${furniture("tansu", 445, 320, 145, 138)}
+    <path d="M150 90l12 26 28 4-20 20 5 28-25-13-25 13 5-28-20-20 28-4z" fill="#ffd35c" stroke="${L}" stroke-width="5" stroke-linejoin="round"/></svg>`,
   room: `<svg viewBox="0 0 640 400">
     <rect x="4" y="4" width="632" height="392" rx="26" fill="#fff4e4" stroke="${L}" stroke-width="8"/>
     <rect x="8" y="290" width="624" height="102" rx="20" fill="#e8c39a"/><path d="M8 290h624" stroke="${L}" stroke-width="6"/>
-    <rect x="56" y="60" width="140" height="112" rx="10" fill="#cfe9f7" stroke="${L}" stroke-width="6"/><path d="M126 60v112M56 116h140" stroke="${L}" stroke-width="6"/>
-    <rect x="452" y="90" width="140" height="200" rx="10" fill="#d9a877" stroke="${L}" stroke-width="6"/><path d="M452 156h140M452 222h140" stroke="${L}" stroke-width="6"/>
-    <rect x="220" y="216" width="190" height="72" rx="22" fill="#f39c8b" stroke="${L}" stroke-width="6"/>
-    ${character("yuzunyan", 225, 85, 190)}
-    <ellipse cx="320" cy="340" rx="140" ry="20" fill="#bfe0c8" stroke="${L}" stroke-width="5"/></svg>`,
+    ${furniture("marumado", 52, 40, 150, 150)}
+    ${furniture("bookshelf", 452, 110, 160, 190)}
+    ${furniture("andon", 40, 180, 100, 150)}
+    <ellipse cx="320" cy="350" rx="150" ry="22" fill="#bfe0c8" stroke="${L}" stroke-width="5"/>
+    ${character("yuzunyan", 225, 112, 190)}
+    ${furniture("chabudai", 205, 230, 230, 135)}</svg>`,
   "phone-night": `<svg viewBox="0 0 600 600">
     <rect x="170" y="40" width="260" height="500" rx="40" fill="#2e3a59" stroke="${L}" stroke-width="10"/>
     <rect x="195" y="90" width="210" height="370" rx="14" fill="#cfe9f7"/>
@@ -75,21 +85,22 @@ const ART = {
   cta: `<svg viewBox="0 0 600 480">${character("yuzukapi", 20, 20, 300)}${character("mizuhane", 280, 0, 310)}</svg>`,
 };
 
-function sceneHtml(scene) {
+function sceneHtml(scene, format) {
   const isCta = scene.art === "cta";
+  const p = format.layout;
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><style>
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: ${VIDEO.width}px; height: ${VIDEO.height}px; }
+  html, body { width: ${format.width}px; height: ${format.height}px; }
   body { background: #fdf6ec; font-family: "IPAGothic", "IPAPGothic", sans-serif; color: #3b2a22; position: relative; overflow: hidden; }
   .frame { position: absolute; inset: 36px; border: 10px solid ${L}; border-radius: 48px; background: ${isCta ? "#fff4e4" : "#fdf6ec"}; }
-  .badge { position: absolute; top: 250px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 14px 34px; border: 6px solid ${L}; border-radius: 999px; background: #ffe7c7; font-size: 40px; font-weight: bold; }
-  .art { position: absolute; top: 380px; left: 50%; transform: translateX(-50%); width: 760px; height: 620px; display: flex; align-items: center; justify-content: center; }
+  .badge { position: absolute; top: ${p.badgeTop}px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 14px 34px; border: 6px solid ${L}; border-radius: 999px; background: #ffe7c7; font-size: 40px; font-weight: bold; }
+  .art { position: absolute; top: ${p.artTop}px; left: 50%; transform: translateX(-50%); width: ${p.artWidth}px; height: ${p.artHeight}px; display: flex; align-items: center; justify-content: center; }
   .art svg { width: 100%; height: 100%; }
-  .text { position: absolute; top: 1040px; left: 80px; right: 80px; text-align: center; }
+  .text { position: absolute; top: ${p.textTop}px; left: 80px; right: 80px; text-align: center; }
   .line { font-size: ${isCta ? 104 : 88}px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
   .sub { margin-top: 32px; font-size: 46px; font-weight: bold; }
   .cta-button { margin: 40px auto 0; width: 760px; padding: 30px 0; border: 8px solid ${L}; border-radius: 28px; background: #2b7bb9; color: #fff; font-size: 56px; font-weight: bold; box-shadow: 0 10px 0 #1d5a88; }
-  .foot { position: absolute; top: 1460px; left: 0; right: 0; text-align: center; font-size: 34px; color: #6a5448; }
+  .foot { position: absolute; top: ${p.footTop}px; left: 0; right: 0; text-align: center; font-size: 34px; color: #6a5448; }
   </style></head><body>
   <div class="frame"></div>
   <div class="badge">開発中のアプリ・コンセプトイメージ</div>
@@ -118,11 +129,16 @@ function copyMarkdown(ad, timing) {
 | CTA | ${ad.cta}（${ad.ctaNote}） |
 
 ## 入稿ファイル（掲載用データ: upload/）
-- \`upload/video_1080x1920.mp4\`: 9:16、1080×1920、H.264、約 ${seconds} 秒、音声あり（AAC 48kHz ステレオ。BGM・効果音・声。平均 ${AUDIO.loudnessLufs} LUFS 前後）
-- \`upload/thumbnail_1080x1920.png\`: 静止画サムネイル（9:16）
+配置ごとに比率の違う動画を使い分ける（Meta 広告マネージャーの「配置ごとに素材をカスタマイズ」で設定する。Issue #99）。
+内容・長さ・音声はどの比率も同じ。H.264、約 ${seconds} 秒、音声あり（AAC 48kHz ステレオ。BGM・効果音・声。平均 ${AUDIO.loudnessLufs} LUFS 前後）
+
+| 配置 | 比率 | 動画 | サムネイル |
+|---|---|---|---|
+${FORMATS.map((f) => `| ${f.placement} | ${f.id.replace("x", ":")}（${f.width}×${f.height}） | \`upload/${videoFile(f)}\` | \`upload/${thumbnailFile(f)}\` |`).join("\n")}
 
 ## 確認用（完成イメージ: preview/）
-- \`preview/storyboard.png\`: 全シーンの一覧（縮小）
+- \`preview/storyboard.png\`: 全シーンの一覧（9:16、縮小）
+${FORMATS.filter((f) => f.id !== "9x16").map((f) => `- \`preview/storyboard_${f.id}.png\`: 全シーンの一覧（${f.id.replace("x", ":")}、縮小）`).join("\n")}
 
 ## 音声（Issue #91・D-027）
 - BGM・効果音: プログラムで合成した自作の音（scripts/ads/synth-audio.mjs。雰囲気: ${ad.music}）
@@ -171,7 +187,6 @@ async function main() {
   checkVoices();
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: VIDEO.width, height: VIDEO.height }, deviceScaleFactor: 1 });
   for (const ad of ADS) {
     const dir = join(OUT, ad.id);
     const tmp = join(dir, ".frames");
@@ -179,15 +194,22 @@ async function main() {
     mkdirSync(join(dir, "upload"), { recursive: true });
     mkdirSync(join(dir, "preview"), { recursive: true });
     mkdirSync(tmp, { recursive: true });
-    const frames = [];
-    for (const [i, scene] of ad.scenes.entries()) {
-      await page.setContent(sceneHtml(scene), { waitUntil: "load" });
-      const f = join(tmp, `scene-${i + 1}.png`);
-      await page.screenshot({ path: f });
-      frames.push(f);
+    // 場面の画像を比率ごとに作る（Issue #99）
+    const framesByFormat = {};
+    for (const format of FORMATS) {
+      const page = await browser.newPage({ viewport: { width: format.width, height: format.height }, deviceScaleFactor: 1 });
+      const frames = [];
+      for (const [i, scene] of ad.scenes.entries()) {
+        await page.setContent(sceneHtml(scene, format), { waitUntil: "load" });
+        const f = join(tmp, `scene-${format.id}-${i + 1}.png`);
+        await page.screenshot({ path: f });
+        frames.push(f);
+      }
+      await page.close();
+      framesByFormat[format.id] = frames;
+      // サムネイル（掲載用）= 最初のシーン
+      execFileSync("cp", [frames[0], join(dir, "upload", thumbnailFile(format))]);
     }
-    // サムネイル（掲載用）= 最初のシーン
-    execFileSync("cp", [frames[0], join(dir, "upload", "thumbnail_1080x1920.png")]);
     // 声: 前後の無音を削り、長さを測る。場面の長さを声に合わせて決める
     const voices = ad.scenes.map((_, i) => {
       const wav = join(tmp, `voice-${i + 1}.wav`);
@@ -212,30 +234,34 @@ async function main() {
     // 音量をそろえる（2 回に分けた loudnorm: 1 回目で測り、2 回目でその値を使う）
     const loud = `loudnorm=I=${AUDIO.loudnessLufs}:TP=${AUDIO.truePeakDb}:LRA=11`;
     const measured = measureLoudness(mixed, loud);
-    // 動画（掲載用）: シーンを順にクロスフェードでつなぎ、音声を付ける
+    // 動画（掲載用）: シーンを順にクロスフェードでつなぎ、音声を付ける。音声と場面の長さは比率によらず共通
     const { fadeSeconds: f, fps } = VIDEO;
-    const inputs = frames.flatMap((p, i) => ["-loop", "1", "-framerate", String(fps), "-t", timing.frameSeconds[i].toFixed(3), "-i", p]);
-    let chain = "";
-    let last = "[0:v]";
-    for (let i = 1; i < frames.length; i++) {
-      const out = i === frames.length - 1 ? ",format=yuv420p[v]" : `[x${i}]`;
-      chain += `${last}[${i}:v]xfade=transition=fade:duration=${f}:offset=${timing.starts[i].toFixed(3)}${out};`;
-      last = out;
-    }
-    const audioFilter =
-      `[${frames.length}:a]${loud}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}` +
+    const audioFilter = (n) =>
+      `[${n}:a]${loud}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}` +
       `:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true,aresample=${AUDIO.sampleRate},` +
       // AAC に変換するとピークが少し上がるので、上限より 1 dB 低く抑える
       `alimiter=limit=${(10 ** ((AUDIO.truePeakDb - 1) / 20)).toFixed(4)}:level=disabled[a]`;
-    ffmpeg([
-      ...inputs, "-i", mixed,
-      "-filter_complex", `${chain}${audioFilter}`,
-      "-map", "[v]", "-map", "[a]", "-r", String(fps), "-c:v", "libx264", "-crf", "23",
-      "-c:a", "aac", "-b:a", "128k", "-ar", String(AUDIO.sampleRate), "-ac", "2",
-      "-t", String(timing.total), "-movflags", "+faststart", join(dir, "upload", "video_1080x1920.mp4"),
-    ]);
-    // 確認用: 全シーンを横に並べた一覧（縮小）
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...frames.flatMap((p) => ["-i", p]), "-filter_complex", `${frames.map((_, i) => `[${i}:v]scale=270:480[s${i}]`).join(";")};${frames.map((_, i) => `[s${i}]`).join("")}hstack=inputs=${frames.length}`, join(dir, "preview", "storyboard.png")]);
+    for (const format of FORMATS) {
+      const frames = framesByFormat[format.id];
+      const inputs = frames.flatMap((p, i) => ["-loop", "1", "-framerate", String(fps), "-t", timing.frameSeconds[i].toFixed(3), "-i", p]);
+      let chain = "";
+      let last = "[0:v]";
+      for (let i = 1; i < frames.length; i++) {
+        const out = i === frames.length - 1 ? ",format=yuv420p[v]" : `[x${i}]`;
+        chain += `${last}[${i}:v]xfade=transition=fade:duration=${f}:offset=${timing.starts[i].toFixed(3)}${out};`;
+        last = out;
+      }
+      ffmpeg([
+        ...inputs, "-i", mixed,
+        "-filter_complex", `${chain}${audioFilter(frames.length)}`,
+        "-map", "[v]", "-map", "[a]", "-r", String(fps), "-c:v", "libx264", "-crf", "23",
+        "-c:a", "aac", "-b:a", "128k", "-ar", String(AUDIO.sampleRate), "-ac", "2",
+        "-t", String(timing.total), "-movflags", "+faststart", join(dir, "upload", videoFile(format)),
+      ]);
+      // 確認用: 全シーンを横に並べた一覧（縮小。9:16 は従来どおり storyboard.png）
+      const board = format.id === "9x16" ? "storyboard.png" : `storyboard_${format.id}.png`;
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...frames.flatMap((p) => ["-i", p]), "-filter_complex", `${frames.map((_, i) => `[${i}:v]scale=270:-2[s${i}]`).join(";")};${frames.map((_, i) => `[s${i}]`).join("")}hstack=inputs=${frames.length}`, join(dir, "preview", board)]);
+    }
     rmSync(tmp, { recursive: true, force: true });
     writeFileSync(join(dir, "preview", "README.md"), `確認用の画像です（入稿には upload/ のファイルを使う）。生成元: scripts/ads/ads.config.mjs\n`);
     writeFileSync(join(dir, "copy.md"), copyMarkdown(ad, timing));
