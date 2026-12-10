@@ -61,8 +61,8 @@ describe("判断指標の設定値（D-017）", () => {
     expect(Object.isFrozen(SEVEN_DAY_CRITERIA)).toBe(true);
   });
 
-  it("最終基準（D-013）の値は変えていない", () => {
-    expect(GATE0_CRITERIA).toMatchObject({ minConfirmed: 20, maxCostPerConfirmedJpy: 500, adBudgetJpy: 10000 });
+  it("最終基準（D-013）の値は変えていない（広告費の上限だけ D-032 で 14,000 円）", () => {
+    expect(GATE0_CRITERIA).toMatchObject({ minConfirmed: 20, maxCostPerConfirmedJpy: 500, adBudgetJpy: 14000 });
   });
 });
 

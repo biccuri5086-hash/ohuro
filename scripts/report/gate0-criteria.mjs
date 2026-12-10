@@ -16,8 +16,8 @@ export const GATE0_CRITERIA = Object.freeze({
   minPhotoAcceptRate: 0.7,
   /** アンケートの有効回答の最小人数（課題・写真の各質問で） */
   minValidResponses: 10,
-  /** 広告費の上限（円）。広告 A・B の合計。配分は Meta が決める（D-017 で「A・B 各 5,000 円」から変更） */
-  adBudgetJpy: 10000,
+  /** 広告費の上限（円）。A・B を 1 広告セットにまとめた通算予算（D-032 で 10,000 円から増額） */
+  adBudgetJpy: 14000,
 });
 
 /** 判定ルールの数え方（D-013 の 7）。アンケートの版 2026-11-18-v1 の選択肢に対応する */

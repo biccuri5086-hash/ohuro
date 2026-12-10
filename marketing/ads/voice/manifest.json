@@ -29,16 +29,16 @@
     {
       "ad": "ad_a_v1",
       "scene": 3,
-      "text": "コインで、衣装や家具も。",
+      "text": "お風呂でコインもたまる。衣装や家具と交換。",
       "file": "ad_a_v1/scene-3.mp3",
-      "sha256": "41ad8cb20df02f5bdc04c7ce02d7fb7be681444be58a7e995dbc54f42cf6c3f0"
+      "sha256": "512eb7754f6c1414436308a479831cd46fec76c07cd928e430faaea0c93fa575"
     },
     {
       "ad": "ad_a_v1",
       "scene": 4,
-      "text": "自分だけの、マイホーム。",
+      "text": "家具をかざって、自分だけのお部屋に。",
       "file": "ad_a_v1/scene-4.mp3",
-      "sha256": "3d290e1b6eea9eccdef082e24d4128d764719bceb1c5df6e59c3b4c6fa456f03"
+      "sha256": "d5e3b602e9d32bf3502ab195dcb85df96b40196513757f35e5078026929a5f4b"
     },
     {
       "ad": "ad_a_v1",
