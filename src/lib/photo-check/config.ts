@@ -7,7 +7,12 @@ export const LAB_ASSETS = {
   wasmBase: "/lab/mediapipe/wasm",
   /** MediaPipe の EfficientNet-Lite0（int8）。出所とハッシュは lab/assets.json */
   model: "/lab/models/efficientnet_lite0_int8.tflite",
+  /** 自分のタオルの登録（Issue #86）に使う、特徴を出すモデル（MediaPipe Image Embedder MobileNetV3-Small）。出所とハッシュは lab/assets.json */
+  embedder: "/lab/models/mobilenet_v3_small_embedder.tflite",
 } as const;
+
+/** 登録した特徴に添えるモデルの名前（別のモデルの特徴とは比べない） */
+export const EMBEDDER_ID = "mobilenet_v3_small";
 
 /** 判定の前に縮める長い辺の画素数【仮】 */
 export const MAX_SIDE = 512;

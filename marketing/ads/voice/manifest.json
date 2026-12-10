@@ -1,0 +1,86 @@
+{
+  "note": "自動生成（npm run ads:voice）。台本は scripts/ads/ads.config.mjs の narration。手で編集しない",
+  "provider": "ElevenLabs",
+  "model": "eleven_v4",
+  "voiceId": "fUjY9K2nAIwlALOwSiwc",
+  "voiceName": "Yui - Warm, Clear and Natural",
+  "languageCode": "ja",
+  "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75
+  },
+  "seed": 7,
+  "generatedAt": "2026-12-09",
+  "files": [
+    {
+      "ad": "ad_a_v1",
+      "scene": 1,
+      "text": "お風呂に入ると、ペットが育つ。",
+      "file": "ad_a_v1/scene-1.mp3",
+      "sha256": "e1b590b64df4127143ae05321331d5a97c4bf81b5382a7798ab364498f3f285c"
+    },
+    {
+      "ad": "ad_a_v1",
+      "scene": 2,
+      "text": "入るたびに、すこしずつ成長。",
+      "file": "ad_a_v1/scene-2.mp3",
+      "sha256": "d0886d95be7df3dea0e319e414c147a35b9a14a727807d8045d6ade8503655be"
+    },
+    {
+      "ad": "ad_a_v1",
+      "scene": 3,
+      "text": "コインで、衣装や家具も。",
+      "file": "ad_a_v1/scene-3.mp3",
+      "sha256": "41ad8cb20df02f5bdc04c7ce02d7fb7be681444be58a7e995dbc54f42cf6c3f0"
+    },
+    {
+      "ad": "ad_a_v1",
+      "scene": 4,
+      "text": "自分だけの、マイホーム。",
+      "file": "ad_a_v1/scene-4.mp3",
+      "sha256": "3d290e1b6eea9eccdef082e24d4128d764719bceb1c5df6e59c3b4c6fa456f03"
+    },
+    {
+      "ad": "ad_a_v1",
+      "scene": 5,
+      "text": "おふろクエスト。事前登録、うけつけちゅう。",
+      "file": "ad_a_v1/scene-5.mp3",
+      "sha256": "585ba70fe7fd8f3dfc032f4b6962c63d87143c228ec6cd0f777a8a07447ec858"
+    },
+    {
+      "ad": "ad_b_v1",
+      "scene": 1,
+      "text": "スマホを見ていたら、",
+      "file": "ad_b_v1/scene-1.mp3",
+      "sha256": "d0e7f8bb942c411ea986ae7405bb65b0a22e24c71e661886819b3797e7bcff4a"
+    },
+    {
+      "ad": "ad_b_v1",
+      "scene": 2,
+      "text": "もう深夜。",
+      "file": "ad_b_v1/scene-2.mp3",
+      "sha256": "84e5657306e2615ebc8809fd614993f37161be47837cb2b671337f2c1d7216ce"
+    },
+    {
+      "ad": "ad_b_v1",
+      "scene": 3,
+      "text": "お風呂のさきのばしを、ゲームで変えたい。",
+      "file": "ad_b_v1/scene-3.mp3",
+      "sha256": "e5d888aa4104f5e24856c5cfb2f2446b6ffa43815e2f5a0a02c1d540947b4ee9"
+    },
+    {
+      "ad": "ad_b_v1",
+      "scene": 4,
+      "text": "小さなクエストで、最初のいっぽを。",
+      "file": "ad_b_v1/scene-4.mp3",
+      "sha256": "ccf63cb2cb792cbf10259922e105a00c3c4ff03d3a75e9397d4d23eddfd15335"
+    },
+    {
+      "ad": "ad_b_v1",
+      "scene": 5,
+      "text": "おふろクエスト。事前登録、うけつけちゅう。",
+      "file": "ad_b_v1/scene-5.mp3",
+      "sha256": "5feb835dafabfcd94cab8e47c99a9283ad9c798b55fb1999aea13170f2088494"
+    }
+  ]
+}
