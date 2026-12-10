@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ADS, AUDIO, FORMATS, landingUrl, LP_URL, thumbnailFile, VIDEO, videoFile, VOICE } from "../../scripts/ads/ads.config.mjs";
-import { VOICE_DIR, VOICE_MANIFEST, voiceFile } from "../../scripts/ads/voice-files.mjs";
+import { VOICE_DIR, VOICE_MANIFEST, sameVoiceSettings, voiceFile } from "../../scripts/ads/voice-files.mjs";
 
 // 声で読ませる文（narration）も表現ルールの対象にする（Issue #91）
 const textOf = (ad) =>
@@ -67,25 +67,26 @@ describe("広告素材の定義（G0-7）", () => {
   });
 });
 
-describe("比率ごとの動画（Issue #99）", () => {
+describe("比率ごとの動画（Issue #99・#102）", () => {
   // PNG の幅と高さ（IHDR）を読む
   const pngSize = (path) => {
     const b = readFileSync(path);
     return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
   };
 
-  it("リール・ストーリーズ用の 9:16 と、フィード用の 4:5 を作る", () => {
-    expect(FORMATS.map((f) => f.id)).toEqual(["9x16", "4x5"]);
+  it("リール・ストーリーズ用の 9:16、フィード用の 4:5、横長用の 16:9 を作る", () => {
+    expect(FORMATS.map((f) => f.id)).toEqual(["9x16", "4x5", "16x9"]);
     for (const f of FORMATS) {
       const [w, h] = f.id.split("x").map(Number);
       expect(f.width / f.height, f.id).toBeCloseTo(w / h);
     }
     expect(FORMATS[0]).toMatchObject({ width: VIDEO.width, height: VIDEO.height });
     expect(FORMATS[1]).toMatchObject({ width: 1080, height: 1350 });
+    expect(FORMATS[2]).toMatchObject({ width: 1920, height: 1080 });
   });
 
   it("どの比率でも、表示・絵・文字・注記の順に重ならず、枠（内側 46px）の中に収まる", () => {
-    for (const f of FORMATS) {
+    for (const f of FORMATS.filter((f) => !f.layout.side)) {
       const p = f.layout;
       expect(p.badgeTop, f.id).toBeGreaterThanOrEqual(46);
       expect(p.artTop, f.id).toBeGreaterThan(p.badgeTop + 70);
@@ -94,6 +95,20 @@ describe("比率ごとの動画（Issue #99）", () => {
       // 注記（34px の 1 行）が枠の下端より上で終わる
       expect(p.footTop + 41, f.id).toBeLessThanOrEqual(f.height - 46);
     }
+  });
+
+  it("16:9 は左に絵・右に文字で、重ならず枠（内側 46px）の中に収まる（Issue #102）", () => {
+    const f = FORMATS.find((x) => x.id === "16x9");
+    const p = f.layout;
+    expect(p.side).toBe(true);
+    expect(p.badgeTop).toBeGreaterThanOrEqual(46);
+    expect(p.artTop).toBeGreaterThan(p.badgeTop + 70);
+    expect(p.artLeft).toBeGreaterThanOrEqual(46);
+    expect(p.artTop + p.artHeight).toBeLessThanOrEqual(f.height - 46);
+    expect(p.textLeft).toBeGreaterThanOrEqual(p.artLeft + p.artWidth);
+    expect(p.textRight).toBeGreaterThanOrEqual(46);
+    expect(p.textTop).toBeGreaterThanOrEqual(p.badgeTop + 70);
+    expect(p.footBottom).toBeGreaterThanOrEqual(46);
   });
 
   it("広告 A の画面の文字に「2D」を入れない（所有者の依頼 2026-12-09。声の台本と画面の文字をそろえる）", () => {
@@ -148,6 +163,16 @@ describe("広告動画の声と音声（Issue #91・D-027）", () => {
   it("音量の目標は平均 -16 LUFS・最大 -1.5 dBTP 以下", () => {
     expect(AUDIO.loudnessLufs).toBe(-16);
     expect(AUDIO.truePeakDb).toBeLessThanOrEqual(-1.5);
+  });
+
+  it("声の設定（モデル・声・設定値・seed）が 1 つでも違えば、保存済みの声を使い回さない（--changed-only。Issue #101）", () => {
+    const manifest = JSON.parse(readFileSync(VOICE_MANIFEST, "utf8"));
+    expect(sameVoiceSettings(manifest, VOICE)).toBe(true);
+    expect(sameVoiceSettings({ ...manifest, model: "other_model" }, VOICE)).toBe(false);
+    expect(sameVoiceSettings({ ...manifest, voiceId: "other_voice" }, VOICE)).toBe(false);
+    expect(sameVoiceSettings({ ...manifest, seed: (VOICE.seed ?? 0) + 1 }, VOICE)).toBe(false);
+    expect(sameVoiceSettings({ ...manifest, settings: { ...VOICE.settings, stability: 0.1 } }, VOICE)).toBe(false);
+    expect(sameVoiceSettings(undefined, VOICE)).toBe(false);
   });
 
   it("保存した声は、いまの台本・声の設定で作ったもの（manifest と台本・ファイルが一致する）", () => {

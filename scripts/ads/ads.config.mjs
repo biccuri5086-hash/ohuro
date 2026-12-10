@@ -27,18 +27,18 @@ export const ADS = [
   {
     id: "ad_a_v1",
     name: "広告A：ゲーム訴求",
-    purpose: "ペット育成・無料ガチャへの興味を検証する",
+    purpose: "入浴とペットの成長を結び付けた打ち出しへの関心を検証する（Issue #101 の案 1）",
     utm: utm("ad_a_v1"),
-    headline: "お風呂でコインが貯まるアプリ（開発中）",
+    headline: "お風呂に入るとペットが育つアプリ（開発中）",
     primaryText:
-      "お風呂に入るとコインが貯まる。無料ガチャでペットや家具を集めよう。\nおふろクエストは開発中のアプリです。公開日は未定。無料の事前登録で、リリース情報をお届けします。\n※画像はすべて開発中のコンセプトイメージです。",
+      "お風呂に入るたびに、ペットがすこしずつ育っていく。貯まったコインで、衣装や家具もそろえられます。\nおふろクエストは開発中のアプリです。公開日は未定。無料の事前登録で、リリース情報をお届けします。\n※画像はすべて開発中のコンセプトイメージです。",
     cta: "登録する",
     ctaNote: "Meta 広告の CTA ボタンは「登録する（Sign up）」を想定。実際の選択肢は配信時に確認",
     music: "bright",
     scenes: [
-      { art: "pet-coins", lines: ["お風呂に入ると", "コインが貯まる。"], narration: "お風呂に入ると、コインがたまる。" },
-      { art: "gacha", lines: ["貯めたコインで", "無料ガチャ。"], narration: "貯めたコインで、無料ガチャ。" },
-      { art: "collection", lines: ["ペットや家具を", "集めよう。"], narration: "ペットや家具を、集めよう。" },
+      { art: "pet", lines: ["お風呂に入ると", "ペットが育つ。"], narration: "お風呂に入ると、ペットが育つ。" },
+      { art: "grow", lines: ["入るたびに", "すこしずつ成長。"], narration: "入るたびに、すこしずつ成長。" },
+      { art: "collection", lines: ["コインで", "衣装や家具も。"], narration: "コインで、衣装や家具も。" },
       { art: "room", lines: ["自分だけの", "マイホーム。"], narration: "自分だけの、マイホーム。" },
       { art: "cta", lines: ["おふろクエスト"], sub: "無料で事前登録受付中・公開日未定", narration: "おふろクエスト。事前登録、うけつけちゅう。" },
     ],
@@ -73,8 +73,9 @@ export function landingUrl(ad, base = LP_URL) {
 // sceneSeconds は 1 場面の最短の長さ（声が長い場面は、声に合わせて延ばす。timing.mjs）
 export const VIDEO = { width: 1080, height: 1920, sceneSeconds: 2.2, fadeSeconds: 0.3, fps: 30 };
 
-// 出力する比率（Issue #99）。場面・文言・声・長さは共通で、配置（px）だけを比率ごとに変える。
-// 9:16 はリール・ストーリーズ用（Reels の操作ボタンと重ならないよう上下を空ける）、4:5 はフィード用
+// 出力する比率（Issue #99・#102）。場面・文言・声・長さは共通で、配置（px）だけを比率ごとに変える。
+// 9:16 はリール・ストーリーズ用（Reels の操作ボタンと重ならないよう上下を空ける）、4:5 はフィード用、
+// 16:9 は横長を求める配置用（side: true = 左に絵・右に文字の横並び。それ以外は上から表示・絵・文字の縦並び）
 export const FORMATS = [
   {
     id: "9x16", width: VIDEO.width, height: VIDEO.height, placement: "リール・ストーリーズ",
@@ -83,6 +84,10 @@ export const FORMATS = [
   {
     id: "4x5", width: 1080, height: 1350, placement: "フィード（Facebook・Instagram）",
     layout: { badgeTop: 84, artTop: 180, artWidth: 730, artHeight: 600, textTop: 812, footTop: 1246 },
+  },
+  {
+    id: "16x9", width: 1920, height: 1080, placement: "横長の配置（16:9 を求める配置）",
+    layout: { side: true, badgeTop: 80, artTop: 230, artLeft: 120, artWidth: 760, artHeight: 620, textLeft: 940, textRight: 90, textTop: 170, textBottom: 150, lineSize: 80, footBottom: 70 },
   },
 ];
 export const videoFile = (f) => `video_${f.width}x${f.height}.mp4`;
