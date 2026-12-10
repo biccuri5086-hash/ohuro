@@ -22,6 +22,7 @@ function adminUrl(): URL {
 }
 
 const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
+const AUTH_STUB_FILE = join(process.cwd(), "tests", "db", "auth-stub.sql");
 
 export async function createTestDatabase(): Promise<{ sql: Sql; url: string; drop: () => Promise<void> }> {
   const admin = adminUrl();
@@ -42,6 +43,8 @@ export async function createTestDatabase(): Promise<{ sql: Sql; url: string; dro
   const dbUrl = new URL(admin.toString());
   dbUrl.pathname = `/${name}`;
   const sql = postgres(dbUrl.toString(), { max: 4, onnotice: () => {} });
+  // Supabase Auth の最小限の再現（auth.users と auth.uid()）。テスト専用で、マイグレーションには含めない
+  await sql.unsafe(readFileSync(AUTH_STUB_FILE, "utf8"));
   for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
     await sql.unsafe(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
   }
@@ -74,6 +77,17 @@ export async function asRole<T>(sql: Sql, role: "anon" | "authenticated" | "serv
     });
   if (error) throw error;
   return result as T;
+}
+
+/**
+ * ログインした利用者として実行する（ロール authenticated と、JWT の sub を設定）。トランザクションは必ず巻き戻す。
+ * userId を null にすると、ロールは authenticated のまま利用者が分からない状態を再現する。
+ */
+export async function asUser<T>(sql: Sql, userId: string | null, fn: (tx: postgres.TransactionSql) => Promise<T>): Promise<T> {
+  return asRole(sql, "authenticated", async (tx) => {
+    await tx`select set_config('request.jwt.claim.sub', ${userId ?? ""}, true)`;
+    return fn(tx);
+  });
 }
 
 class RollbackSignal extends Error {}

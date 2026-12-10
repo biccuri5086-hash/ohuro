@@ -41,17 +41,17 @@ describe("開発用の試作は本番で開かない（Issue #38）", () => {
     expect(isLabEnabled({})).toBe(false);
   });
 
-  it("本番ではページと判定用のファイルの両方が 404 になる", () => {
+  it("本番ではページと判定用のファイルの両方が 404 になる", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
     for (const path of ["/lab", "/lab/photo-check", LAB_ASSETS.model, `${LAB_ASSETS.wasmBase}/vision_wasm_internal.wasm`]) {
-      const res = proxy(new NextRequest(`https://ohuro-quest.com${path}`));
+      const res = await proxy(new NextRequest(`https://ohuro-quest.com${path}`));
       expect(res.status, path).toBe(404);
     }
   });
 
-  it("Preview では通す。/lab 以外のパスには関わらない", () => {
+  it("Preview では通す。/lab 以外のパスには関わらない", async () => {
     vi.stubEnv("VERCEL_ENV", "preview");
-    expect(proxy(new NextRequest("https://example.vercel.app/lab/photo-check")).status).toBe(200);
+    expect((await proxy(new NextRequest("https://example.vercel.app/lab/photo-check"))).status).toBe(200);
     expect(isLabPath("/laboratory")).toBe(false);
     expect(isLabPath("/")).toBe(false);
   });
