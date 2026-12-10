@@ -23,7 +23,7 @@ const adRows = ({ spendA = 5000, spendB = 5000, confA = 10, confB = 10, lpA = 20
 
 const goodSurvey = [...many(8, "daily", "yes"), ...many(2, "rarely", "no")]; // 課題 8/10・写真 8/10
 
-describe("暫定判定ルールの値（D-013）", () => {
+describe("暫定判定ルールの値（D-013。広告費の上限は D-032）", () => {
   it("所有者が決めた数値と一致する", () => {
     expect(GATE0_CRITERIA).toEqual({
       minConfirmed: 20,
@@ -32,7 +32,7 @@ describe("暫定判定ルールの値（D-013）", () => {
       minProblemRate: 0.7,
       minPhotoAcceptRate: 0.7,
       minValidResponses: 10,
-      adBudgetJpy: 10000,
+      adBudgetJpy: 14000,
     });
     expect(Object.isFrozen(GATE0_CRITERIA)).toBe(true);
   });
