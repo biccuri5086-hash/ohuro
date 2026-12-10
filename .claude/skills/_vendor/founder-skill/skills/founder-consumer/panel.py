@@ -141,6 +141,11 @@ def init(d, customer_path, pitch_path, n=100, seed=None):
         raise PanelError("no such file: %s (write the pitch first: what you sell, the price, where)" % pitch_path)
     if not pitch:
         raise PanelError("the pitch is empty")
+    # ohuro local patch (PR #103): refuse to re-init a dir that already holds answers,
+    # so stale answers/*.json from an earlier run are never counted in a new panel.
+    answers_dir = _path(d, "answers")
+    if os.path.isdir(answers_dir) and os.listdir(answers_dir):
+        raise PanelError("%s already has answers from an earlier run; use a new --dir" % answers_dir)
     if seed is None:
         seed = random.SystemRandom().randrange(1, 10 ** 6)
     cards = deal(customer, n, seed)
