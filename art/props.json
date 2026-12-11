@@ -1,0 +1,31 @@
+{
+  "note": "画像生成 AI で作った小物の画像の台帳（Issue #97、DECISIONS.md D-015）。Gate 0 の広告のコンセプト画像に限って使う（LP では使わない）。生成に使ったプロンプトは記録がない",
+  "termsCheck": {
+    "status": "キャラクター・家具の画像と同じ ChatGPT で生成。商用利用は可能と所有者が ChatGPT の規約で確認（2026-11-25）。生成物の権利の扱いは未記録",
+    "items": [
+      "商用利用（広告を含む）: 可（所有者確認）",
+      "生成物の権利: 未記録"
+    ],
+    "checkedAt": "2026-11-25",
+    "checkedBy": "所有者"
+  },
+  "props": [
+    {
+      "id": "gacha",
+      "nameJa": "ガチャの機械（木桶）",
+      "file": "src/assets/props/gacha.webp",
+      "sha256": "5d123733e304fe4be4da55d01825c87c53644a4da3faff114041e151ad062b53",
+      "usedIn": "scripts/ads/render-ads.mjs（広告 A の「無料ガチャ」の場面）",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-09",
+        "originalFile": "所有者が Claude Code のセッションに添付した画像（ファイル名の記録なし）",
+        "originalSha256": "f1bdba8019a4a9464c22f01e91934c8b93758f8320ebcb7bef4e2162dcd68dd0",
+        "originalSize": "1199x1312 WebP（背景透過）"
+      },
+      "processing": "透明な余白を切り落とし、長辺 512px 以下の WebP（品質 88）に変換（Claude Code）"
+    }
+  ]
+}

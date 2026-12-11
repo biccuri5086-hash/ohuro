@@ -104,4 +104,21 @@ describe("サンプル数の限界の表示", () => {
     expect(md).toContain("ad_a_v1: 確認数が LP 訪問数を上回るため算出不可");
     expect(md).toContain("比較できません");
   });
+
+  it("増額後の広告費（A・B 各 7,000 円）は上限 14,000 円の内として表示する（D-032・Codex 指摘 PR #113）", () => {
+    const rows = computeRows({
+      funnel: [
+        { utm_content: "ad_a_v1", lp_sessions: 100, form_view_sessions: 50, form_submit_sessions: 10, signups_created: 10, signups_confirmed: 10 },
+        { utm_content: "ad_b_v1", lp_sessions: 100, form_view_sessions: 50, form_submit_sessions: 10, signups_created: 10, signups_confirmed: 10 },
+      ],
+      summary: [],
+      adMetrics: [
+        { utm_content: "ad_a_v1", spend: 7000, impressions: 10000, clicks: 200 },
+        { utm_content: "ad_b_v1", spend: 7000, impressions: 10000, clicks: 200 },
+      ],
+    });
+    const md = renderReport({ rows, survey: aggregateSurvey([]), generatedAt: "t" });
+    expect(md).toContain("広告費の合計（A・B）: 14,000円（上限 14,000円）");
+    expect(md).not.toContain("上限 10,000円");
+  });
 });
