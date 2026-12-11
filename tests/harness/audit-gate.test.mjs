@@ -140,6 +140,18 @@ describe("evaluateAuditGate", () => {
     expect(run(e).state).toBe("success");
     expect(run([e[1], { ...e[0], at: "2026-11-17T03:00:00Z" }]).state).toBe("failure");
   });
+  it("Codex が実装した PR（impl:codex）では Codex の監査結果を採用しない（D-035）", () => {
+    const passNative = [entry(codexState())];
+    const passMarker = [entry(marker())];
+    expect(run(passNative).state).toBe("success");
+    const r = run(passNative, ["impl:codex"]);
+    expect(r.state).toBe("pending");
+    expect(r.description).toContain("impl:codex");
+    expect(run(passMarker, ["impl:codex"]).state).toBe("pending");
+  });
+  it("impl:codex でも人間の上書きラベルがあれば success", () => {
+    expect(run([entry(codexState())], ["impl:codex", "audit:human-override"]).state).toBe("success");
+  });
   it("人間の上書きラベルで success（DECISIONS.md 記録を要求）", () => {
     const r = run([], ["audit:human-override"]);
     expect(r.state).toBe("success");

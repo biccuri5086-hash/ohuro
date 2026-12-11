@@ -105,3 +105,5 @@ flowchart TB
 - **確認済み（D-008）**: Codex のボット名は `chatgpt-codex-connector[bot]`。Codex は `ohuro-audit` ブロックを出力せず、
   標準の `codex-review-state:v1` で結果を返すため、Audit Gate は両方の形式を読む（AGENTS.md）。
 - Audit Gate の判定コードはデフォルトブランチのものが使われるため、判定ロジックの変更はマージ後の PR から有効になる。
+- 実装役・監査役は所有者の指定で交代できる（`docs/harness/ROLE_SWITCHING.md`、D-035）。ラベル `impl:codex` の PR では
+  Codex の監査結果を採用しない。Claude Code・Gemini の監査は自動では Audit Gate に反映されず、所有者のラベル操作で通過させる。

@@ -20,6 +20,10 @@ import { fileURLToPath } from "node:url";
 
 export const STATUS_CONTEXT = "audit-gate / independent-audit";
 
+// 実装担当を示すラベルと、その実装担当の投稿者。実装した AI 自身の監査結果は採用しない（D-035）。
+// 例: Codex が実装した PR（ラベル impl:codex）では、Codex の監査結果でゲートを通過させない。
+export const IMPLEMENTER_LABELS = { "impl:codex": ["chatgpt-codex-connector[bot]"] };
+
 const MARKER_RE = /<!--\s*ohuro-audit\b([\s\S]*?)-->/g;
 const SEVERITIES = ["critical", "high", "medium", "low"];
 
@@ -134,6 +138,20 @@ export function evaluateAuditGate({ headSha, labels, entries, config }) {
     return {
       state: "success",
       description: "人間による監査上書き。DECISIONS.md への記録が必須",
+    };
+  }
+
+  const excludedImplementers = [];
+  for (const [label, logins] of Object.entries(IMPLEMENTER_LABELS)) {
+    if (!labelSet.has(label)) continue;
+    for (const login of logins) {
+      if (auditors.delete(login.toLowerCase())) excludedImplementers.push(label);
+    }
+  }
+  if (auditors.size === 0 && excludedImplementers.length > 0) {
+    return {
+      state: "pending",
+      description: `実装担当（${excludedImplementers.join(", ")}）の監査は採用しません。指定の監査担当の結果を所有者が確認してください`,
     };
   }
 

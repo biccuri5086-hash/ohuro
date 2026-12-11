@@ -44,7 +44,8 @@
 | `approved:harness-change` | 人間 | ハーネス・CI・権限の変更を承認 |
 | `approved:test-removal` | 人間 | テスト削除を承認（DECISIONS.md 記録） |
 | `audit:medium-accepted` | 人間 | Medium 指摘への対応判断済み（DECISIONS.md 記録） |
-| `audit:human-override` | 人間 | 監査ゲートの上書き（例外。DECISIONS.md 記録必須） |
+| `audit:human-override` | 人間 | 監査ゲートの上書き（例外。DECISIONS.md 記録必須。Claude Code・Gemini が監査担当の PR は D-035 を記録とする） |
+| `impl:codex` | 人間 | Codex が実装した PR。Audit Gate は Codex の監査結果を採用しない（D-035） |
 | `human:continue-fix-loop` | 人間 | 修正ループ上限後の継続を許可 |
 | `gate:0`〜`gate:5` | 人間 / AI | 対象 Gate の分類 |
 
