@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { proxy } from "@/proxy";
 import { decideAppGate, isAppEnabled, isAppPath, requiresLogin, safeNextPath } from "@/lib/app/gate";
-import { normalizeDisplayName } from "@/lib/app/profile";
+import { DISPLAY_NAME_INPUT_MAX_UNITS, DISPLAY_NAME_MAX, displayNameLength, normalizeDisplayName } from "@/lib/app/profile";
 import { loginRedirectUrl, readAuthEnv } from "@/server/auth/config";
 
 describe("アプリ本体を開いてよい環境（isAppEnabled）", () => {
@@ -109,6 +109,17 @@ describe("ログインの設定（readAuthEnv）", () => {
   });
   it("リンクの戻り先は決めたサイトの /auth/callback", () => {
     expect(loginRedirectUrl("https://ohuro-quest.com", "/app/room")).toBe("https://ohuro-quest.com/auth/callback?next=%2Fapp%2Froom");
+  });
+});
+
+describe("表示名の文字数の数え方（入力欄とサーバーで同じ）", () => {
+  it("絵文字（サロゲートペア）も 1 文字として数える", () => {
+    expect(displayNameLength("\u{1F6C1}".repeat(20))).toBe(20);
+    expect(normalizeDisplayName("\u{1F6C1}".repeat(20))).toBe("\u{1F6C1}".repeat(20));
+    expect(normalizeDisplayName("\u{1F6C1}".repeat(21))).toBeNull();
+  });
+  it("入力欄の maxLength（UTF-16 単位）が、絵文字 20 文字を切り捨てない", () => {
+    expect("\u{1F6C1}".repeat(DISPLAY_NAME_MAX).length).toBeLessThanOrEqual(DISPLAY_NAME_INPUT_MAX_UNITS);
   });
 });
 

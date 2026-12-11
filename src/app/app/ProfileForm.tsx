@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { DISPLAY_NAME_MAX } from "@/lib/app/profile";
+import { DISPLAY_NAME_INPUT_MAX_UNITS, DISPLAY_NAME_MAX, displayNameLength } from "@/lib/app/profile";
 import { updateDisplayName, type ProfileState } from "./actions";
 
 const MESSAGES: Record<Exclude<ProfileState["status"], "idle">, string> = {
@@ -15,7 +15,18 @@ export function ProfileForm({ current }: { current: string | null }) {
   return (
     <form action={action} className="section">
       <label htmlFor="display-name">表示名</label>
-      <input id="display-name" name="display_name" defaultValue={current ?? ""} maxLength={DISPLAY_NAME_MAX} required />
+      <input
+        id="display-name"
+        name="display_name"
+        defaultValue={current ?? ""}
+        maxLength={DISPLAY_NAME_INPUT_MAX_UNITS}
+        required
+        onInput={(e) => {
+          // サーバーと同じく、絵文字も 1 文字として数える
+          const input = e.currentTarget;
+          input.setCustomValidity(displayNameLength(input.value) > DISPLAY_NAME_MAX ? MESSAGES.invalid : "");
+        }}
+      />
       <button type="submit" disabled={pending}>
         {pending ? "保存中…" : "保存する"}
       </button>
