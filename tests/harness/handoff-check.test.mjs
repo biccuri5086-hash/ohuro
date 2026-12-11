@@ -57,6 +57,12 @@ describe("handoff-check: 禁止情報（Issue #122）", () => {
   it("認証情報付きの接続文字列を検出する", () => {
     expect(checkForbidden(j("postgres", "://user:", "pw", "@host:5432/db"), "f.md").join()).toContain("接続文字列");
   });
+  it("ユーザー名が空の認証情報付きの接続文字列も検出する（Codex 指摘）", () => {
+    expect(checkForbidden(j("redis", "://:", "sample-pw", "@localhost:6379/0"), "f.md").join()).toContain("接続文字列");
+  });
+  it("認証情報のない URL は検出しない", () => {
+    expect(checkForbidden("- https://example.com:8080/path と postgres://host/db", "f.md")).toEqual([]);
+  });
   it("鍵の形式を検出する（secret-scan の規則）", () => {
     expect(checkForbidden(j("ghp_", "a".repeat(36)), "f.md").join()).toContain("github-token");
   });
@@ -100,13 +106,36 @@ describe("handoff-check: 競合対策（Issue #122）", () => {
       expect(errs.join()).toContain("変更・削除できません");
     }
   });
-  it("名前の変更は削除と追加として扱う", () => {
-    const changes = parseNameStatus(`R100\tdocs/state/handoff/${own}\tdocs/state/handoff/archive/2026-12-11--${own}\n`);
+  it("名前の変更は削除と追加として扱う（-z の NUL 区切り）", () => {
+    const changes = parseNameStatus(`R100\0docs/state/handoff/${own}\0docs/state/handoff/archive/2026-12-11--${own}\0`);
     expect(changes).toEqual([
       { status: "D", path: `docs/state/handoff/${own}` },
       { status: "A", path: `docs/state/handoff/archive/2026-12-11--${own}` },
     ]);
     expect(checkHandoffChanges(changes, branch)).toEqual([]);
+  });
+  it("日本語を含むパスも分解でき、ほかのブランチの保管として検出する（Codex 指摘: 引用符付きの出力ですり抜けない）", () => {
+    const path = "docs/state/handoff/archive/2026-12-11--claude--issue-2-お風呂.md";
+    const changes = parseNameStatus(`A\0${path}\0M\0docs/state/handoff/README.md\0`);
+    expect(changes).toEqual([
+      { status: "A", path },
+      { status: "M", path: "docs/state/handoff/README.md" },
+    ]);
+    expect(checkHandoffChanges(changes, branch).join()).toContain("自分のブランチ");
+  });
+  it("複製は追加として扱う", () => {
+    expect(parseNameStatus("C090\0a.md\0docs/state/handoff/x.md\0")).toEqual([{ status: "A", path: "docs/state/handoff/x.md" }]);
+  });
+  it("ブランチ名が分からなくても、保管済みファイルの変更・削除を検出する（Codex 指摘）", () => {
+    for (const status of ["M", "D"]) {
+      const errs = checkHandoffChanges([{ status, path: `docs/state/handoff/archive/2026-12-01--${own}` }], "");
+      expect(errs.join()).toContain("変更・削除できません");
+    }
+  });
+  it("ブランチ名が分からないとき、作業中のファイルの変更と保管の追加は省略せず違反にする（Codex 指摘）", () => {
+    for (const path of [`docs/state/handoff/${own}`, `docs/state/handoff/archive/2026-12-11--${own}`]) {
+      expect(checkHandoffChanges([{ status: "A", path }], "").join()).toContain("ブランチ名が分からない");
+    }
   });
   it("README の変更は対象外", () => {
     expect(checkHandoffChanges([{ status: "M", path: "docs/state/handoff/README.md" }], branch)).toEqual([]);

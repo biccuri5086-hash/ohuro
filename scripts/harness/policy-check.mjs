@@ -146,7 +146,7 @@ export function runPolicyCheck({ base, allowTestRemoval } = {}) {
 }
 
 function handoffChangesSince(base) {
-  const out = execFileSync("git", ["diff", "--name-status", `${base}...HEAD`, "--", HANDOFF_DIR], {
+  const out = execFileSync("git", ["diff", "--name-status", "-z", `${base}...HEAD`, "--", HANDOFF_DIR], {
     encoding: "utf8",
   });
   return parseNameStatus(out);
