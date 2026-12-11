@@ -148,20 +148,27 @@ export function checkDecisionEntries(text, changedLines) {
 /**
  * `git diff --unified=0` の出力から、変更後のファイルで変わった行の番号を集める。
  * 削除だけのハンク（`+N,0`）は変更後に行が残らないため、削除した位置の前後の行（N と N+1）を変更行として扱う。
- * 証跡の行だけを消す変更も、その記録の変更として検査するため（Codex 指摘 PR #74）。空行は checkDecisionEntries が無視する
+ * 証跡の行だけを消す変更も、その記録の変更として検査するため（Codex 指摘 PR #74）。空行は checkDecisionEntries が無視する。
+ * ただし、消した行が空行・区切り線（---）だけのハンクは整形の変更とみなし、前後の記録を検査対象にしない（Codex 指摘 PR #74 の 2 件目）
  */
 export function parseChangedLines(diffText) {
   const lines = new Set();
-  for (const m of diffText.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
+  const hunks = [...diffText.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@.*$/gm)];
+  hunks.forEach((m, k) => {
     const startLine = Number(m[1]);
     const count = m[2] === undefined ? 1 : Number(m[2]);
     if (count === 0) {
+      const body = diffText.slice(m.index + m[0].length, k + 1 < hunks.length ? hunks[k + 1].index : undefined);
+      const removed = body.split("\n").filter((l) => l.startsWith("-") && !/^--- (a\/|b\/|\/dev\/null)/.test(l));
+      const formattingOnly =
+        removed.length > 0 && removed.every((l) => /^(\s*|-{3,}|\*{3,}|_{3,})$/.test(l.slice(1).trim()));
+      if (formattingOnly) return;
       if (startLine > 0) lines.add(startLine);
       lines.add(startLine + 1);
-      continue;
+      return;
     }
     for (let i = 0; i < count; i++) lines.add(startLine + i);
-  }
+  });
   return lines;
 }
 

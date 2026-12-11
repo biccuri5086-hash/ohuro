@@ -123,4 +123,34 @@ describe("DECISIONS.md の承認の証跡（Issue #72）", () => {
     expect([...parseChangedLines("@@ -1 +0,0 @@\n")]).toEqual([1]);
     expect([...parseChangedLines("@@ -5,0 +6,2 @@\n")]).toEqual([6, 7]);
   });
+
+  it("空行・区切り線だけを消すハンクは、前後の記録を検査対象にしない（Codex 指摘 PR #74 の 2 件目）", () => {
+    expect([...parseChangedLines("@@ -36 +35,0 @@\n-\n")]).toEqual([]);
+    expect([...parseChangedLines("@@ -36,2 +35,0 @@\n-   \n----\n")]).toEqual([]);
+    expect([...parseChangedLines("@@ -36 +35,0 @@\n----\n")]).toEqual([]);
+    // 中身のある行を一緒に消したら、これまでどおり前後の行を変更行として扱う
+    expect([...parseChangedLines("@@ -36,2 +35,0 @@\n-\n-- 承認の証跡: x\n")]).toEqual([35, 36]);
+    // 続くハンクの中身は、前のハンクの判定に混ざらない
+    expect([...parseChangedLines("@@ -3 +2,0 @@\n-\n@@ -9 +8,0 @@\n-本文\n")]).toEqual([8, 9]);
+  });
+
+  it("過去の記録の間の空行を消すだけの PR は、その記録を検査しない（実際の git diff で再現）", () => {
+    const dir = mkdtempSync(join(tmpdir(), "policy-decisions-"));
+    try {
+      const git = (...args) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { encoding: "utf8" });
+      git("init", "-q");
+      const before = [entry("D-001", "承認", "人間が記録"), entry("D-002", "承認", "人間が記録")].join("\n");
+      writeFileSync(join(dir, "DECISIONS.md"), before);
+      git("add", ".");
+      git("commit", "-q", "-m", "base");
+      const after = before.replace("\n\n## D-002", "\n## D-002");
+      expect(after).not.toBe(before);
+      writeFileSync(join(dir, "DECISIONS.md"), after);
+      const diff = git("diff", "--unified=0", "--", "DECISIONS.md");
+      expect(diff).toMatch(/\+\d+,0 @@/);
+      expect(checkDecisionEntries(after, parseChangedLines(diff))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
