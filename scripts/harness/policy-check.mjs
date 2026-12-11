@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkHandoffChanges, checkHandoffTree, HANDOFF_DIR, parseNameStatus } from "./handoff-check.mjs";
 
 const CODE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 const SCAN_ROOTS = ["src", "supabase/functions", "public"];
@@ -138,7 +139,28 @@ export function runPolicyCheck({ base, allowTestRemoval } = {}) {
     errors.push(...checkPackageJson(JSON.parse(readFileSync("package.json", "utf8"))));
   }
   if (base) errors.push(...checkDeletedFiles(deletedSince(base), allowTestRemoval));
+  // 引き継ぎファイル（Issue #122）
+  errors.push(...checkHandoffTree());
+  if (base) errors.push(...checkHandoffChanges(handoffChangesSince(base), currentBranch()));
   return errors;
+}
+
+function handoffChangesSince(base) {
+  const out = execFileSync("git", ["diff", "--name-status", `${base}...HEAD`, "--", HANDOFF_DIR], {
+    encoding: "utf8",
+  });
+  return parseNameStatus(out);
+}
+
+/** PR のブランチ名。CI（pull_request）では GITHUB_HEAD_REF、手元では現在のブランチ */
+function currentBranch() {
+  if (process.env.GITHUB_HEAD_REF) return process.env.GITHUB_HEAD_REF;
+  try {
+    const b = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
+    return b === "HEAD" ? "" : b;
+  } catch {
+    return "";
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
