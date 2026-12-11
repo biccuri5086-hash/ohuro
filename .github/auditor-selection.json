@@ -1,0 +1,17 @@
+{
+  "_comment": "監査役の自動選定（D-036）。lowRemainingThreshold は所有者の運用上の仮設定（残り 20% 以下なら次の候補）。値の変更は DECISIONS.md に記録する。",
+  "lowRemainingThreshold": 0.2,
+  "maxQuotaAgeMinutes": 60,
+  "maxLimitHandoffs": 1,
+  "candidates": {
+    "claude": ["codex", "gemini"],
+    "codex": ["claude", "gemini"],
+    "gemini": ["codex", "claude"]
+  },
+  "launch": {
+    "codex": "github-comment",
+    "claude": "claude-session",
+    "gemini": "handoff"
+  },
+  "codexLimitPattern": "usage limit|rate limit|reached your .*limit"
+}

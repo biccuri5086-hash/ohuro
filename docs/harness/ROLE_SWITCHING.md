@@ -121,3 +121,48 @@ PR テンプレートの「担当」欄に、実装・監査の担当と監査�
 - 差分: git diff <前回SHA>..<新SHA>（ブランチ <名前>）
 - テスト結果と未確認事項: <結果> / 未確認: <なければ「なし」>
 ```
+
+## 7. 監査役の自動選定（D-036）
+
+監査を始めるとき（CLAUDE.md 4章 9）に、実装担当が `scripts/harness/select-auditor.mjs` を実行して監査役を 1 者選び、起動する。
+設定は `.github/auditor-selection.json`（閾値・情報の有効時間・候補順・起動方法）。
+
+| 実装担当 | 第一候補 | 第二候補 |
+|---|---|---|
+| Claude Code | Codex | Gemini |
+| Codex | Claude Code | Gemini |
+| Gemini | Codex | Claude Code |
+
+- 選び方: 監査開始時の残量で、取得できた枠（短期枠・週間枠など）が**すべて閾値より多い**候補を候補順で選ぶ。
+  閾値の初期値は**残り 20% 以下なら次の候補**（所有者の運用上の仮設定。`lowRemainingThreshold`）。
+- 残量が取れない・`maxQuotaAgeMinutes`（初期 60 分）より古い枠は「不明」。新しい残量で余裕を確認できた候補を優先し、
+  そういう候補がいなければ、不明の候補を候補順で選ぶ。閾値以下と確認できた候補は選ばない。全員が閾値以下なら「監査待ち」。
+- コンテキストウィンドウの空きは契約の利用残量ではないため、入力にあっても使わない。
+- 利用上限で監査を完了できなかったときだけ、`--tried <監査役>` で 1 回だけ次の候補へ引き継ぐ。2 回目は「監査待ち」。
+  有料 API・追加クレジットには自動で移らない。
+- 記録: PR に「監査役の選定記録」（監査役・選定理由・対象の差分・監査結果欄と `ohuro-auditor-selection` ブロック）を投稿する。
+  監査結果は、監査役の結果コメントと Audit Gate で更新されたものを正とする。
+
+### 残量の取得元（2026-12-11 時点）
+
+| AI | 取得元 | 状態 |
+|---|---|---|
+| Claude Code | クラウドセッションの `rate_limit_event`（`list_events`。`five_hour`・`seven_day` の使用率） | **実データで確認済み**。Claude Code のクラウドセッションからだけ取れる |
+| Codex | 所有者の PC の Codex CLI のセッション記録（`~/.codex/sessions`、`--codex-sessions <dir>`） | 読み取り処理のみ。**実機では未確認**。クラウドからは取れない（不明扱い） |
+| Gemini | なし | 常に不明。所有者が表示を見て `--quota` に書けば使う |
+
+### 起動方法
+
+| 監査役 | 起動 | 状態 |
+|---|---|---|
+| Codex | `--post` で PR に選定記録と `@codex review`（引き継ぎ文つき）を投稿 | **自動で動く**（Codex の GitHub 連携） |
+| Claude Code | Claude Code のクラウドセッションが `create_session` で監査用セッションを作り、引き継ぎ文を渡す | Claude Code が実装担当のときは対象外。Codex・Gemini から自動起動する経路はない（所有者が引き継ぎ文を Claude Code に貼る） |
+| Gemini | 引き継ぎ文を出力し、PR を「監査待ち」にする | 自動起動の経路なし。所有者が Gemini に貼る。Gemini Code Assist の GitHub アプリ等は未導入 |
+
+### 実行例
+
+```bash
+node scripts/harness/select-auditor.mjs --implementer claude --quota quota.json --repo biccuri5086-hash/ohuro --pr 132 --branch claude/x --head <SHA> --expected "<受け入れ条件>" --tests "npm run verify 成功" --post
+```
+
+`quota.json` の形: `{"claude":[{"window":"five_hour","remaining":0.05,"observedAt":"<ISO>","source":"claude-rate-limit-event"}],"codex":[],"gemini":[]}`

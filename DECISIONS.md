@@ -621,3 +621,21 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 確認した事実: Codex の監査は `@codex review` の後にだけ投稿されていた（PR #73・#110・#128）。Gemini の GitHub 連携の投稿はない。Codex 側の自動レビュー設定はリポジトリ外のため未確認
 - 影響する文書・コード: docs/harness/ROLE_SWITCHING.md（新規）、CLAUDE.md（2 章・4 章・4.6）、AGENTS.md（冒頭）、.github/pull_request_template.md、scripts/harness/audit-gate.mjs、tests/harness/audit-gate.test.mjs、ARCHITECTURE.md、RELEASE_CHECKLIST.md
 - 保留: Codex・Gemini のアプリで実際に引き継ぎ文を使った確認（未実施）
+
+## D-036: 監査役を利用枠の残量で自動選定する（D-035 の追加）
+- 日付: 2026-12-11
+- 状態: 提案（所有者の依頼による。本記録を含む PR のマージで確定）
+- 種別: ハーネス
+- 提案者: 人間（所有者）
+- 承認者: 未承認（所有者が 2026-12-11 のセッションで依頼）
+- 承認の証跡: 本記録を含む PR、セッション内の所有者の依頼
+- 変更内容:
+  1. 候補順: Claude 実装 → Codex・Gemini、Codex 実装 → Claude・Gemini、Gemini 実装 → Codex・Claude
+  2. 監査開始時に短期枠・週間枠の残量を確認し、取得できた枠がすべて閾値より多い候補を選ぶ。閾値の初期値は「残り 20% 以下なら次の候補」（**所有者の運用上の仮設定**。`.github/auditor-selection.json` で変更可能）
+  3. 不明・古い（初期 60 分超）残量は「不明」。確認できた候補を優先する。コンテキストウィンドウの空きは使わない
+  4. 利用上限で完了できなかった場合だけ 1 回次の候補へ引き継ぐ。候補が尽きたら「監査待ち」。有料 API・追加クレジットへ自動で移らない
+  5. PR に選定記録（監査役・選定理由・差分・結果）を残す
+- 変更理由: 所有者が各アプリの残量を見比べ、監査依頼を貼り直す回数を減らすため
+- 確認した事実: Claude の残量はクラウドセッションの rate_limit_event で取得できる（2026-12-11 13:12 UTC に five_hour 使用率 95%・seven_day 63% を確認）。Codex・Gemini の残量はこの環境から取得できない
+- 影響する文書・コード: .github/auditor-selection.json、scripts/harness/select-auditor.mjs、tests/harness/select-auditor.test.mjs、docs/harness/ROLE_SWITCHING.md（7 章）、CLAUDE.md（4章 9・4.6）
+- 保留: Codex CLI のセッション記録からの残量取得（実機未確認）、Codex の上限到達時の実際の文言、Gemini の自動起動経路
