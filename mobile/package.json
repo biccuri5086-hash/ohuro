@@ -1,0 +1,27 @@
+{
+  "name": "ohuro-quest-mobile",
+  "version": "0.0.0",
+  "private": true,
+  "description": "おふろクエスト — iPhone・Android のアプリ（Expo / React Native。D-037）",
+  "main": "index.ts",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "start": "EXPO_NO_TELEMETRY=1 expo start",
+    "typecheck": "tsc --noEmit",
+    "export:check": "EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 expo export --platform ios --platform android --output-dir .expo-export-check",
+    "verify": "npm run typecheck && npm run export:check"
+  },
+  "dependencies": {
+    "expo": "58.1.3",
+    "expo-dev-client": "58.0.23",
+    "expo-status-bar": "58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}

@@ -38,6 +38,7 @@
   ],
   "exclude": [
     "mods",
-    "node_modules"
+    "node_modules",
+    "mobile"
   ]
 }
