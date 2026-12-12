@@ -67,6 +67,8 @@ describe("policy-check", () => {
     it("アプリから src/server の読み込みを検出する", () => {
       expect(checkSource('import { draw } from "../../../src/server/gacha";', "mobile/src/a.ts")).toHaveLength(1);
       expect(checkSource('const s = require("../../src/server/coins");', "mobile/src/a.ts")).toHaveLength(1);
+      expect(checkSource('import "../../src/server/coins";', "mobile/src/a.ts")).toHaveLength(1);
+      expect(checkSource('const m = await import("../../src/server/coins");', "mobile/src/a.ts")).toHaveLength(1);
       expect(checkSource('export { judgeTowel } from "../../../src/lib/photo-check/config";', "mobile/src/a.ts")).toEqual(
         [],
       );

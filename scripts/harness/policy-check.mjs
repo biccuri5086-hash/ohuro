@@ -74,7 +74,8 @@ export function checkSource(text, file, { testRulesOnly = false } = {}) {
   if (isClient && /from\s+["']@\/server\//.test(text)) {
     errors.push(`${file}: クライアントコンポーネントから src/server を import しています`);
   }
-  if (isMobile && /from\s+["'](?:\.\.\/)+src\/server(?:\/|["'])|require\(\s*["'](?:\.\.\/)+src\/server(?:\/|["'])/.test(text)) {
+  // import ... from・import "..."・import()・require() のどれでも、../ で始まる src/server への参照を検出する
+  if (isMobile && /["'`](?:\.\.\/)+src\/server(?:\/|["'`])/.test(text)) {
     errors.push(`${file}: アプリから src/server を読み込んではいけません（サーバー専用の処理です）`);
   }
   if (!isMobile && /(^|\/)src\/server\//.test(file) && !/import\s+["']server-only["']/.test(text)) {
@@ -138,8 +139,9 @@ function walk(dir, out = [], skipDirs = new Set()) {
     const st = statSync(p);
     if (st.isDirectory()) {
       if (!skipDirs.has(name)) walk(p, out);
+    } else if (CODE_EXT.test(name)) {
+      out.push(p);
     }
-    else if (CODE_EXT.test(name)) out.push(p);
   }
   return out;
 }
