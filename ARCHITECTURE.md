@@ -104,6 +104,7 @@ flowchart TB
 | PR Guard | `.github/workflows/pr-guard.yml` | テスト削除・ハーネス変更に人間の承認ラベルを要求 |
 | Audit Gate | `.github/workflows/audit-gate.yml` + `scripts/harness/audit-gate.mjs` | 監査結果を読み commit status を設定（マージ条件） |
 | Cost Report | `.github/workflows/cost-report.yml` | 月次の実行量集計・上限超過で失敗 |
+| 担当の自動選定（D-040・提案） | `scripts/harness/agent-router.mjs` + `agent-quota.mjs` + `.github/agent-routing.json` | 残量から実装・監査の AI を選び、引き継ぎファイルを書く（`docs/harness/AGENT_ROUTING.md`） |
 | 依存更新 | `.github/dependabot.yml` | 依存の更新PR（件数上限付き） |
 
 ### Audit Gate の仕組みと限界

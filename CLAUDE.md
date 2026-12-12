@@ -27,6 +27,8 @@
 | `DECISIONS.md` | 決定・仕様変更・例外承認の記録（追記のみ） |
 | `AGENTS.md` | 独立監査（Codex）の手順と報告書式 |
 | `CLAUDE.md` | Claude Code の作業手順と禁止事項（本書） |
+| `GEMINI.md` | Gemini（Antigravity CLI）向けの入口（中身は CLAUDE.md・AGENTS.md を参照） |
+| `docs/harness/AGENT_ROUTING.md` | AI の担当の自動選定・引き継ぎの運用（D-040） |
 
 矛盾を見つけたら、勝手にどちらかに寄せず、Issue を作成して人間に判断を求める。
 仕様変更は必ず DECISIONS.md に「変更理由・承認者・変更内容」を記録してから関連文書を更新する。
@@ -115,6 +117,15 @@ CI・Codex 監査・人間の操作（ラベル付与・マージ・設定）を
 - 人間の承認が必要な操作（2章）を先回りして行うこと
 - 未承認 Issue の実装、費用が発生する操作、作業ブランチ以外への Push
 - 待ち時間を埋めるためだけの不要な変更（PR の範囲を広げすぎない）
+
+## 4.6 担当の自動選定（D-040・提案。詳細は `docs/harness/AGENT_ROUTING.md`）
+
+- 新しいタスクの開始時と担当の交代時だけ `node scripts/harness/agent-router.mjs` で担当を決める（AI に判断させない）。
+  実装は残量 30% 以上の Claude Code → Codex → Gemini、監査は残量 10% 以上の別の AI（しきい値は `.github/agent-routing.json`）
+- 実装に関わった AI は監査しない。残量が不明・古いときは推測しない。全員が不足なら新規実装を待機する
+- 利用上限で止まるときは `event impl-limit` で引き継ぎファイル（目的・完了・未完了・変更ファイル・テスト結果・次）を残して交代する。
+  引き継ぎを受けた側はそのファイルと `git diff` だけを読む
+- 従量課金の鍵を使う起動・追加クレジットの購入はしない
 
 ## 5. 修正ループと停止条件
 
