@@ -2,6 +2,11 @@
 <!-- status:approved の Issue 番号。なければ着手しない -->
 Closes #
 
+## 担当（docs/harness/ROLE_SWITCHING.md）
+- 実装: Claude Code
+- 監査: Codex
+- 監査の状態: 監査待ち（head <SHA>）
+
 ## 変更内容
 
 ## 作業範囲

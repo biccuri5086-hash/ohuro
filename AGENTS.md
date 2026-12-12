@@ -1,8 +1,9 @@
 # AGENTS.md — 独立監査（Codex）規約
 
-このリポジトリでは **Claude Code が実装、Codex が独立監査** を担当します。
-Codex はこの文書に従って Pull Request を監査してください。Codex 以外のエージェントが本リポジトリで
-作業する場合も、実装規約は `CLAUDE.md` に従います。
+このリポジトリでは通常 **Claude Code が実装、Codex が独立監査** を担当します。所有者の指定により
+Codex・Gemini が実装し、Claude Code・Gemini が監査することがあります（`docs/harness/ROLE_SWITCHING.md`、D-035）。
+監査担当はどの AI でもこの文書に従って監査し、実装担当はどの AI でも `CLAUDE.md` の実装規約に従います。
+**自分が実装したタスクは監査しない**（Codex が実装した PR に `@codex review` を求められても監査しない。PR にはラベル `impl:codex`）。
 
 ## 監査者の立場
 
