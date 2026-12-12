@@ -1,0 +1,85 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+// アプリのログイン（Issue #137・D-038）の検査。
+// ルートの Vitest からは mobile/ の TypeScript を読み込まず、ファイルの中身を文字列として確かめる（tests/mobile/shared.test.ts と同じ理由）。
+
+const mobileDir = fileURLToPath(new URL("../../mobile/", import.meta.url));
+const read = (rel: string) => readFileSync(join(mobileDir, rel), "utf8");
+
+function listSources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    if (name === "node_modules" || name.startsWith(".")) return [];
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return listSources(p);
+    return /\.(ts|tsx|js|json)$/.test(name) && name !== "package-lock.json" ? [p] : [];
+  });
+}
+
+describe("秘密の鍵をアプリに入れない", () => {
+  it("mobile/ のどこにも service_role・secret キー・DB の接続文字列を書いていない", () => {
+    for (const file of listSources(mobileDir)) {
+      const src = readFileSync(file, "utf8");
+      expect(src, file).not.toMatch(/service_role|SERVICE_ROLE|sb_secret_|SUPABASE_SECRET|DATABASE_URL|postgres(ql)?:\/\//);
+    }
+  });
+
+  it("アプリが読む設定は公開してよい EXPO_PUBLIC_SUPABASE_URL・ANON_KEY だけで、秘密の鍵らしい値は使わない", () => {
+    const client = read("src/auth/client.ts");
+    const envNames = [...client.matchAll(/process\.env\.([A-Z0-9_]+)/g)].map((m) => m[1]);
+    expect(new Set(envNames)).toEqual(new Set(["EXPO_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_ANON_KEY"]));
+    expect(client).toContain("readAppAuthEnv(");
+  });
+});
+
+describe("ログインの方法（メールに届く 6 桁のコード）", () => {
+  const login = read("src/screens/LoginScreen.tsx");
+
+  it("コードを送り、コードで確かめる（リンクやパスワードは使わない）", () => {
+    expect(login).toContain("signInWithOtp(");
+    expect(login).toMatch(/verifyOtp\(\{[^}]*type: "email"/);
+    expect(login).not.toMatch(/emailRedirectTo|signInWithPassword|password:/);
+  });
+
+  it("入力は共有の検証を通し、エラーの中身は画面に出さない", () => {
+    expect(login).toContain("normalizeEmail(");
+    expect(login).toContain("normalizeOtpCode(");
+    expect(login).toContain("loginErrorMessage(");
+    expect(login).not.toMatch(/error\.message/);
+  });
+});
+
+describe("ログイン状態の保存", () => {
+  const client = read("src/auth/client.ts");
+  const storage = read("src/auth/storage.ts");
+
+  it("端末の安全な保存場所（SecureStore）に置き、この端末だけで読める設定にする", () => {
+    expect(client).toContain("storage: secureSessionStorage");
+    expect(client).toContain("detectSessionInUrl: false");
+    expect(storage).toContain('from "expo-secure-store"');
+    expect(storage).toContain("WHEN_UNLOCKED_THIS_DEVICE_ONLY");
+    expect(storage).not.toMatch(/AsyncStorage/);
+  });
+
+  it("ログアウトはこの端末のログイン状態を消す", () => {
+    expect(read("src/screens/ProfileScreen.tsx")).toContain('signOut({ scope: "local" })');
+  });
+});
+
+describe("ログインしていないとゲームの画面に入れない", () => {
+  it("App はセッションがなければログインの画面だけを出す", () => {
+    const app = read("App.tsx");
+    expect(app).toMatch(/!session\)\s*\{\s*body = <LoginScreen/);
+    expect(app.indexOf("<ProfileScreen")).toBeGreaterThan(app.indexOf("<LoginScreen"));
+  });
+});
+
+describe("プロフィールの更新は表示名だけ", () => {
+  it("update には display_name だけを渡す（DB の権限も display_name だけ）", () => {
+    const profile = read("src/screens/ProfileScreen.tsx");
+    const updates = [...profile.matchAll(/\.update\(\{([^}]*)\}\)/g)].map((m) => m[1]!.trim());
+    expect(updates).toEqual(["display_name: normalized"]);
+  });
+});

@@ -4,6 +4,16 @@
     "strict": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["**/*.ts", "**/*.tsx", "../src/lib/photo-check/**/*.ts"],
-  "exclude": ["node_modules", ".expo", ".expo-export-check", "../src/lib/**/*.test.ts"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../src/lib/photo-check/**/*.ts",
+    "../src/lib/app/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".expo",
+    ".expo-export-check",
+    "../src/lib/**/*.test.ts"
+  ]
 }
