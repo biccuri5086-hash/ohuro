@@ -83,3 +83,22 @@ describe("プロフィールの更新は表示名だけ", () => {
     expect(updates).toEqual(["display_name: normalized"]);
   });
 });
+
+describe("プロフィールの初期読み込み（Codex の指摘 #142）", () => {
+  it("読み込みが終わるまで入力と保存を止め、遅い応答が入力中の表示名を上書きしない", () => {
+    const profile = read("src/screens/ProfileScreen.tsx");
+    expect(profile).toMatch(/useState\(false\)/);
+    expect(profile).toMatch(/setLoaded\(true\)/);
+    expect(profile).toMatch(/editable=\{loaded && !busy\}/);
+    expect(profile).toMatch(/label="保存する"[^>]*disabled=\{!loaded \|\| busy\}/);
+    expect(profile).toMatch(/async function save\(\) \{\s*if \(!loaded\) return;/);
+  });
+});
+
+describe("Supabase のメールの設定手順（Codex の指摘 #142）", () => {
+  it("SECURITY.md に Magic Link と Confirm sign up の両方のテンプレートを変えると書いてある", () => {
+    const security = readFileSync(fileURLToPath(new URL("../../SECURITY.md", import.meta.url)), "utf8");
+    expect(security).toContain("Magic Link と Confirm sign up の両方のテンプレート");
+    expect(security).toContain("{{ .Token }}");
+  });
+});

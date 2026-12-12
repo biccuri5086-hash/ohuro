@@ -618,5 +618,5 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 変更理由: アプリでメールのリンクを使うには、リンクからアプリに戻る設定（ディープリンク）と Supabase 側の戻り先の登録が要り、端末やメールのアプリによって動かないことがある。コードの入力は設定が少なく、確実に動きやすい（推測を含む。実機では未検証）
 - 影響する文書・コード: SECURITY.md（3.1）、DATA_HANDLING.md、`mobile/`、`src/lib/app/auth.ts`、`supabase/migrations/20261211000000_app_profiles.sql`
 - 保留:
-  - Supabase のメールの文面をコードの形にする設定（所有者が行う。SECURITY.md 3.1）
+  - Supabase のメールの文面をコードの形にする設定（Magic Link と Confirm sign up の両方。所有者が行う。SECURITY.md 3.1）
   - PR #120 を閉じるかどうか（本 PR の確定後に所有者が判断する）

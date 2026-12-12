@@ -10,6 +10,8 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // 初期読み込みが終わるまで入力と保存を止める（遅い応答が入力中・保存後の表示名を上書きしないため）
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -22,6 +24,7 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
         if (!active) return;
         if (error) setMessage("プロフィールを読み込めませんでした。");
         else setName((data?.display_name as string | null) ?? "");
+        setLoaded(true);
       });
     return () => {
       active = false;
@@ -29,6 +32,7 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
   }, [supabase, session.user.id]);
 
   async function save() {
+    if (!loaded) return;
     const normalized = normalizeDisplayName(name);
     if (!normalized) {
       setMessage(`表示名は 1〜${DISPLAY_NAME_MAX} 文字で入れてください。`);
@@ -52,8 +56,8 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
     <View style={styles.container}>
       <Text style={styles.title}>プロフィール</Text>
       <Text style={styles.label}>表示名（{DISPLAY_NAME_MAX} 文字まで）</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} accessibilityLabel="表示名" editable={!busy} />
-      <Button label="保存する" onPress={save} disabled={busy} />
+      <TextInput style={styles.input} value={name} onChangeText={setName} accessibilityLabel="表示名" editable={loaded && !busy} />
+      <Button label="保存する" onPress={save} disabled={!loaded || busy} />
       {message && (
         <Text style={styles.message} accessibilityLiveRegion="polite">
           {message}

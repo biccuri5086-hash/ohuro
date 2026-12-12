@@ -34,7 +34,7 @@
 - メールアドレスは Supabase Auth（`auth.users`）にだけ置く。ゲームのデータは `user_id` だけで結び付ける。事前登録（`waitlist` スキーマ）とは結び付けない。
 - 「そのメールアドレスにアカウントがあるか」を画面に出さない。Supabase のエラーの中身を画面に出さない（`loginErrorMessage`）。
 - 所有者が Supabase で行う設定（公開前。いずれも所有者の承認が必要）:
-  - ログインのメールの文面に、リンクではなくコード（`{{ .Token }}`）を入れる（Magic Link のテンプレート）
+  - ログインのメールの文面に、リンクではなくコード（`{{ .Token }}`）を入れる。**Magic Link と Confirm sign up の両方のテンプレート**を変える（初めてのメールアドレスには Confirm sign up が使われるため。片方だけだと初回ログインができない）
   - コードの有効期限・送信回数の上限（Auth の Rate Limits）を確認する
   - ログインのメールを、事前登録と同じ送信サービス（独自 SMTP）から送る（Supabase 既定の送信は数が少ない）
   - 管理者のアカウント（Supabase・Expo・Apple・Google・GitHub）で 2 段階認証を有効にする
