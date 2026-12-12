@@ -1,0 +1,9 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../src/lib/photo-check/**/*.ts"],
+  "exclude": ["node_modules", ".expo", ".expo-export-check", "../src/lib/**/*.test.ts"]
+}
