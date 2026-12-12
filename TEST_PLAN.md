@@ -19,7 +19,7 @@
 | 見た目の比較（スクリーンショット） | `npm run art:compare`（Playwright。変更前後を同じ環境で撮影・画素差分。`docs/art/SCREENSHOTS.md`） | ローカル（CI では差分計算の単体テストのみ） | 稼働（Issue #25） |
 | アプリ（`mobile/`）の型検査 | TypeScript（`npm --prefix mobile run typecheck`。Expo の設定） | ローカル | 稼働（Issue #135。CI への追加は #139） |
 | アプリの JavaScript の書き出し | `npm --prefix mobile run export:check`（iPhone・Android 向けにまとめられるか） | ローカル | 稼働（Issue #135。CI への追加は #139） |
-| アプリの単体テスト | Vitest（ルートの `tests/mobile/`。画面に依存しない処理と設定を検査） | CI / ローカル | 稼働（Issue #135） |
+| アプリの単体テスト | Vitest（ルートの `tests/mobile/`。共有する処理・設定・コピーがないことを検査。`mobile/` の TypeScript は読み込まない） | CI / ローカル | 稼働（Issue #135） |
 | アプリの実機テスト | EAS Build の開発用ビルドを実機に入れて確認（Mac は使わない。D-037） | 人間 | **未実施**（Expo・Apple・Google のアカウントが必要。費用は所有者の承認） |
 | 実機テスト | iPhone / Android 実機（手順: docs/gates/GATE_0_DEVICE_CHECK.md） | 人間 | **未実施**（Gate 0 の公開前・Gate 1） |
 
