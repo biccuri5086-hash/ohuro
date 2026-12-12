@@ -41,3 +41,6 @@ public/lab/mediapipe/
 # Python のバイトコード（実行時に自動で作られる）
 __pycache__/
 *.pyc
+
+# AI の担当の自動選定（D-040）の作業データ（残量のスナップショット・ローカルの状態・ロック）
+.agent-router/

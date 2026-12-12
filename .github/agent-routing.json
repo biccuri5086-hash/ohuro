@@ -1,0 +1,52 @@
+{
+  "_comment": "AI の担当の自動選定（D-040・提案）。しきい値・上限はすべて仮設定で、変更はこのファイルだけで行い DECISIONS.md に記録する。remaining は残りの割合（0〜1）。",
+  "implementer": {
+    "order": ["claude", "codex", "gemini"],
+    "minRemaining": 0.3,
+    "allowUnknown": false
+  },
+  "auditor": {
+    "chains": {
+      "claude": ["codex", "gemini"],
+      "codex": ["claude", "gemini"],
+      "gemini": ["codex", "claude"]
+    },
+    "minRemaining": 0.1,
+    "allowUnknown": true
+  },
+  "quota": {
+    "maxAgeMinutes": 60,
+    "fetchTimeoutSeconds": 20
+  },
+  "limits": {
+    "maxFixRounds": 2,
+    "maxImplementerHandoffs": 2,
+    "maxAuditorHandoffs": 1,
+    "lockTtlMinutes": 30,
+    "maxChangedFilesInHandoff": 30,
+    "maxTestSummaryChars": 400
+  },
+  "agents": {
+    "claude": {
+      "label": "Claude Code",
+      "branchPrefix": "claude/",
+      "model": "opus",
+      "billingEnvVars": ["ANTHROPIC_API_KEY"],
+      "launch": { "implement": "claude-session", "audit": "claude-session" }
+    },
+    "codex": {
+      "label": "Codex",
+      "branchPrefix": "codex/",
+      "billingEnvVars": ["OPENAI_API_KEY", "CODEX_API_KEY"],
+      "launch": { "implement": "handoff-prompt", "audit": "github-comment" }
+    },
+    "gemini": {
+      "label": "Gemini（Antigravity CLI）",
+      "branchPrefix": "antigravity/",
+      "modelPattern": "gemini",
+      "billingEnvVars": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
+      "launch": { "implement": "handoff-prompt", "audit": "handoff-prompt" }
+    }
+  },
+  "limitMessagePattern": "usage limit|rate limit|reached your .*limit|quota exceeded|利用上限|上限に達"
+}
