@@ -5,7 +5,7 @@ const config = [
   ...nextVitals,
   ...nextTs,
   {
-    ignores: ["mods/**", ".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "public/lab/mediapipe/**"],
+    ignores: ["mods/**", ".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "public/lab/mediapipe/**", "mobile/**"],
   },
 ];
 
