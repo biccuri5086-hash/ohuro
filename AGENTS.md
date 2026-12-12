@@ -99,3 +99,26 @@ Audit Gate は次のどちらでも判定できる。
 
 - 実装者が PR に `@codex review` とコメントすると監査を依頼したことになる。
 - 1つの PR への監査依頼は最大4回（`.github/cost-policy.json`）。超えたら人間に判断を求める。
+
+## 実装の担当（D-039）
+
+Claude Code・Codex・Antigravity の 3 つが実装を担当する。どの担当にも CLAUDE.md の 2〜5 章（承認の範囲・禁止事項・開発の流れ・修正ループ）を同じく適用する。
+
+| 担当 | ブランチ | その PR を監査する担当 | 監査の形式 |
+|---|---|---|---|
+| Claude Code | `claude/issue-<番号>-<説明>` | Codex | `@codex review`（標準形式） |
+| Antigravity | `antigravity/issue-<番号>-<説明>` | Codex | `@codex review`（標準形式） |
+| Codex | `codex/issue-<番号>-<説明>` | Antigravity | 上記の報告書式（`ohuro-audit` ブロック）を所有者のアカウントで投稿 |
+
+- 1 Issue = 1 担当 = 1 ブランチ。着手前に Issue にコメントで担当を書く。他の担当のブランチに Push しない
+- 実装した側は自分の PR を監査しない。監査ゲートは `codex/` のブランチでは Codex の監査を使わない（`.github/audit-gate.json` の `branchAuditors`）
+- Claude Code は `codex/` の PR に `ohuro-audit` を投稿しない（CLAUDE.md 3 章）
+- Antigravity は、そのとき残りの利用量（トークン）が多いモデルで作業し、使ったモデルを PR または監査結果に書く
+- 共通で触るファイル（`mobile/App.tsx`・`mobile/package.json`・`package-lock.json`・`DECISIONS.md`）は、後からマージする側が取り込んで合わせる
+
+### Antigravity が Codex の PR を監査するとき
+
+1. PR の差分・CI の結果・関連する Issue と文書を読み、上の「Review guidelines」「重大度の定義」で確かめる
+2. 上の「報告書式（必須）」で結果を書き、`head:` に PR の今の head のコミット（7 文字以上）を書く
+3. PR にコメントとして投稿する（所有者のアカウント）。修正のあとは新しい head に対して改めて投稿する
+

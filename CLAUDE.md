@@ -38,6 +38,8 @@
 - `claude/` で始まる作業ブランチの作成・コミット・Push
 - Draft PR の作成、CI結果の確認、Codex への監査依頼コメント（`@codex review`）
 - 監査指摘への修正（同一問題につき2回まで。「5. 修正ループ」）
+- Codex・Antigravity との分業（D-039）: 担当の決まった Issue だけを扱い、他の担当のブランチに Push しない。
+  Codex・Antigravity への依頼文の作成と、他の担当の PR の読み取り確認・問題点の報告はしてよい（AGENTS.md「実装の担当」）
 - ローカル（コンテナ内）での依存インストール・テスト・ビルド
 
 ### 必ず人間の承認を得ること（実行前に止まって報告する）
@@ -64,6 +66,8 @@
 
 加えて: main への直接Push・強制Push・`--no-verify`・保護設定の回避、自分のPRの承認・マージ、
 監査ラベル（`audit:*`, `approved:*`, `human:*`）の付与は行わない（人間の操作）。
+Codex が実装した PR（`codex/` ブランチ）に監査結果（`ohuro-audit`）を投稿しない。その監査は Antigravity の担当で、
+監査ゲートは所有者のアカウントの投稿を信頼するため、Claude Code が書くと独立した監査にならない（D-039）。
 
 これらの一部は `.claude/settings.json`（権限 deny）と `.claude/hooks/guard-bash.mjs`（Bash ガード）、
 CI の `policy-check` / `migration-check` / `secret-scan` で機械的にも阻止される。ただし機械検査は

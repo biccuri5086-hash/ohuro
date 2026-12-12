@@ -146,3 +146,30 @@ describe("evaluateAuditGate", () => {
     expect(r.description).toContain("DECISIONS.md");
   });
 });
+
+describe("ブランチごとの監査者（D-039）", () => {
+  const OWNER = "biccuri5086-hash";
+  const cfg = { ...config, branchAuditors: [{ prefix: "codex/", auditors: [OWNER] }] };
+  const runRef = (entries, headRef) => evaluateAuditGate({ headSha: HEAD, headRef, labels: [], entries, config: cfg });
+
+  it("codex/ のブランチでは Codex 自身の監査を使わない（pending のまま）", () => {
+    expect(runRef([entry(codexState())], "codex/issue-114-dev-deps").state).toBe("pending");
+    expect(runRef([entry(marker())], "codex/issue-114-dev-deps").state).toBe("pending");
+  });
+  it("codex/ のブランチでは、指定した監査者（Antigravity が所有者のアカウントで投稿）の ohuro-audit を使う", () => {
+    expect(runRef([entry(marker(), undefined, OWNER)], "codex/issue-114-dev-deps").state).toBe("success");
+    expect(runRef([entry(marker({ high: 1, verdict: "changes_requested" }), undefined, OWNER)], "codex/x").state).toBe("failure");
+  });
+  it("それ以外のブランチでは所有者のアカウントの監査結果を信頼しない（Claude Code が自分の PR を通せない）", () => {
+    expect(runRef([entry(marker(), undefined, OWNER)], "claude/issue-144-parallel-agents").state).toBe("pending");
+    expect(runRef([entry(marker(), undefined, OWNER)], "antigravity/issue-136-photo-check").state).toBe("pending");
+    expect(runRef([entry(codexState())], "claude/issue-144-parallel-agents").state).toBe("success");
+  });
+  it("headRef がなければ既定の監査者（今までと同じ）", () => {
+    expect(runRef([entry(codexState())], undefined).state).toBe("success");
+    expect(runRef([entry(marker(), undefined, OWNER)], undefined).state).toBe("pending");
+  });
+  it("前方一致だけを見る（途中に codex/ を含むブランチは対象外）", () => {
+    expect(runRef([entry(marker(), undefined, OWNER)], "claude/codex/x").state).toBe("pending");
+  });
+});
