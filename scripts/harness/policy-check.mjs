@@ -107,6 +107,78 @@ export function checkDeletedFiles(deleted, allowTestRemoval) {
     .map((f) => `${f}: テストファイルの削除には人間の承認（ラベル approved:test-removal）が必要です`);
 }
 
+// DECISIONS.md: AI は「提案」までしか記録できない。「承認」（または「決定」）と書くなら、
+// 承認の証跡に所有者の GitHub コメントの URL が要る（DECISIONS.md 冒頭の規則・Issue #72）
+const APPROVED_STATE_RE = /^-\s*状態:\s*(?:承認|決定)/;
+const APPROVAL_URL_RE =
+  /https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/(?:pull|issues)\/\d+#(?:issuecomment-|discussion_r|pullrequestreview-)\d+/;
+
+/**
+ * DECISIONS.md の本文と、変更された行番号（1 始まり）から、承認の証跡のない「承認」の記録を見つける。
+ * changedLines を省くと、すべての記録を検査する
+ */
+export function checkDecisionEntries(text, changedLines) {
+  const errors = [];
+  const entries = [];
+  const all = text.split(/\r?\n/);
+  // 空行・区切り線だけの変更は、直前の記録の変更として扱わない（末尾への追記で前の記録を誤検出しないため）
+  const changed = changedLines && new Set([...changedLines].filter((n) => !/^\s*(?:---)?\s*$/.test(all[n - 1] ?? "")));
+  all.forEach((line, i) => {
+    const head = line.match(/^## (D-\d{3,})/);
+    if (head) entries.push({ id: head[1], start: i + 1, lines: [] });
+    else if (/^## /.test(line)) entries.push({ id: null, start: i + 1, lines: [] });
+    else entries.at(-1)?.lines.push(line);
+  });
+  entries.forEach((e, k) => {
+    if (!e.id) return;
+    const end = k + 1 < entries.length ? entries[k + 1].start - 1 : Infinity;
+    if (changed && ![...changed].some((n) => n >= e.start && n <= end)) return;
+    if (!e.lines.some((l) => APPROVED_STATE_RE.test(l.trim()))) return;
+    const evidence = e.lines.find((l) => /^-\s*承認の証跡:/.test(l.trim())) ?? "";
+    if (!APPROVAL_URL_RE.test(evidence)) {
+      errors.push(
+        `DECISIONS.md ${e.id}: 状態を「承認」にするには、承認の証跡に所有者の GitHub コメントの URL（…#issuecomment-…）が必要です。URL が付くまでは「提案」にしてください`,
+      );
+    }
+  });
+  return errors;
+}
+
+/** base からの差分で、DECISIONS.md の追加・変更された行番号（HEAD 側） */
+/**
+ * `git diff --unified=0` の出力から、変更後のファイルで変わった行の番号を集める。
+ * 削除だけのハンク（`+N,0`）は変更後に行が残らないため、削除した位置の前後の行（N と N+1）を変更行として扱う。
+ * 証跡の行だけを消す変更も、その記録の変更として検査するため（Codex 指摘 PR #74）。空行は checkDecisionEntries が無視する。
+ * ただし、消した行が空行・区切り線（---）だけのハンクは整形の変更とみなし、前後の記録を検査対象にしない（Codex 指摘 PR #74 の 2 件目）
+ */
+export function parseChangedLines(diffText) {
+  const lines = new Set();
+  const hunks = [...diffText.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@.*$/gm)];
+  hunks.forEach((m, k) => {
+    const startLine = Number(m[1]);
+    const count = m[2] === undefined ? 1 : Number(m[2]);
+    if (count === 0) {
+      const body = diffText.slice(m.index + m[0].length, k + 1 < hunks.length ? hunks[k + 1].index : undefined);
+      const removed = body.split("\n").filter((l) => l.startsWith("-") && !/^--- (a\/|b\/|\/dev\/null)/.test(l));
+      const formattingOnly =
+        removed.length > 0 && removed.every((l) => /^(\s*|-{3,}|\*{3,}|_{3,})$/.test(l.slice(1).trim()));
+      if (formattingOnly) return;
+      if (startLine > 0) lines.add(startLine);
+      lines.add(startLine + 1);
+      return;
+    }
+    for (let i = 0; i < count; i++) lines.add(startLine + i);
+  });
+  return lines;
+}
+
+function changedDecisionLines(base) {
+  const out = execFileSync("git", ["diff", "--unified=0", `${base}...HEAD`, "--", "DECISIONS.md"], {
+    encoding: "utf8",
+  });
+  return parseChangedLines(out);
+}
+
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir)) {
@@ -138,6 +210,10 @@ export function runPolicyCheck({ base, allowTestRemoval } = {}) {
     errors.push(...checkPackageJson(JSON.parse(readFileSync("package.json", "utf8"))));
   }
   if (base) errors.push(...checkDeletedFiles(deletedSince(base), allowTestRemoval));
+  if (base && existsSync("DECISIONS.md")) {
+    const changed = changedDecisionLines(base);
+    if (changed.size > 0) errors.push(...checkDecisionEntries(readFileSync("DECISIONS.md", "utf8"), changed));
+  }
   return errors;
 }
 
