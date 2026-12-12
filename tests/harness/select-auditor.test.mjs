@@ -1,10 +1,15 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   classifyCandidate,
   fromClaudeRateLimitEvent,
   fromCodexRateLimits,
   handoffAfterLimit,
+  handoffText,
+  readCodexSessionsDir,
   isCodexLimitMessage,
   selectAuditor,
   selectionRecord,
@@ -129,5 +134,28 @@ describe("記録", () => {
     expect(r).toContain("監査結果: 監査待ち");
     expect(r).toMatch(/<!-- ohuro-auditor-selection \{.*"auditor":"codex".*\} -->/);
     expect(r).not.toContain("@codex");
+  });
+});
+
+describe("監査の指摘への対応（PR #132）", () => {
+  it("Codex のセッション記録は、ファイルの更新日時ではなく残量イベントの日時で最新を選ぶ", () => {
+    const dir = mkdtempSync(join(tmpdir(), "codex-sessions-"));
+    const ev = (ts, used) => JSON.stringify({ timestamp: ts, payload: { rate_limits: { primary: { used_percent: used } } } });
+    const older = join(dir, "a.jsonl");
+    const newer = join(dir, "b.jsonl");
+    writeFileSync(newer, ev("2026-12-11T12:59:00Z", 95) + "\n");
+    writeFileSync(older, ev("2026-12-11T12:30:00Z", 10) + "\n");
+    utimesSync(newer, new Date("2026-12-11T12:00:00Z"), new Date("2026-12-11T12:00:00Z"));
+    const ws = readCodexSessionsDir(dir);
+    expect(Number(ws[0].remaining.toFixed(2))).toBe(0.05);
+    expect(pick("claude", { codex: ws }).auditor).toBe("gemini");
+  });
+  it("引き継ぎ文の比較元は --base の指定に従う（選定記録と一致）", () => {
+    const t = handoffText({ expected: "x", branch: "b", base: "release", head: "abc1234", tests: "ok" });
+    expect(t).toContain("git diff release...abc1234");
+    const out = JSON.parse(
+      execFileSync("node", ["scripts/harness/select-auditor.mjs", "--implementer", "claude", "--base", "release", "--head", "abc1234"], { encoding: "utf8" }),
+    );
+    expect(out.handoff).toContain("git diff release...abc1234");
   });
 });
