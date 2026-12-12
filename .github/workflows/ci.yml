@@ -45,6 +45,30 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
+  mobile:
+    name: mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # アプリ（mobile/。Expo / React Native。D-037・Issue #139）の型検査と、iOS・Android 向けの書き出しの確認。
+    # 書き出しは手元（ランナー）で JavaScript をまとめるだけで、Expo のサーバー・EAS Build には接続しない（EXPO_OFFLINE）。
+    # アプリの単体テストはルートの tests/mobile/ にあり、quality ジョブの npm test で動く。
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm --prefix mobile ci --no-audit --no-fund
+      - name: Typecheck と書き出しの確認（mobile）
+        run: npm --prefix mobile run verify
+        env:
+          EXPO_NO_TELEMETRY: "1"
+          EXPO_OFFLINE: "1"
+          CI: "1"
+
   db-test:
     name: db-test
     runs-on: ubuntu-latest
@@ -142,3 +166,16 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           npm audit --audit-level=high
+      # アプリ（mobile/。D-037）にも D-006 と同じ扱いを当てる（依存は mobile/package-lock.json で別管理）
+      - name: npm audit アプリの本番依存（high 以上で失敗）
+        run: npm --prefix mobile audit --omit=dev --audit-level=high
+      - name: npm audit アプリの全依存（報告のみ）
+        continue-on-error: true
+        run: |
+          {
+            echo "## npm audit アプリ（mobile/・開発依存を含む・報告のみ）"
+            echo '```'
+            npm --prefix mobile audit --audit-level=high || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          npm --prefix mobile audit --audit-level=high
