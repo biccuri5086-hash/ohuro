@@ -27,6 +27,8 @@ await root.end();
 const dbUrl = new URL(admin.toString());
 dbUrl.pathname = `/${NAME}`;
 const sql = postgres(dbUrl.toString(), { max: 1, onnotice: () => {} });
+// Supabase Auth の最小限の再現（テスト専用。tests/db/auth-stub.sql）
+await sql.unsafe(readFileSync(join(process.cwd(), "tests", "db", "auth-stub.sql"), "utf8"));
 const dir = join(process.cwd(), "supabase", "migrations");
 for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
   await sql.unsafe(readFileSync(join(dir, f), "utf8"));
