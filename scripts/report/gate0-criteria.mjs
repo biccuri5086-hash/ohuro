@@ -38,3 +38,30 @@ export const SURVEY_RULES = Object.freeze({
 
 /** 広告 A・B の識別子（G0-7 の素材。scripts/ads/ads.config.mjs） */
 export const AD_IDS = Object.freeze(["ad_a_v1", "ad_b_v1"]);
+
+/**
+ * 7 日間テストの判断指標（DECISIONS.md D-017 の 4）。最終基準（GATE0_CRITERIA・D-013）とは別枠で、
+ * 入口の反応・関心の深さ・導線の健全性のどこに手応えや課題があるかを見るための目安。合否には使わない。
+ * null は「基準未設定」（観察のみ）。値を入れるのは配信前に限る（配信後に基準を動かさない）。
+ */
+export const SEVEN_DAY_CRITERIA = Object.freeze({
+  /** 実測 CPC（広告費 ÷ Meta のクリック）がこの値以下なら「引きが強い」目安（円） */
+  strongCpcMaxJpy: 100,
+  /** LP 到達率（自前の LP ビュー ÷ Meta のクリック）の目安。基準なし */
+  lpArrivalMinRate: null,
+  /** 50% スクロール率（÷ LP ビュー）の目安。基準未設定 */
+  scroll50MinRate: null,
+  /** ボタン押下または入力開始の率（÷ LP ビュー）の目安。基準未設定 */
+  engagedMinRate: null,
+  /** 仮登録率（仮登録 ÷ LP ビュー）の目安。基準未設定 */
+  signupMinRate: null,
+  /** メール確認率（確認済み ÷ 仮登録。期間の累計）がこの値未満なら、不達・案内不備の疑い */
+  confirmSuspectBelowRate: 0.5,
+  /** LP ビューの下限（仮）。下回れば判断保留の候補 */
+  minLpViews: 50,
+  /**
+   * 広告 A/B を比べるのに要る、各広告のクリック数の下限（仮）。D-017 は値を決めていないため、
+   * LP ビューの下限と同じ 50 を仮に置く。所有者の確認待ち。下回れば比較しない
+   */
+  minClicksPerAdToCompare: 50,
+});
