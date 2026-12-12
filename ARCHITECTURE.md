@@ -44,6 +44,14 @@ flowchart LR
 - Next.js のサーバー処理（`src/server/`）から PostgreSQL に直接接続する（`postgres` ドライバ 3.4.9、接続文字列はサーバー専用の環境変数）。
 - 権限・RLS は `tests/db/` の結合テストで実 PostgreSQL（CI は 17 系）に対して検証する。
 
+### アプリ（`mobile/`）の構成（D-037・Issue #135）
+- `mobile/` に Expo（React Native）のアプリを置く。依存（`mobile/package.json`）は Web（ルートの `package.json`）と分ける。
+- 画面に依存しない処理（写真チェックの比較・判定など）は `src/lib/` に 1 つだけ置き、アプリからは `mobile/src/shared/` を入口に読み込む
+  （`mobile/metro.config.js` の `watchFolders`）。アプリ側にコピーしない。共有する処理は、ブラウザ・Node・React Native のどれにも依存しない書き方にする。
+- アプリの単体テストはルートの `tests/mobile/` に置き、Web と同じ Vitest で実行する（アプリ側に Vitest を入れると npm が依存を解決できなかったため。2026-12-12）。
+- ビルドは EAS Build（`mobile/eas.json`）。鍵・証明書はリポジトリに置かない。アプリの識別子 `app.ohuroquest.dev` は**仮**（ストアへの申請前に所有者が決める）。
+- iOS・Android のネイティブのフォルダー（`ios/`・`android/`）は生成物としてコミットしない（Expo の continuous native generation）。
+
 ### 未確定（Gate ごとに決定）
 - 端末内画像認識の方式・モデル（Gate 1）
 - サーバー処理を Next.js と Supabase DB 関数 / Edge Functions のどちらに置くか（Gate 2）
