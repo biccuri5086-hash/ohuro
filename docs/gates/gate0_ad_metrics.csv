@@ -1,5 +1,8 @@
 # Meta 広告マネージャーの値を手入力する（配信後）。空欄は「未取得」として扱う。
 # utm_content は広告素材（G0-7）の識別子と一致させる。
+# 現在の値は配信 1 日目の途中値（2026-12-13 01:13 JST に Meta 広告の公式コネクタで取得。期間は配信開始から取得時点まで）。
+# clicks は「リンクのクリック」（最適化の対象と同じ。D-031）。すべてのクリックは別記録（GATE_0_DAILY_LOG.md）。
+# 配信終了後に最終値で上書きする。経過は docs/gates/GATE_0_DAILY_LOG.md に残す。
 utm_content,spend_jpy,impressions,clicks
-ad_a_v1,,,
-ad_b_v1,,,
+ad_a_v1,2540,2610,107
+ad_b_v1,193,174,3
