@@ -7,14 +7,15 @@
 
 ```mermaid
 flowchart LR
-  subgraph Device["利用者の端末（iPhone / Android, PWA）"]
-    UI["Next.js / React UI<br/>2D 表現"]
-    ML["端末内画像認識<br/>（方式は Gate 1 で検証）"]
+  subgraph Device["利用者の端末（iPhone / Android, ストアアプリ）"]
+    UI["Expo / React Native アプリ<br/>2D 表現"]
+    ML["端末内画像認識<br/>（アプリ用の部品を選び直す）"]
     CAM["カメラ（タオル等の対象物のみ）"]
     CAM --> ML --> UI
   end
-  subgraph Server["Next.js サーバー機能"]
-    API["Route Handlers / Server Actions<br/>src/server/*（server-only）"]
+  subgraph Web["Next.js（Vercel）"]
+    LP["LP・事前登録（Web）"]
+    API["Route Handlers<br/>src/server/*（server-only）"]
   end
   subgraph Supabase
     AUTH["Auth"]
@@ -23,11 +24,15 @@ flowchart LR
   end
   UI -- "判定結果のみ（画像は送らない）" --> API
   UI -- "anon key + ユーザーJWT" --> AUTH
+  LP --> API
   API --> RPC --> DB
 ```
 
 ### 確定している技術方針
-- Next.js（App Router）+ React + TypeScript、Supabase（Auth / Postgres）、PWA 第一候補、すべて2D。
+- アプリ: Expo（React Native）+ TypeScript。iPhone・Android のストアアプリとして配布し、ビルドは EAS Build で行う（D-037。Mac を使わない）。
+- LP・事前登録・サーバー処理: Next.js（App Router）+ React + TypeScript。Supabase（Auth / Postgres）。すべて2D。
+- アプリからサーバー処理を呼ぶときは Route Handlers（HTTP の API）を使う。Server Actions は Next.js の画面から使う仕組みのため、アプリからは使わない。
+- アプリと Web でコードを共有する範囲（型・入力の検査・計算など、画面に依存しない部分）と、リポジトリ内の置き場所は、アプリの土台づくりの Issue で決める。
 - 現在の骨格: Next.js 16.4.6 / React 19.3.1 / TypeScript 6.0.3（typescript-eslint の対応範囲のため 7 系は不採用）/ Vitest 5.1.0 / Node 22（D-003）。
 
 ### 信頼境界と原則
@@ -43,6 +48,14 @@ flowchart LR
   全テーブル RLS 有効・ポリシーなし（既定拒否）。アプリ本体の `auth.users` とは関連付けない。
 - Next.js のサーバー処理（`src/server/`）から PostgreSQL に直接接続する（`postgres` ドライバ 3.4.9、接続文字列はサーバー専用の環境変数）。
 - 権限・RLS は `tests/db/` の結合テストで実 PostgreSQL（CI は 17 系）に対して検証する。
+
+### アプリ（`mobile/`）の構成（D-037・Issue #135）
+- `mobile/` に Expo（React Native）のアプリを置く。依存（`mobile/package.json`）は Web（ルートの `package.json`）と分ける。
+- 画面に依存しない処理（写真チェックの比較・判定など）は `src/lib/` に 1 つだけ置き、アプリからは `mobile/src/shared/` を入口に読み込む
+  （`mobile/metro.config.js` の `watchFolders`）。アプリ側にコピーしない。共有する処理は、ブラウザ・Node・React Native のどれにも依存しない書き方にする。
+- アプリの単体テストはルートの `tests/mobile/` に置き、Web と同じ Vitest で実行する（アプリ側に Vitest を入れると npm が依存を解決できなかったため。2026-12-12）。
+- ビルドは EAS Build（`mobile/eas.json`）。鍵・証明書はリポジトリに置かない。アプリの識別子 `app.ohuroquest.dev` は**仮**（ストアへの申請前に所有者が決める）。
+- iOS・Android のネイティブのフォルダー（`ios/`・`android/`）は生成物としてコミットしない（Expo の continuous native generation）。
 
 ### 未確定（Gate ごとに決定）
 - 端末内画像認識の方式・モデル（Gate 1）
