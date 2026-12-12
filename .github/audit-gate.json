@@ -1,5 +1,6 @@
 {
-  "_comment": "監査結果を信頼する GitHub ログイン。PR作成者（Claude Code が使うアカウント）を絶対に含めないこと。Codex のボット名は初回の実監査で確認し、DECISIONS.md に記録してから確定する。",
+  "_comment": "監査結果を信頼する GitHub ログイン。PR作成者（Claude Code が使うアカウント）を既定の auditors に絶対に含めないこと。branchAuditors は D-039：Codex が実装する codex/ ブランチの PR は Antigravity の監査（所有者のアカウントで投稿）だけを信頼し、Codex 自身の監査は使わない。Claude Code は codex/ の PR に監査結果（ohuro-audit）を投稿しない（CLAUDE.md 3 章）。",
   "auditors": ["chatgpt-codex-connector[bot]"],
+  "branchAuditors": [{ "prefix": "codex/", "auditors": ["biccuri5086-hash"] }],
   "maxAuditRounds": 3
 }
