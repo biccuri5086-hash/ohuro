@@ -24,7 +24,7 @@
 
 | 項目 | 上限 | 実装 |
 |---|---|---|
-| ジョブのタイムアウト | CI quality 15分 / その他 5〜10分（最大20分） | 各ワークフローの `timeout-minutes` |
+| ジョブのタイムアウト | CI quality 15分 / CI mobile 15分 / その他 5〜10分（最大20分） | 各ワークフローの `timeout-minutes` |
 | 同時実行 | 同一PR・同一ブランチの CI は最新1件（古い実行は取消） | `concurrency` + `cancel-in-progress` |
 | 再試行 | 自動再試行なし。CI の手動再実行は原因修正後のみ | CLAUDE.md |
 | 同一問題の修正試行 | 2回 | CLAUDE.md / Audit Gate（監査3回で停止） |
