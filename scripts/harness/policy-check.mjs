@@ -15,6 +15,13 @@ import { fileURLToPath } from "node:url";
 const CODE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 const SCAN_ROOTS = ["src", "supabase/functions", "public"];
 const ROOT_FILES = ["next.config.ts", "next.config.mjs", "next.config.js", "middleware.ts", "proxy.ts"];
+// アプリ（Expo / React Native。D-037）。生成物（書き出し・ネイティブのフォルダー）は検査しない
+const MOBILE_ROOT = "mobile";
+const MOBILE_SKIP_DIRS = new Set(["ios", "android", "dist", "web-build"]);
+const PACKAGE_FILES = ["package.json", "mobile/package.json"];
+
+/** アプリのコードは全体が端末で動くため、"use client" の有無に関わらずクライアントとして検査する */
+export const isMobileFile = (file) => /^mobile\//.test(file.replaceAll("\\", "/"));
 
 // 入浴前後の写真を外部AIへ送らないための検査。端末内推論のみ許可する。
 export const FORBIDDEN_AI_ENDPOINTS = [
@@ -31,7 +38,15 @@ export const FORBIDDEN_AI_ENDPOINTS = [
   "api.replicate.com",
 ];
 
-export const FORBIDDEN_3D_PACKAGES = [/^three$/, /^@react-three\//, /^babylonjs/, /^@babylonjs\//, /^playcanvas$/];
+export const FORBIDDEN_3D_PACKAGES = [
+  /^three$/,
+  /^@react-three\//,
+  /^babylonjs/,
+  /^@babylonjs\//,
+  /^playcanvas$/,
+  /^expo-three$/,
+  /^react-native-filament$/,
+];
 
 const TEST_FILE_RE = /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
 
@@ -39,7 +54,8 @@ const TEST_FILE_RE = /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
 export function checkSource(text, file, { testRulesOnly = false } = {}) {
   const errors = [];
   if (testRulesOnly) return checkTestRules(text, file);
-  const isClient = /^\s*["']use client["']/m.test(text);
+  const isMobile = isMobileFile(file);
+  const isClient = isMobile || /^\s*["']use client["']/m.test(text);
 
   for (const host of FORBIDDEN_AI_ENDPOINTS) {
     if (text.includes(host)) {
@@ -49,13 +65,19 @@ export function checkSource(text, file, { testRulesOnly = false } = {}) {
   if (/NEXT_PUBLIC_[A-Z0-9_]*SERVICE_ROLE/.test(text)) {
     errors.push(`${file}: service_role キーを NEXT_PUBLIC_ で公開してはいけません`);
   }
+  if (/EXPO_PUBLIC_[A-Z0-9_]*SERVICE_ROLE/.test(text)) {
+    errors.push(`${file}: service_role キーを EXPO_PUBLIC_ で公開してはいけません`);
+  }
   if (isClient && /SUPABASE_SERVICE_ROLE_KEY|service_role/.test(text)) {
     errors.push(`${file}: クライアントコンポーネントから service_role を参照しています`);
   }
   if (isClient && /from\s+["']@\/server\//.test(text)) {
     errors.push(`${file}: クライアントコンポーネントから src/server を import しています`);
   }
-  if (/(^|\/)src\/server\//.test(file) && !/import\s+["']server-only["']/.test(text)) {
+  if (isMobile && /from\s+["'](?:\.\.\/)+src\/server(?:\/|["'])|require\(\s*["'](?:\.\.\/)+src\/server(?:\/|["'])/.test(text)) {
+    errors.push(`${file}: アプリから src/server を読み込んではいけません（サーバー専用の処理です）`);
+  }
+  if (!isMobile && /(^|\/)src\/server\//.test(file) && !/import\s+["']server-only["']/.test(text)) {
     errors.push(`${file}: src/server 配下のモジュールは import "server-only" が必要です`);
   }
   if (
@@ -88,12 +110,12 @@ function checkTestRules(text, file) {
 }
 
 /** package.json の依存関係を検査する（3D化の禁止など） */
-export function checkPackageJson(pkg) {
+export function checkPackageJson(pkg, file = "package.json") {
   const errors = [];
   const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
   for (const name of Object.keys(deps)) {
     if (FORBIDDEN_3D_PACKAGES.some((re) => re.test(name))) {
-      errors.push(`package.json: 3D ライブラリ (${name}) は禁止です。ゲーム表現はすべて2Dです`);
+      errors.push(`${file}: 3D ライブラリ (${name}) は禁止です。ゲーム表現はすべて2Dです`);
     }
   }
   return errors;
@@ -107,13 +129,16 @@ export function checkDeletedFiles(deleted, allowTestRemoval) {
     .map((f) => `${f}: テストファイルの削除には人間の承認（ラベル approved:test-removal）が必要です`);
 }
 
-function walk(dir, out = []) {
+/** skipDirs は dir の直下にだけ適用する（生成物のフォルダー名と同じ名前の深い階層は検査する） */
+function walk(dir, out = [], skipDirs = new Set()) {
   if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir)) {
     if (name === "node_modules" || name.startsWith(".")) continue;
     const p = join(dir, name);
     const st = statSync(p);
-    if (st.isDirectory()) walk(p, out);
+    if (st.isDirectory()) {
+      if (!skipDirs.has(name)) walk(p, out);
+    }
     else if (CODE_EXT.test(name)) out.push(p);
   }
   return out;
@@ -128,14 +153,19 @@ function deletedSince(base) {
 
 export function runPolicyCheck({ base, allowTestRemoval } = {}) {
   const errors = [];
-  const files = [...SCAN_ROOTS.flatMap((r) => walk(r)), ...ROOT_FILES.filter((f) => existsSync(f)), ...walk("tests")];
+  const files = [
+    ...SCAN_ROOTS.flatMap((r) => walk(r)),
+    ...ROOT_FILES.filter((f) => existsSync(f)),
+    ...walk(MOBILE_ROOT, [], MOBILE_SKIP_DIRS),
+    ...walk("tests"),
+  ];
   for (const file of files) {
     // ハーネス自身のテストは検出パターンを含むため、テスト規則（.only/.skip）のみ適用する
     const testRulesOnly = file.startsWith("tests/harness/");
     errors.push(...checkSource(readFileSync(file, "utf8"), file, { testRulesOnly }));
   }
-  if (existsSync("package.json")) {
-    errors.push(...checkPackageJson(JSON.parse(readFileSync("package.json", "utf8"))));
+  for (const pkgFile of PACKAGE_FILES) {
+    if (existsSync(pkgFile)) errors.push(...checkPackageJson(JSON.parse(readFileSync(pkgFile, "utf8")), pkgFile));
   }
   if (base) errors.push(...checkDeletedFiles(deletedSince(base), allowTestRemoval));
   return errors;
