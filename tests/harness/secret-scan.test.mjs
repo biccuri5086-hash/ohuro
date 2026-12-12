@@ -33,6 +33,8 @@ describe("secret-scan", () => {
     expect(scanPath(".env")[0]?.rule).toBe("env-file-committed");
     expect(scanPath("apps/web/.env.local")[0]?.rule).toBe("env-file-committed");
     expect(scanPath("certs/server.pem")[0]?.rule).toBe("key-file-committed");
+    expect(scanPath("mobile/AuthKey_ABC123.p8")[0]?.rule).toBe("key-file-committed");
+    expect(scanPath("mobile/android/app/release.keystore")[0]?.rule).toBe("key-file-committed");
     expect(scanPath(".env.example")).toEqual([]);
   });
 });

@@ -100,7 +100,7 @@ flowchart TB
 | 監査規約 | `AGENTS.md` | Codex の観点・重大度・報告書式 |
 | Claude 権限 | `.claude/settings.json` | 危険な MCP 操作の deny / ask、`.env` 読み取り禁止 |
 | Bash ガード | `.claude/hooks/guard-bash.mjs` | 強制Push・main Push・本番デプロイ・秘密表示等を deny |
-| CI | `.github/workflows/ci.yml` | typecheck / lint / test / secret-scan / policy-check / migration-check / build / npm audit |
+| CI | `.github/workflows/ci.yml` | typecheck / lint / test / secret-scan / policy-check / migration-check / build / npm audit / アプリ（`mobile`: 型検査・書き出しの確認） |
 | PR Guard | `.github/workflows/pr-guard.yml` | テスト削除・ハーネス変更に人間の承認ラベルを要求 |
 | Audit Gate | `.github/workflows/audit-gate.yml` + `scripts/harness/audit-gate.mjs` | 監査結果を読み commit status を設定（マージ条件） |
 | Cost Report | `.github/workflows/cost-report.yml` | 月次の実行量集計・上限超過で失敗 |

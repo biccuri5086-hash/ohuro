@@ -47,7 +47,8 @@ export function scanPath(file) {
   if (/^\.env(\..+)?$/.test(base) && base !== ".env.example") {
     return [{ file, line: 0, rule: "env-file-committed" }];
   }
-  if (/\.(pem|key|p12|pfx|keystore|jks)$/i.test(base)) {
+  // p8: Apple の鍵（App Store Connect API・プッシュ通知）。アプリ（mobile/。D-037）の鍵はリポジトリに置かない
+  if (/\.(pem|key|p8|p12|pfx|keystore|jks)$/i.test(base)) {
     return [{ file, line: 0, rule: "key-file-committed" }];
   }
   return [];
