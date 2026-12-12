@@ -1,0 +1,199 @@
+// 入浴予定時刻の設定と、入浴開始・完了の記録、記録の一覧（Issue #138・#119）。
+//  - 読み書きは利用者の JWT で行い、RLS で本人の行だけになる。書き込みは DB の関数（set_bath_plan・record_bath_start・record_bath_finish）だけ
+//  - 時刻は DB（サーバー）の now() で決める。アプリから時刻は送らない（送るのは時間帯の名前だけ）
+//  - 入浴の直前に長い演出や選択を求めない（GAME_DESIGN.md 1 章）。開始・完了は 1 回押すだけ
+//  - 遅延の表示で責める言い方をしない（formatDelay）
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import { useCallback, useEffect, useState } from "react";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  BATH_HISTORY_LIMIT,
+  DEFAULT_TIME_ZONE,
+  computeDelayMinutes,
+  findOpenRecord,
+  formatDelay,
+  formatPlannedTime,
+  formatRecordTime,
+  normalizeTimeZone,
+  parsePlannedTime,
+} from "../shared/app";
+import { Button } from "./LoginScreen";
+
+type BathRecordRow = {
+  id: number | string;
+  bath_date: string;
+  time_zone: string;
+  planned_at: string | null;
+  started_at: string;
+  finished_at: string | null;
+};
+
+/** 端末の時間帯の名前（例: Asia/Tokyo）。時刻そのものは送らない */
+function deviceTimeZone(): string {
+  try {
+    return normalizeTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  } catch {
+    return DEFAULT_TIME_ZONE;
+  }
+}
+
+export function BathScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
+  const userId = session.user.id;
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [plannedTime, setPlannedTime] = useState<string | null>(null);
+  const [timeInput, setTimeInput] = useState("");
+  const [records, setRecords] = useState<BathRecordRow[]>([]);
+
+  const load = useCallback(async () => {
+    const [plan, recs] = await Promise.all([
+      supabase.from("bath_plans").select("planned_time").eq("user_id", userId).maybeSingle(),
+      supabase
+        .from("bath_records")
+        .select("id, bath_date, time_zone, planned_at, started_at, finished_at")
+        .eq("user_id", userId)
+        .order("started_at", { ascending: false })
+        .limit(BATH_HISTORY_LIMIT),
+    ]);
+    if (plan.error || recs.error) {
+      setMessage("記録を読み込めませんでした。");
+      return null;
+    }
+    const planned = formatPlannedTime(plan.data?.planned_time as string | undefined);
+    const rows = (recs.data ?? []) as BathRecordRow[];
+    setPlannedTime(planned);
+    setRecords(rows);
+    return { planned, rows };
+  }, [supabase, userId]);
+
+  useEffect(() => {
+    let active = true;
+    load().then((result) => {
+      if (!active) return;
+      // 初期読み込みが終わるまで入力を止め、遅い応答が入力中の予定時刻を上書きしないようにする（#142 の指摘と同じ考え方）
+      if (result) setTimeInput(result.planned ?? "");
+      setLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [load]);
+
+  async function run(action: () => Promise<string>) {
+    if (!loaded || busy) return;
+    setBusy(true);
+    try {
+      setMessage(await action());
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const savePlan = () =>
+    run(async () => {
+      const time = parsePlannedTime(timeInput);
+      if (time === null) return "時刻を 00:00〜23:59 の形で入れてください。";
+      const { error } = await supabase.rpc("set_bath_plan", { p_planned_time: time, p_time_zone: deviceTimeZone() });
+      if (error) return "保存できませんでした。もう一度お試しください。";
+      await load();
+      setTimeInput(time);
+      return "予定時刻を保存しました。";
+    });
+
+  const clearPlan = () =>
+    run(async () => {
+      const { error } = await supabase.from("bath_plans").delete().eq("user_id", userId);
+      if (error) return "消せませんでした。もう一度お試しください。";
+      await load();
+      setTimeInput("");
+      return "予定時刻を消しました。";
+    });
+
+  const startBath = () =>
+    run(async () => {
+      const knownIds = new Set(records.map((r) => String(r.id)));
+      const { data, error } = await supabase
+        .rpc("record_bath_start", { p_time_zone: deviceTimeZone() })
+        .select("id")
+        .single();
+      if (error || !data) return "記録できませんでした。もう一度お試しください。";
+      await load();
+      // 同じ入浴日の記録がすでにあれば、DB は既存の記録を返す（開始時刻は変わらない）。端末の時計は使わずに判定する
+      return knownIds.has(String((data as { id: number | string }).id))
+        ? "この入浴日の開始は、もう記録されています。"
+        : "入浴の開始を記録しました。";
+    });
+
+  const finishBath = (recordId: number | string) =>
+    run(async () => {
+      const { error } = await supabase.rpc("record_bath_finish", { p_record_id: String(recordId) });
+      await load();
+      return error ? "記録できませんでした。もう一度お試しください。" : "おふろから出たことを記録しました。";
+    });
+
+  // 「入浴中」の判定は表示のためだけに端末の時計を使う（完了を記録できるかは DB が決める）
+  const openRecord = findOpenRecord(records, Date.now());
+  const disabled = !loaded || busy;
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>おふろ</Text>
+
+      {openRecord ? (
+        <Button label="おふろから出た" onPress={() => finishBath(openRecord.id)} disabled={disabled} />
+      ) : (
+        <Button label="いまからおふろに入る" onPress={startBath} disabled={disabled} />
+      )}
+
+      {message && (
+        <Text style={styles.message} accessibilityLiveRegion="polite">
+          {message}
+        </Text>
+      )}
+
+      <View style={styles.section}>
+        <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>
+        <TextInput
+          style={styles.input}
+          value={timeInput}
+          onChangeText={setTimeInput}
+          placeholder="21:30"
+          keyboardType="numbers-and-punctuation"
+          maxLength={5}
+          accessibilityLabel="入浴の予定時刻"
+          editable={!disabled}
+        />
+        <Button label="予定を保存する" onPress={savePlan} disabled={disabled} />
+        {plannedTime && <Button label="予定を消す" onPress={clearPlan} disabled={disabled} />}
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.subtitle}>入浴の記録</Text>
+        {records.length === 0 ? (
+          <Text style={styles.note}>{loaded ? "まだ記録はありません。" : "読み込み中…"}</Text>
+        ) : (
+          records.map((r) => (
+            <Text key={String(r.id)} style={styles.row}>
+              {formatRecordTime(r.started_at, r.time_zone)} 開始（{formatDelay(computeDelayMinutes(r.planned_at, r.started_at))}）
+              {r.finished_at ? ` ・ ${formatRecordTime(r.finished_at, r.time_zone)} 完了` : ""}
+            </Text>
+          ))
+        )}
+        <Text style={styles.note}>記録は自己申告です。</Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 24, gap: 12, backgroundColor: "#fff" },
+  title: { fontSize: 24, fontWeight: "bold" },
+  subtitle: { fontSize: 18, fontWeight: "bold" },
+  section: { gap: 8, marginTop: 16 },
+  label: { fontSize: 14, color: "#333" },
+  input: { borderWidth: 1, borderColor: "#999", borderRadius: 8, padding: 12, fontSize: 16, minHeight: 48 },
+  message: { fontSize: 14, color: "#333" },
+  row: { fontSize: 14, color: "#222" },
+  note: { fontSize: 12, color: "#555" },
+});
