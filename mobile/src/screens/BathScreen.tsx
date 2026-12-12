@@ -45,6 +45,8 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   const [plannedTime, setPlannedTime] = useState<string | null>(null);
   const [timeInput, setTimeInput] = useState("");
   const [records, setRecords] = useState<BathRecordRow[]>([]);
+  // 読み込みに失敗したら、画面が古いことを示して「再読み込み」を出す（書き込みの成功を読み込みの失敗で隠さない）
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     const [plan, recs] = await Promise.all([
@@ -57,9 +59,10 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
         .limit(BATH_HISTORY_LIMIT),
     ]);
     if (plan.error || recs.error) {
-      setMessage("記録を読み込めませんでした。");
+      setLoadFailed(true);
       return null;
     }
+    setLoadFailed(false);
     const planned = formatPlannedTime(plan.data?.planned_time as string | undefined);
     const rows = (recs.data ?? []) as BathRecordRow[];
     setPlannedTime(planned);
@@ -73,6 +76,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       if (!active) return;
       // 初期読み込みが終わるまで入力を止め、遅い応答が入力中の予定時刻を上書きしないようにする（#142 の指摘と同じ考え方）
       if (result) setTimeInput(result.planned ?? "");
+      else setMessage("記録を読み込めませんでした。");
       setLoaded(true);
     });
     return () => {
@@ -90,24 +94,32 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
     }
   }
 
+  /** 書き込みの後に読み直す。読み直しに失敗したら、書き込みは済んだことと、画面が古いことの両方を伝える */
+  async function reloadAfterWrite(done: string): Promise<string> {
+    return (await load()) ? done : `${done}ただし、画面を更新できませんでした。「再読み込み」を押してください。`;
+  }
+
+  const reload = () =>
+    run(async () => ((await load()) ? "最新の記録を読み込みました。" : "記録を読み込めませんでした。"));
+
   const savePlan = () =>
     run(async () => {
       const time = parsePlannedTime(timeInput);
       if (time === null) return "時刻を 00:00〜23:59 の形で入れてください。";
       const { error } = await supabase.rpc("set_bath_plan", { p_planned_time: time, p_time_zone: deviceTimeZone() });
       if (error) return "保存できませんでした。もう一度お試しください。";
-      await load();
+      setPlannedTime(time);
       setTimeInput(time);
-      return "予定時刻を保存しました。";
+      return reloadAfterWrite("予定時刻を保存しました。");
     });
 
   const clearPlan = () =>
     run(async () => {
       const { error } = await supabase.from("bath_plans").delete().eq("user_id", userId);
       if (error) return "消せませんでした。もう一度お試しください。";
-      await load();
+      setPlannedTime(null);
       setTimeInput("");
-      return "予定時刻を消しました。";
+      return reloadAfterWrite("予定時刻を消しました。");
     });
 
   const startBath = () =>
@@ -115,21 +127,30 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       const knownIds = new Set(records.map((r) => String(r.id)));
       const { data, error } = await supabase
         .rpc("record_bath_start", { p_time_zone: deviceTimeZone() })
-        .select("id")
+        .select("id, bath_date, time_zone, planned_at, started_at, finished_at")
         .single();
       if (error || !data) return "記録できませんでした。もう一度お試しください。";
-      await load();
+      const row = data as BathRecordRow;
       // 同じ入浴日の記録がすでにあれば、DB は既存の記録を返す（開始時刻は変わらない）。端末の時計は使わずに判定する
-      return knownIds.has(String((data as { id: number | string }).id))
-        ? "この入浴日の開始は、もう記録されています。"
-        : "入浴の開始を記録しました。";
+      const already = knownIds.has(String(row.id));
+      // 読み直しに失敗しても完了ボタンを出せるよう、DB が返した記録をすぐ画面に反映する
+      if (!already) setRecords((prev) => [row, ...prev]);
+      return reloadAfterWrite(already ? "この入浴日の開始は、もう記録されています。" : "入浴の開始を記録しました。");
     });
 
   const finishBath = (recordId: number | string) =>
     run(async () => {
-      const { error } = await supabase.rpc("record_bath_finish", { p_record_id: String(recordId) });
-      await load();
-      return error ? "記録できませんでした。もう一度お試しください。" : "おふろから出たことを記録しました。";
+      const { data, error } = await supabase
+        .rpc("record_bath_finish", { p_record_id: String(recordId) })
+        .select("id, bath_date, time_zone, planned_at, started_at, finished_at")
+        .single();
+      if (error || !data) {
+        await load();
+        return "記録できませんでした。もう一度お試しください。";
+      }
+      const row = data as BathRecordRow;
+      setRecords((prev) => prev.map((r) => (String(r.id) === String(row.id) ? row : r)));
+      return reloadAfterWrite("おふろから出たことを記録しました。");
     });
 
   // 「入浴中」の判定は表示のためだけに端末の時計を使う（完了を記録できるかは DB が決める）
@@ -151,6 +172,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
           {message}
         </Text>
       )}
+      {loadFailed && <Button label="再読み込み" onPress={reload} disabled={busy} />}
 
       <View style={styles.section}>
         <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>

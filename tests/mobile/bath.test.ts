@@ -41,6 +41,16 @@ describe("入浴の記録の画面（#138）", () => {
     expect(bath).toMatch(/if \(!loaded \|\| busy\) return;/);
   });
 
+  it("書き込みの後の読み直しに失敗しても、成功のメッセージで隠さず「再読み込み」を出す（Codex の指摘 #145）", () => {
+    expect(bath).toMatch(/async function reloadAfterWrite\(done: string\)/);
+    expect(bath).toContain("画面を更新できませんでした");
+    expect(bath).toMatch(/\{loadFailed && <Button label="再読み込み"/);
+    // 書き込みの後は await load() の戻り値を捨てずに reloadAfterWrite を通す
+    expect(bath.match(/return reloadAfterWrite\(/g)?.length).toBe(4);
+    // 開始の記録は DB が返した行をすぐ画面に反映する（読み直しに失敗しても完了ボタンを出せる）
+    expect(bath).toMatch(/if \(!already\) setRecords\(\(prev\) => \[row, \.\.\.prev\]\)/);
+  });
+
   it("責める言い方・効果の断定をしない", () => {
     for (const word of ["遅刻", "サボ", "怠け", "科学的", "必ず"]) expect(bath).not.toContain(word);
     expect(bath).toContain("formatDelay(");
