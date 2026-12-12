@@ -61,6 +61,13 @@ describe("アプリの設定", () => {
     expect(app.expo.web).toBeUndefined();
   });
 
+  it("開発用ビルド（developmentClient）を使うなら expo-dev-client を依存に入れている（Codex の指摘・PR #141）", () => {
+    const pkg = JSON.parse(read("package.json"));
+    const usesDevClient = Object.values(JSON.parse(eas).build ?? {}).some((p) => (p as { developmentClient?: boolean }).developmentClient);
+    expect(usesDevClient).toBe(true);
+    expect(pkg.dependencies["expo-dev-client"]).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
   it("EAS の設定に鍵・証明書・パスワードを書いていない", () => {
     expect(eas).not.toMatch(/password|secret|token|\.p8|\.p12|keystore/i);
   });
