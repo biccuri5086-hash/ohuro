@@ -90,6 +90,8 @@ export const ADS_V2 = [
     scenes: [
       { art: "pet", lines: ["お風呂に入ると", "ペットが育つ。"], narration: "お風呂に入ると、ペットが育つ。" },
       { art: "grow", lines: ["入るたびに", "すこしずつ成長。"], narration: "入るたびに、すこしずつ成長。" },
+      { art: "collection", lines: ["お風呂で", "コインもたまる。", "衣装や家具と交換。"], narration: "お風呂でコインもたまる。衣装や家具と交換。" },
+      { art: "room", lines: ["家具をかざって", "自分だけのお部屋に。"], narration: "家具をかざって、自分だけのお部屋に。" },
       { art: "bonus", lines: ["事前登録で", "限定お湯わらしと", "無料の10連ガチャも", "プレゼント予定"], note: BONUS_NOTE, narration: "事前登録で、限定お湯わらしと、無料の10連ガチャも、プレゼント予定。" },
       { art: "cta-bonus", lines: ["おふろクエスト"], sub: "無料で事前登録受付中・公開日未定", foot: CTA_FOOT, narration: "おふろクエスト。事前登録、うけつけちゅう。" },
     ],

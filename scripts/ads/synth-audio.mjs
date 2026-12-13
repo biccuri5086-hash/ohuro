@@ -12,7 +12,7 @@ const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
  * @param {number} sampleRate
  * @returns {{ left: Float32Array, right: Float32Array }} ピークを -3 dBFS にそろえたステレオの波形
  */
-export const SCENE_COUNT = { bright: 5, "night-to-bright": 5, "bright-bonus": 4, "night-to-bright-bonus": 5 };
+export const SCENE_COUNT = { bright: 5, "night-to-bright": 5, "bright-bonus": 6, "night-to-bright-bonus": 5 };
 
 export function synthesizeMusic(mood, starts, total, sampleRate = 48000) {
   if (!(mood in SCENE_COUNT)) throw new Error(`不明な BGM: ${mood}`);
@@ -149,22 +149,27 @@ export function synthesizeMusic(mood, starts, total, sampleRate = 48000) {
     pad(S[4], total - S[4], [60, 64, 67]);
     jingle(S[4] + 0.2);
   } else if (mood === "bright-bonus") {
-    // 特典入りの広告 A: 最初から明るい。特典は最後の手前の 1 場面（2）で、キラキラとガチャの音（C → Am → F → C）
+    // 特典入りの広告 A: 最初から明るい（ペット・成長・コイン・お部屋は v1 と同じ流れ）。特典は最後の手前の 1 場面（4）で、キラキラとガチャの音（C → Am → F → G → C → C）
     accompany(
       [
         { pad: [60, 64, 67], bass: 48, arp: [72, 76, 79, 76] },
         { pad: [57, 60, 64], bass: 45, arp: [69, 72, 76, 72] },
         { pad: [53, 57, 60], bass: 41, arp: [69, 72, 77, 72] },
+        { pad: [55, 59, 62], bass: 43, arp: [71, 74, 79, 74] },
+        { pad: [60, 64, 67], bass: 48, arp: [72, 76, 79, 84] },
       ],
       0,
-      3,
+      5,
     );
-    pad(S[3], total - S[3], [60, 64, 67]);
+    pad(S[5], total - S[5], [60, 64, 67]);
+    coin(S[2] + 0.4);
+    coin(S[2] + 0.8);
     bell(S[0] + 0.4, 84, 0.12, 0.8);
     bell(S[1] + 0.4, 88, 0.12, 0.8);
-    sparkle(S[2] + 0.35);
-    gacha(S[2] + 1.6);
-    jingle(S[3] + 0.2);
+    bell(S[3] + 0.4, 88, 0.12, 0.8);
+    sparkle(S[4] + 0.35);
+    gacha(S[4] + 1.6);
+    jingle(S[5] + 0.2);
   } else if (mood === "night-to-bright-bonus") {
     // 特典入りの広告 B: 夜の場面（0・1）は静かに始まり、3 場面目から明るい。特典の場面（3）でキラキラとガチャの音
     pad(0, S[2] + 0.3, [57, 60, 64], 0.03);
