@@ -88,20 +88,17 @@ const ART = {
     <rect x="196" y="${192 + i * 110}" width="${[260, 220, 180][i]}" height="32" rx="16" fill="#f1e4d6"/>`,
       )
       .join("")}</svg>`,
-  // 事前登録特典（Issue #150）: 限定お湯わらし「あさひぎつね」（台帳 art/characters.json。生成元は未確認）と、無料の 10 連ガチャ
+  // 事前登録特典（Issue #150）: 限定お湯わらし「あさひぎつね」（台帳 art/characters.json。生成元は所有者の申告）と、無料の 10 連ガチャを 1 枚に並べて見せる
   bonus: `<svg viewBox="0 0 600 520">
-    <ellipse cx="300" cy="478" rx="190" ry="14" fill="#e8d8c4"/>
-    ${character("asahigitsune", 95, 20, 420)}
-    <path d="M70 120l10 22 24 3-17 17 4 24-21-11-21 11 4-24-17-17 24-3z" fill="#ffd35c" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M530 70l8 18 20 2-14 14 3 19-17-9-17 9 3-19-14-14 20-2z" fill="#ffd35c" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
-    <rect x="170" y="446" width="260" height="62" rx="31" fill="#fff4e4" stroke="${L}" stroke-width="6"/>
-    <text x="300" y="489" text-anchor="middle" font-size="38" font-weight="bold" fill="#3b2a22">あさひぎつね</text></svg>`,
-  gacha10: `<svg viewBox="0 0 600 560">
-    <ellipse cx="300" cy="530" rx="200" ry="18" fill="#e8d8c4"/>
-    ${prop("gacha", 70, 10, 420, 525)}
-    ${coin(100, 420, 30)}
-    <g transform="translate(486 130)"><circle r="82" fill="#ffd35c" stroke="${L}" stroke-width="7"/><circle r="64" fill="none" stroke="#e3a92a" stroke-width="5"/>
-    <text y="20" text-anchor="middle" font-size="58" font-weight="bold" fill="#3b2a22">10連</text></g></svg>`,
+    <ellipse cx="170" cy="440" rx="150" ry="13" fill="#e8d8c4"/><ellipse cx="445" cy="470" rx="125" ry="12" fill="#e8d8c4"/>
+    ${character("asahigitsune", -10, 60, 360)}
+    ${prop("gacha", 300, 90, 290, 380)}
+    ${coin(318, 430, 24)}
+    <g transform="translate(550 98)"><circle r="52" fill="#ffd35c" stroke="${L}" stroke-width="6"/><circle r="40" fill="none" stroke="#e3a92a" stroke-width="4"/>
+    <text y="13" text-anchor="middle" font-size="38" font-weight="bold" fill="#3b2a22">10連</text></g>
+    <path d="M40 60l8 18 20 2-14 14 3 19-17-9-17 9 3-19-14-14 20-2z" fill="#ffd35c" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="30" y="414" width="280" height="62" rx="31" fill="#fff4e4" stroke="${L}" stroke-width="6"/>
+    <text x="170" y="457" text-anchor="middle" font-size="38" font-weight="bold" fill="#3b2a22">あさひぎつね</text></svg>`,
   "cta-bonus": `<svg viewBox="0 0 600 480">${character("asahigitsune", 0, 10, 360)}${character("mizuhane", 300, 80, 290)}</svg>`,
   cta: `<svg viewBox="0 0 600 480">${character("yuzukapi", 20, 20, 300)}${character("mizuhane", 280, 0, 310)}</svg>`,
 };
@@ -110,10 +107,11 @@ const ART = {
 function sceneHtml(scene, format) {
   const isCta = scene.art.startsWith("cta");
   const p = format.layout;
+  const lineSize = (base) => (!isCta && scene.lines.length >= 4 ? Math.round(base * 0.82) : base); // 4 行の場面は文字を小さくして枠に収める
   const place = p.side
     ? `.art { top: ${p.artTop}px; left: ${p.artLeft}px; }
   .text { top: ${p.textTop}px; bottom: ${p.textBottom}px; left: ${p.textLeft}px; right: ${p.textRight}px; display: flex; flex-direction: column; justify-content: center; }
-  .line { font-size: ${isCta ? 104 : p.lineSize}px; }
+  .line { font-size: ${isCta ? 104 : lineSize(p.lineSize)}px; }
   .foot { bottom: ${p.footBottom}px; }`
     : `.art { top: ${p.artTop}px; left: 50%; transform: translateX(-50%); }
   .text { top: ${p.textTop}px; left: 80px; right: 80px; }
@@ -127,7 +125,7 @@ function sceneHtml(scene, format) {
   .art { position: absolute; width: ${p.artWidth}px; height: ${p.artHeight}px; display: flex; align-items: center; justify-content: center; }
   .art svg { width: 100%; height: 100%; }
   .text { position: absolute; text-align: center; }
-  .line { font-size: ${isCta ? 104 : 88}px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
+  .line { font-size: ${isCta ? 104 : lineSize(88)}px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
   .sub { margin-top: 32px; font-size: 46px; font-weight: bold; }
   .note { margin-top: 24px; font-size: 34px; color: #6a5448; }
   .cta-button { margin: 40px auto 0; width: 760px; padding: 30px 0; border: 8px solid ${L}; border-radius: 28px; background: #2b7bb9; color: #fff; font-size: 56px; font-weight: bold; box-shadow: 0 10px 0 #1d5a88; }

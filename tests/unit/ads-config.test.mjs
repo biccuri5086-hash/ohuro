@@ -87,15 +87,18 @@ describe("広告素材の定義（G0-7）", () => {
       expect(ad.primaryText).toContain("あさひぎつね");
       expect(ad.primaryText).toContain("10連");
       // 特典の場面は、画面にも「予定」と「変更する場合」を出す。最後の場面の注記に「公開時にお知らせ」を出す
-      const bonusScenes = ad.scenes.filter((s) => s.art === "bonus" || s.art === "gacha10");
-      expect(bonusScenes.length).toBe(2);
+      const bonusScenes = ad.scenes.filter((s) => s.art === "bonus");
+      expect(bonusScenes.length).toBe(1);
       for (const s of bonusScenes) {
         expect(s.lines.join(""), s.art).toContain("プレゼント予定");
         expect(s.note, s.art).toContain("変更する場合");
       }
       expect(ad.scenes.at(-1).foot).toContain("公開時にお知らせ");
-      // 構成: 最後に「限定お湯わらし」「無料の 10 連ガチャ」のプレゼント予定を見せてから、登録の場面で終わる（所有者の指定 2026-12-13）
-      expect(ad.scenes.slice(-3).map((s) => s.art)).toEqual(["bonus", "gacha10", "cta-bonus"]);
+      // 構成: 最後に「限定お湯わらし」と「無料の 10 連ガチャ」のプレゼント予定を 1 つの場面で（2 枚の絵を同時に）見せてから、登録の場面で終わる（所有者の指定 2026-12-13）
+      expect(ad.scenes.slice(-2).map((s) => s.art)).toEqual(["bonus", "cta-bonus"]);
+      const bonusText = ad.scenes.at(-2).lines.join("");
+      expect(bonusText).toContain("限定お湯わらし");
+      expect(bonusText).toContain("10連ガチャ");
       expect(t).not.toMatch(/PWA/);
     });
     it(`${ad.id}: 特典の場面の文字が、特典を確約しない・属性を決めつけない（自動確認）`, () => {
