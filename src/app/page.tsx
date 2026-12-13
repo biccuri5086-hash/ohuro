@@ -1,3 +1,6 @@
+import Image from "next/image";
+import gacha from "@/assets/props/gacha.webp";
+
 import type { Metadata } from "next";
 import { CharacterImage } from "@/components/lp/Characters";
 import { FurnitureImage } from "@/components/lp/Furniture";
@@ -98,6 +101,21 @@ export default function Home() {
           <span className="nb">ガチャでペットや家具を集めて、</span>
           <span className="nb">自分だけの部屋を育てよう。</span>
         </p>
+        <div className="reservation">
+          <b>事前予約特典</b>
+          <div className="rewards">
+            <span>
+              <Image src={gacha} alt="" className="reward-image" sizes="76px" />
+              ガチャ10連
+            </span>
+            <span>
+              <CharacterImage id="asahigitsune" className="reward-image" sizes="76px" />
+              <small>限定お湯わらし</small>
+              あさひぎつね
+            </span>
+          </div>
+          <strong>事前登録で両方プレゼント！</strong>
+        </div>
         <HeroCta>
           無料で事前登録する
         </HeroCta>
@@ -182,6 +200,7 @@ export default function Home() {
 
       <section className="section signup" id="signup">
         <h2 className="section-title">無料事前登録</h2>
+        <strong>事前予約特典のガチャ10連と限定お湯わらし「あさひぎつね」をプレゼント！</strong>
         <p>メールアドレスだけで登録できます。公開が決まったらお知らせします。</p>
         <TrackedSignupForm />
       </section>
