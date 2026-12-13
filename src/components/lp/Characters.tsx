@@ -1,4 +1,5 @@
 import Image from "next/image";
+import asahigitsune from "@/assets/characters/asahigitsune.webp";
 import furopen from "@/assets/characters/furopen.webp";
 import kuragera from "@/assets/characters/kuragera.webp";
 import mizuhane from "@/assets/characters/mizuhane.webp";
@@ -11,6 +12,7 @@ import yuzunyan from "@/assets/characters/yuzunyan.webp";
 // 画像生成 AI で作ったコンセプト画像（台帳: art/characters.json、DECISIONS.md D-015）。
 // 開発中のコンセプトイメージとして表示する。
 export const CHARACTERS = {
+  asahigitsune: { src: asahigitsune, name: "あさひぎつね" },
   furopen: { src: furopen, name: "ふろペン" },
   kuragera: { src: kuragera, name: "くらげら" },
   mizuhane: { src: mizuhane, name: "みずはね" },

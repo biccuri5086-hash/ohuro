@@ -1,6 +1,6 @@
 import Image from "next/image";
 import gacha from "@/assets/props/gacha.webp";
-import asahigitsune from "@/assets/characters/asahigitsune.webp";
+
 import type { Metadata } from "next";
 import { CharacterImage } from "@/components/lp/Characters";
 import { FurnitureImage } from "@/components/lp/Furniture";
@@ -109,7 +109,7 @@ export default function Home() {
               ガチャ10連
             </span>
             <span>
-              <Image src={asahigitsune} alt="" className="reward-image" sizes="76px" />
+              <CharacterImage id="asahigitsune" className="reward-image" sizes="76px" />
               <small>限定お湯わらし</small>
               あさひぎつね
             </span>
