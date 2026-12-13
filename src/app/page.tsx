@@ -85,11 +85,11 @@ export default function Home() {
         <p className="badge">開発中のアプリです・公開日未定</p>
         {/* 銭湯の洗い場の場面（家具の画像を重ねる。Issue #66 案B） */}
         <div className="bath" role="img" aria-label="洗面台・お風呂・風呂いす・かごの並ぶお風呂場に、みずはねがいるイメージ（開発中のコンセプト）">
-          <FurnitureImage id="senmendai" decorative priority sizes="110px" style={{ left: 0, top: 22, width: "26%" }} />
-          <FurnitureImage id="rotenburo" decorative priority sizes="220px" style={{ left: "24%", top: 52, width: "52%" }} />
+          <FurnitureImage id="senmendai" decorative priority sizes="110px" style={{ left: 0, top: "18%", width: "24%" }} />
+          <FurnitureImage id="rotenburo" decorative priority sizes="220px" style={{ left: "25%", bottom: 0, width: "50%" }} />
           <CharacterImage id="mizuhane" className="hero-pet" priority sizes="130px" />
-          <FurnitureImage id="furoisu" decorative priority sizes="80px" style={{ left: "78%", top: 92, width: "19%" }} />
-          <FurnitureImage id="kago" decorative priority sizes="90px" style={{ left: "76%", top: 30, width: "22%" }} />
+          <FurnitureImage id="furoisu" decorative priority sizes="80px" style={{ left: "78.5%", top: "53%", width: "19%" }} />
+          <FurnitureImage id="kago" decorative priority sizes="90px" style={{ left: "77%", top: "18%", width: "22%" }} />
         </div>
         <h1 className="hero-title">
           <span className="nb">お風呂が、</span>
@@ -106,12 +106,11 @@ export default function Home() {
           <div className="rewards">
             <span>
               <Image src={gacha} alt="" className="reward-image" sizes="76px" />
-              ガチャ10連
+              <span>ガチャ10連</span>
             </span>
             <span>
               <CharacterImage id="asahigitsune" className="reward-image" sizes="76px" />
-              <small>限定お湯わらし</small>
-              あさひぎつね
+              <span>限定お湯わらし<br />あさひぎつね</span>
             </span>
           </div>
           <strong>事前登録で両方プレゼント！</strong>
@@ -160,9 +159,9 @@ export default function Home() {
           <div className="scene">
             <FurnitureImage id="marumado" decorative sizes="130px" style={{ left: "38%", top: "6%", width: "24%" }} />
             <FurnitureImage id="hanakazari" decorative sizes="60px" style={{ left: "72%", top: "8%", width: "11%" }} />
-            <FurnitureImage id="bookshelf" decorative sizes="150px" style={{ left: "3%", top: "30%", width: "28%" }} />
-            <FurnitureImage id="andon" decorative sizes="60px" style={{ left: "31%", top: "46%", width: "11%" }} />
-            <FurnitureImage id="chabudai" decorative sizes="140px" style={{ left: "42%", top: "62%", width: "26%" }} />
+            <FurnitureImage id="bookshelf" decorative sizes="150px" style={{ left: "3%", bottom: "27%", width: "28%" }} />
+            <FurnitureImage id="andon" decorative sizes="60px" style={{ left: "32%", bottom: "27%", width: "11%" }} />
+            <FurnitureImage id="chabudai" decorative sizes="140px" style={{ left: "43%", top: "69%", width: "26%" }} />
             <FurnitureImage id="rattan-chair" decorative sizes="150px" style={{ left: "70%", top: "42%", width: "27%" }} />
             <CharacterImage id="yuzunyan" className="room-character" sizes="100px" />
           </div>

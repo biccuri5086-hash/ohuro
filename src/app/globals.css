@@ -83,8 +83,9 @@ h3 {
 /* 銭湯の洗い場の場面（家具の画像を重ねる。Issue #66 案B） */
 .bath {
   position: relative;
-  height: 170px;
-  margin: 0 0 4px;
+  width: min(100%, 360px);
+  aspect-ratio: 2 / 1;
+  margin: 0 auto 16px;
 }
 
 .bath img {
@@ -147,8 +148,8 @@ h3 {
   content: "+";
   position: absolute;
   left: 50%;
-  top: 10px;
-  transform: translateX(-50%);
+  top: 38px;
+  transform: translate(-50%, -50%);
   font-size: 24px;
   color: #ad4029;
 }
@@ -161,9 +162,11 @@ h3 {
   object-fit: contain;
 }
 
-
-.rewards small { display: block; font-size: 14px; font-weight: 400; }
-.rewards > span { align-self: center; }
+.rewards > span {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+}
 
 .reservation strong, .signup > strong {
   color: #a33520;
@@ -218,7 +221,7 @@ h3 {
 .feature-card {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
   padding: 12px;
   background: var(--bg);
   border: 2px solid var(--line);
@@ -229,12 +232,14 @@ h3 {
   width: 48px;
   height: 48px;
   flex: 0 0 48px;
+  margin-inline: 8px;
 }
 
 .feature-photo {
   width: 64px;
   height: 64px;
   flex: 0 0 64px;
+  margin-inline: 0;
   object-fit: contain;
 }
 
@@ -275,12 +280,13 @@ h3 {
 
 .scene img {
   position: absolute;
+  z-index: 1;
   height: auto;
 }
 
 .scene .room-character {
-  left: 46%;
-  top: 44%;
+  left: 47%;
+  top: 49%;
   width: 18%;
   z-index: 1;
 }
