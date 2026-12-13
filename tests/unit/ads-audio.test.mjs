@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AUDIO, VIDEO } from "../../scripts/ads/ads.config.mjs";
-import { synthesizeMusic, toWav } from "../../scripts/ads/synth-audio.mjs";
+import { SCENE_COUNT, synthesizeMusic, toWav } from "../../scripts/ads/synth-audio.mjs";
 import { sceneTiming } from "../../scripts/ads/timing.mjs";
 
 describe("広告動画の場面の長さ（Issue #91）", () => {
@@ -62,6 +62,19 @@ describe("広告動画の BGM・効果音の合成（Issue #91）", () => {
     });
   }
 
+  // 事前登録特典入りの v2（Issue #150）。場面の数は雰囲気ごとに決まっている
+  for (const [mood, n] of [["bright-bonus", 5], ["night-to-bright-bonus", 6]]) {
+    it(`${mood}: ${n} 場面で、音割れせず、最後は無音で終わる`, () => {
+      expect(SCENE_COUNT[mood]).toBe(n);
+      const { left, right } = synthesizeMusic(mood, Array.from({ length: n }, (_, i) => i * 2.5), 17, SR);
+      let peak = 0;
+      for (let i = 0; i < left.length; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+      expect(peak).toBeGreaterThan(0.5);
+      expect(peak).toBeLessThanOrEqual(0.7081);
+      expect(Math.abs(left[left.length - 1])).toBeLessThan(0.01);
+    });
+  }
+
   it("同じ引数なら毎回同じ音になる", () => {
     const a = toWav(synthesizeMusic("bright", starts, 13, SR), SR);
     const b = toWav(synthesizeMusic("bright", starts, 13, SR), SR);
@@ -73,5 +86,6 @@ describe("広告動画の BGM・効果音の合成（Issue #91）", () => {
   it("未定義の雰囲気や場面の数の誤りは止まる", () => {
     expect(() => synthesizeMusic("dark", starts, 13, SR)).toThrow();
     expect(() => synthesizeMusic("bright", [0, 2], 5, SR)).toThrow();
+    expect(() => synthesizeMusic("night-to-bright-bonus", starts, 13, SR)).toThrow(); // 6 場面が前提
   });
 });

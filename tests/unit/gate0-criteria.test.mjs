@@ -47,8 +47,10 @@ describe("暫定判定ルールの値（D-013。広告費の上限は D-032）",
     expect(SURVEY_RULES.photoExcluded).toEqual([]);
   });
 
-  it("広告の識別子は広告素材の設定と一致する", () => {
-    expect([...AD_IDS].sort()).toEqual(ADS.map((a) => a.id).sort());
+  it("広告の識別子は広告素材の設定（v1）と一致する", () => {
+    // 事前登録特典入りの v2（Issue #150）は、判定の基準にどう数えるかを所有者が決めるまで、この集計に含めない。
+    // v2 経由の登録は「(その他)」に入る。決まったら AD_IDS と本テストを直す
+    expect([...AD_IDS].sort()).toEqual(ADS.filter((a) => !a.bonus).map((a) => a.id).sort());
   });
 });
 

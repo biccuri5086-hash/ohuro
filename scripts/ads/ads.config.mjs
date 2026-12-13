@@ -11,7 +11,11 @@
 //   ひらがなにする（貯まる→たまる、受付中→うけつけちゅう、先延ばし→さきのばし、一歩→いっぽ）。全部ひらがなにすると
 //   イントネーションが不自然になるので、それ以外は漢字のまま
 // - 台本を変えたら `npm run ads:voice` で声を作り直す（ElevenLabs の利用枠を使う）。`npm run ads:render` は保存済みの声を使う
-// - music は BGM の雰囲気（scripts/ads/synth-audio.mjs）。bright: 最初から明るい、night-to-bright: 夜の場面は静かに始まり 3 場面目から明るい
+// - 事前登録特典（Issue #150）: v2 は「無料の 10 連ガチャ」と「事前登録限定のお湯わらし あさひぎつね」の特典を示す。
+//   特典は「プレゼント予定」と書く（公開日未定・内容は変更の可能性あり）。「必ずもらえる」と受け取れる書き方をしない。
+//   場面の note は文字の下に小さく出す注記、foot は最後の場面の下の注記（音声では読まない）
+// - music は BGM の雰囲気（scripts/ads/synth-audio.mjs）。bright: 最初から明るい、night-to-bright: 夜の場面は静かに始まり 3 場面目から明るい。
+//   bright-bonus・night-to-bright-bonus は、特典入りの v2 用（場面の内容に合わせて効果音の位置を変えた）
 
 // LP の公開 URL（所有者が 2026-11-24 に購入したドメイン。DECISIONS.md D-014）
 export const LP_URL = "https://ohuro-quest.com/";
@@ -63,6 +67,58 @@ export const ADS = [
     ],
   },
 ];
+
+// 事前登録特典入りの新版（Issue #150）。v1 は配信中の記録として残し、v2 は別の utm_content で集計を分ける
+const BONUS_NOTE = "特典の内容は変更する場合があります";
+const CTA_FOOT = "特典の内容・受け取り方は公開時にお知らせします";
+const BONUS_TEXT =
+  "【事前登録の特典（予定）】公開後に、無料の10連ガチャと、事前登録した方限定のお湯わらし「あさひぎつね」をプレゼントする予定です。特典の内容・受け取りの条件・方法は公開時にお知らせします。変更になる場合があります。";
+
+export const ADS_V2 = [
+  {
+    id: "ad_a_v2",
+    name: "広告A2：ゲーム訴求＋事前登録特典",
+    purpose: "広告 A（ad_a_v1）に事前登録特典（無料 10 連ガチャ・限定お湯わらし あさひぎつね）を加えた版。特典が登録に与える影響を v1 と分けて見る（Issue #150）",
+    bonus: true,
+    utm: utm("ad_a_v2"),
+    headline: "事前登録で限定お湯わらしをプレゼント予定（開発中）",
+    primaryText:
+      `お風呂に入るたびに、ペットがすこしずつ育っていく。\n${BONUS_TEXT}\nおふろクエストは開発中のアプリです。公開日は未定。無料の事前登録で、リリース情報をお届けします。\n※画像はすべて開発中のコンセプトイメージです。`,
+    cta: "登録する",
+    ctaNote: "Meta 広告の CTA ボタンは「登録する（Sign up）」を想定。実際の選択肢は配信時に確認",
+    music: "bright-bonus",
+    scenes: [
+      { art: "bonus", lines: ["事前登録で", "限定お湯わらしを", "プレゼント予定"], note: BONUS_NOTE, narration: "事前登録で、限定お湯わらしを、プレゼント予定。" },
+      { art: "pet", lines: ["お風呂に入ると", "ペットが育つ。"], narration: "お風呂に入ると、ペットが育つ。" },
+      { art: "grow", lines: ["入るたびに", "すこしずつ成長。"], narration: "入るたびに、すこしずつ成長。" },
+      { art: "gacha10", lines: ["無料の10連ガチャも", "プレゼント予定"], note: BONUS_NOTE, narration: "無料の10連ガチャも、プレゼント予定。" },
+      { art: "cta-bonus", lines: ["おふろクエスト"], sub: "無料で事前登録受付中・公開日未定", foot: CTA_FOOT, narration: "おふろクエスト。事前登録、うけつけちゅう。" },
+    ],
+  },
+  {
+    id: "ad_b_v2",
+    name: "広告B2：課題解決訴求＋事前登録特典",
+    purpose: "広告 B（ad_b_v1）に事前登録特典（無料 10 連ガチャ・限定お湯わらし あさひぎつね）を加えた版。特典が登録に与える影響を v1 と分けて見る（Issue #150）",
+    bonus: true,
+    utm: utm("ad_b_v2"),
+    headline: "お風呂の先延ばしをゲームで変えたい。事前登録で特典を予定",
+    primaryText:
+      `スマホを見ていたら、もう深夜。お風呂の先延ばしをゲームで変えることを目指して、新しいアプリを開発中です。\n${BONUS_TEXT}\n公開日は未定。無料の事前登録で、リリース情報をお届けします。\n※画像はすべて開発中のコンセプトイメージです。`,
+    cta: "登録する",
+    ctaNote: "Meta 広告の CTA ボタンは「登録する（Sign up）」を想定。実際の選択肢は配信時に確認",
+    music: "night-to-bright-bonus",
+    scenes: [
+      { art: "phone-night", lines: ["スマホを見ていたら、"], narration: "スマホを見ていたら、" },
+      { art: "moon", lines: ["もう深夜。"], narration: "もう深夜。" },
+      { art: "quest", lines: ["お風呂の先延ばしを、", "ゲームで変えたい。"], narration: "お風呂のさきのばしを、ゲームで変えたい。" },
+      { art: "bonus", lines: ["事前登録で", "限定お湯わらしを", "プレゼント予定"], note: BONUS_NOTE, narration: "事前登録で、限定お湯わらしを、プレゼント予定。" },
+      { art: "gacha10", lines: ["無料の10連ガチャも", "プレゼント予定"], note: BONUS_NOTE, narration: "無料の10連ガチャも、プレゼント予定。" },
+      { art: "cta-bonus", lines: ["おふろクエスト"], sub: "無料で事前登録受付中・公開日未定", foot: CTA_FOOT, narration: "おふろクエスト。事前登録、うけつけちゅう。" },
+    ],
+  },
+];
+
+ADS.push(...ADS_V2);
 
 /** 広告から LP への URL（UTM 付き）。LP の URL を変えたら `npm run ads:render` で作り直す */
 export function landingUrl(ad, base = LP_URL) {

@@ -14,9 +14,18 @@ describe("画像生成 AI のキャラクター画像の台帳（Issue #54・D-0
 
   it("出所（サービス・生成日・生成した人・プロンプト）と加工内容を記録している", () => {
     for (const c of ledger.characters) {
-      expect(c.source.service).toContain("ChatGPT");
-      expect(c.source.generatedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(c.source.generatedBy).toBeTruthy();
+      if (c.source.unverified) {
+        // 生成元が分からない画像（所有者の提供）は、「未確認」と明記し、提供日・提供者・確認が要る理由を残す（Issue #150）。
+        // ChatGPT で作ったと推測して書かない
+        expect(c.source.service, c.id).toContain("未確認");
+        expect(c.source.providedAt, c.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(c.source.providedBy, c.id).toBeTruthy();
+        expect(c.source.note, c.id).toBeTruthy();
+      } else {
+        expect(c.source.service).toContain("ChatGPT");
+        expect(c.source.generatedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(c.source.generatedBy).toBeTruthy();
+      }
       expect(readFileSync(c.source.promptTemplate, "utf8")).toContain("おふろクエスト向けのキャラクター");
       expect(c.processing).toBeTruthy();
     }
