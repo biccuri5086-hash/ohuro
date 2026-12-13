@@ -149,7 +149,7 @@ export function synthesizeMusic(mood, starts, total, sampleRate = 48000) {
     pad(S[4], total - S[4], [60, 64, 67]);
     jingle(S[4] + 0.2);
   } else if (mood === "bright-bonus") {
-    // 特典入りの広告 A: 最初から明るい。特典の場面（0）でキラキラ、ガチャの場面（3）でガチャの音（C → Am → F → G → C）
+    // 特典入りの広告 A: 最初から明るい。特典はあとの 2 場面で、お湯わらしの場面（2）でキラキラ、ガチャの場面（3）でガチャの音（C → Am → F → G → C）
     accompany(
       [
         { pad: [60, 64, 67], bass: 48, arp: [72, 76, 79, 76] },
@@ -161,7 +161,7 @@ export function synthesizeMusic(mood, starts, total, sampleRate = 48000) {
       4,
     );
     pad(S[4], total - S[4], [60, 64, 67]);
-    sparkle(S[0] + 0.35);
+    bell(S[0] + 0.4, 84, 0.12, 0.8);
     bell(S[1] + 0.4, 88, 0.12, 0.8);
     sparkle(S[2] + 0.35);
     gacha(S[3] + 0.25);

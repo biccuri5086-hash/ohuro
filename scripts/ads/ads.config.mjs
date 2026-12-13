@@ -88,9 +88,9 @@ export const ADS_V2 = [
     ctaNote: "Meta 広告の CTA ボタンは「登録する（Sign up）」を想定。実際の選択肢は配信時に確認",
     music: "bright-bonus",
     scenes: [
-      { art: "bonus", lines: ["事前登録で", "限定お湯わらしを", "プレゼント予定"], note: BONUS_NOTE, narration: "事前登録で、限定お湯わらしを、プレゼント予定。" },
       { art: "pet", lines: ["お風呂に入ると", "ペットが育つ。"], narration: "お風呂に入ると、ペットが育つ。" },
       { art: "grow", lines: ["入るたびに", "すこしずつ成長。"], narration: "入るたびに、すこしずつ成長。" },
+      { art: "bonus", lines: ["事前登録で", "限定お湯わらしを", "プレゼント予定"], note: BONUS_NOTE, narration: "事前登録で、限定お湯わらしを、プレゼント予定。" },
       { art: "gacha10", lines: ["無料の10連ガチャも", "プレゼント予定"], note: BONUS_NOTE, narration: "無料の10連ガチャも、プレゼント予定。" },
       { art: "cta-bonus", lines: ["おふろクエスト"], sub: "無料で事前登録受付中・公開日未定", foot: CTA_FOOT, narration: "おふろクエスト。事前登録、うけつけちゅう。" },
     ],

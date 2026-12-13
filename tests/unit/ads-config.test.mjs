@@ -94,6 +94,8 @@ describe("広告素材の定義（G0-7）", () => {
         expect(s.note, s.art).toContain("変更する場合");
       }
       expect(ad.scenes.at(-1).foot).toContain("公開時にお知らせ");
+      // 構成: 最後に「限定お湯わらし」「無料の 10 連ガチャ」のプレゼント予定を見せてから、登録の場面で終わる（所有者の指定 2026-12-13）
+      expect(ad.scenes.slice(-3).map((s) => s.art)).toEqual(["bonus", "gacha10", "cta-bonus"]);
       expect(t).not.toMatch(/PWA/);
     });
     it(`${ad.id}: 特典の場面の文字が、特典を確約しない・属性を決めつけない（自動確認）`, () => {
