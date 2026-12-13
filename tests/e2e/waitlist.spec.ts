@@ -9,9 +9,12 @@ test.describe("LP の表示（G0-4）", () => {
     await expect(page.getByText("開発中のアプリです・公開日未定")).toBeVisible();
     await expect(page.getByText("画像はすべて開発中のコンセプトイメージです。")).toBeVisible();
     await expect(page.getByText("入浴したことを証明するものではありません")).toBeVisible();
-    for (const q of ["無料で遊べますか？", "いつ公開されますか？", "iPhone・Androidで使えますか？", "写真を送信する必要がありますか？", "事前登録すると何が届きますか？", "登録は解除できますか？"]) {
+    for (const q of ["無料で遊べますか？", "いつ公開されますか？", "iPhone・Androidで使えますか？", "ブラウザでも遊べますか？", "写真を送信する必要がありますか？", "事前登録すると何が届きますか？", "登録は解除できますか？"]) {
       await expect(page.getByText(q)).toBeVisible();
     }
+    // D-037: 配布形式を PWA からストアアプリに変えた（Issue #140）。公開済みと読める表現を出さない
+    await expect(page.getByText("App Store・Google Play での公開を目指していますが")).toBeVisible();
+    await expect(page.getByText("PWA")).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
   });
