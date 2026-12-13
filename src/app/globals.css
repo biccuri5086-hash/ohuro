@@ -113,6 +113,62 @@ h3 {
   margin: 0 0 20px;
 }
 
+.reservation {
+  margin: 24px auto 16px;
+  padding: 0 6px 9px;
+  background: linear-gradient(135deg, #fffdf6, #ffedbc);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 3px #edc381;
+  line-height: 1.4;
+}
+
+.reservation > b {
+  display: block;
+  width: fit-content;
+  margin: -14px auto 4px;
+  padding: 3px 22px;
+  border-radius: 20px;
+  background: #ad4029;
+  color: white;
+  font-size: 14px;
+}
+
+.rewards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  margin-bottom: 5px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.rewards::after {
+  content: "+";
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  font-size: 24px;
+  color: #ad4029;
+}
+
+.reward-image {
+  display: block;
+  margin: 0 auto 3px;
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+}
+
+
+.rewards small { display: block; font-size: 14px; font-weight: 400; }
+.rewards > span { align-self: center; }
+
+.reservation strong, .signup > strong {
+  color: #a33520;
+}
+
 .note {
   font-size: 13px;
   color: var(--ink-soft);
