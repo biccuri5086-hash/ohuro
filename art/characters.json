@@ -146,11 +146,11 @@
       "file": "src/assets/characters/asahigitsune.webp",
       "sha256": "905aa3f481a700d8510ba74baaab37e763d7dab299a77192370a7d317cd4dd0c",
       "source": {
-        "service": "未確認（所有者が 2026-12-13 に提供した画像。生成したサービス・日付は所有者に確認中）",
+        "service": "ChatGPT（画像生成）。所有者の申告（2026-12-13）",
         "unverified": true,
         "providedAt": "2026-12-13",
         "providedBy": "所有者",
-        "note": "事前登録特典の限定お湯わらし（Issue #150）。商用利用の条件・生成物の権利は、生成元が分かるまで確認できていない。広告を配信する前に所有者が確認する",
+        "note": "事前登録特典の限定お湯わらし（Issue #150）。生成したサービスは所有者の申告による。生成日とプロンプトは未記録（unverified）。商用利用は、ChatGPT について所有者が確認した範囲（termsCheck、2026-11-25）として扱う",
         "promptTemplate": "art/prompts/character-template.md",
         "originalSha256": "e620a400b8f5bde261d91301e6bc24a054fcbbf708934c5ea9bf3359d33072b9",
         "originalSize": "1086x1448 WebP（透明背景）"
