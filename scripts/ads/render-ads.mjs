@@ -139,7 +139,7 @@ function sceneHtml(scene, format) {
   ${scene.sub ? `<div class="sub">${scene.sub}</div>` : ""}
   ${scene.note ? `<div class="note">${scene.note}</div>` : ""}
   ${isCta ? `<div class="cta-button">無料で事前登録</div>` : ""}</div>
-  ${scene.foot || isCta ? `<div class="foot">${scene.foot ?? "iPhone・Android 向けに開発中（PWA 予定）"}</div>` : ""}
+  ${scene.foot || isCta ? `<div class="foot">${scene.foot ?? "iPhone・Android 向けに開発中"}</div>` : ""}
   </body></html>`;
 }
 
@@ -158,8 +158,10 @@ async function assertFits(page, label) {
     if (text.scrollWidth > text.clientWidth + 1) out.push("文字が横にはみ出している");
     const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     const lines = [...document.querySelectorAll(".line, .sub, .note, .cta-button")].map(rect);
-    for (const sel of [".art", ".badge"]) {
-      const r = rect(document.querySelector(sel));
+    for (const sel of [".art", ".badge", ".foot"]) {
+      const element = document.querySelector(sel);
+      if (!element) continue;
+      const r = rect(element);
       if (lines.some((l) => overlap(l, r))) out.push(`文字が ${sel} と重なっている`);
     }
     return out;

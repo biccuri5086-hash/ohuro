@@ -212,6 +212,9 @@ export function evaluateGate0({ rows, stats, criteria = GATE0_CRITERIA }) {
   add("登録機能と計測に重大な不具合がない", "不具合なし", "—", "所有者が確認");
 
   const hold = [];
+  if (rows.some((row) => ["ad_a_v2", "ad_b_v2"].includes(row.utm_content))) {
+    hold.push("特典広告 v2 のデータを含むため、集計方針の確定が必要");
+  }
   // 必須の指標が判定不可なら合格・要改善の候補にしない（所有者が確認する項目は除く。Codex 指摘 PR #44）。
   // 有効回答の不足は下の専用の理由で示す
   for (const c of checks) {

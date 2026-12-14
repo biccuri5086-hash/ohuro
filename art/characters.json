@@ -151,7 +151,6 @@
         "providedAt": "2026-12-13",
         "providedBy": "所有者",
         "note": "事前登録特典の限定お湯わらし（Issue #150）。生成したサービスは所有者の申告による。生成日とプロンプトは未記録（unverified）。商用利用は、ChatGPT について所有者が確認した範囲（termsCheck、2026-11-25）として扱う",
-        "promptTemplate": "art/prompts/character-template.md",
         "originalSha256": "e620a400b8f5bde261d91301e6bc24a054fcbbf708934c5ea9bf3359d33072b9",
         "originalSize": "1086x1448 WebP（透明背景）"
       },
