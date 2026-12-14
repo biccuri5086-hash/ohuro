@@ -8,7 +8,7 @@
 // src/assets/props/gacha.webp（台帳 art/props.json、Issue #97）、それ以外は本スクリプト内のオリジナル SVG。フォントは IPA ゴシック（art/ASSETS.json に記録）。
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { ADS, AUDIO, FORMATS, landingUrl, thumbnailFile, VIDEO, videoFile, VOICE } from "./ads.config.mjs";
@@ -131,6 +131,8 @@ function sceneHtml(scene, format) {
   .cta-button { margin: 40px auto 0; width: 760px; padding: 30px 0; border: 8px solid ${L}; border-radius: 28px; background: #2b7bb9; color: #fff; font-size: 56px; font-weight: bold; box-shadow: 0 10px 0 #1d5a88; }
   .foot { position: absolute; left: 80px; right: 80px; text-align: center; font-size: 34px; color: #6a5448; }
   ${place}
+  ${scene.art === "bonus" && !p.side ? ".line { font-size: 62px; } .note { margin-top: 12px; }" : ""}
+  ${scene.art === "cta-bonus" && !p.side ? ".line { font-size: 86px; } .sub { margin-top: 12px; font-size: 38px; } .cta-button { margin-top: 16px; padding: 12px 0; } .foot { top: auto; bottom: 60px; }" : ""}
   </style></head><body>
   <div class="frame"></div>
   <div class="badge">開発中のアプリ・コンセプトイメージ</div>
@@ -271,7 +273,7 @@ async function main() {
       await page.close();
       framesByFormat[format.id] = frames;
       // サムネイル（掲載用）= 最初のシーン
-      execFileSync("cp", [frames[0], join(dir, "upload", thumbnailFile(format))]);
+      copyFileSync(frames[0], join(dir, "upload", thumbnailFile(format)));
     }
     // 声: 前後の無音を削り、長さを測る。場面の長さを声に合わせて決める
     const voices = ad.scenes.map((_, i) => {
