@@ -1,50 +1,32 @@
 import Image from "next/image";
-import gacha from "@/assets/props/gacha.webp";
-
 import type { Metadata } from "next";
-import { CharacterImage } from "@/components/lp/Characters";
-import { FurnitureImage } from "@/components/lp/Furniture";
-import { CoinIcon, TowelIcon } from "@/components/lp/Illustrations";
+import gacha from "@/assets/props/gacha.webp";
+import { CharacterImage, type CharacterId } from "@/components/lp/Characters";
+import { FurnitureImage, type FurnitureId } from "@/components/lp/Furniture";
+import { CoinIcon, PhoneIcon, TowelIcon } from "@/components/lp/Illustrations";
 import { NorenIntro } from "@/components/lp/NorenIntro";
-import { HeroCta, PageViewTracker, ScrollTracker, TrackedSignupForm } from "@/components/lp/Tracking";
+import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
 
 export const metadata: Metadata = {
-  title: "おふろクエスト（開発中）| お風呂が、毎日の小さなクエストになる。",
+  title: "おふろクエスト（開発中）| お風呂に入るのが、ちょっと楽しみになる。",
   description:
-    "お風呂に入るとコインが貯まり、無料ガチャでペットや家具を集められるアプリを開発中です。無料の事前登録でリリース情報をお届けします。",
+    "お風呂に入ってコインを集めよう。かわいいお湯わらしと、あなただけのお部屋を育てるゲーム（開発中）。無料事前登録で限定特典をプレゼント！",
 };
 
-const FEATURES = [
-  {
-    title: "お風呂までの|小さなクエスト",
-    body: "「タオルを用意する」など、お風呂に入るまでの行動を小さなステップに分けて案内する予定です。",
-    icon: <FurnitureImage id="kago" className="feature-icon feature-photo" sizes="64px" />,
-  },
-  {
-    title: "入浴で|コインが貯まる",
-    body: "入浴を記録すると、ゲーム内のコイン（無料）がもらえる予定です。",
-    icon: <CoinIcon className="feature-icon" />,
-  },
-  {
-    title: "無料コインで|ガチャ",
-    body: "貯めたコインでガチャを回し、ペット・衣装・家具を集められる予定です。",
-    icon: <CoinIcon className="feature-icon" title="ガチャ" />,
-  },
-  {
-    title: "ペットを|育てる",
-    body: "お風呂に入るほど、いっしょに暮らすペットが育っていく予定です。",
-    icon: <CharacterImage id="furopen" className="feature-icon" sizes="64px" />,
-  },
-  {
-    title: "家具や衣装を|集める",
-    body: "集めた衣装でペットを着せ替えたり、家具をコレクションしたりできる予定です。",
-    icon: <FurnitureImage id="tansu" className="feature-icon feature-photo" sizes="64px" />,
-  },
-  {
-    title: "横から見る|2Dマイホーム",
-    body: "横から見た2Dの部屋に、集めた家具を置いて自分だけの部屋を作れる予定です。",
-    icon: <FurnitureImage id="marumado" className="feature-icon feature-photo" sizes="64px" />,
-  },
+const COLLECTION_CHARACTERS: { id: CharacterId; name: string; tone: string; clip?: string }[] = [
+  { id: "yuzunyan", name: "ゆずにゃん", tone: "tone-yuzu" },
+  { id: "rakkoru", name: "らっこる", tone: "tone-aqua", clip: "clip-right" },
+  { id: "furopen", name: "ふろペン", tone: "tone-sky" },
+  { id: "kuragera", name: "くらげら", tone: "tone-lavender", clip: "clip-right" },
+  { id: "yugekitsune", name: "ゆげきつね", tone: "tone-peach" },
+  { id: "ryuusei", name: "りゅうせい", tone: "tone-aqua" },
+];
+
+const FURNITURE_PICKUP: { id: FurnitureId; label: string }[] = [
+  { id: "tansu", label: "たんす" },
+  { id: "senmendai", label: "洗面台" },
+  { id: "andon", label: "行灯" },
+  { id: "rattan-chair", label: "籐の椅子" },
 ];
 
 const FAQ = [
@@ -52,7 +34,10 @@ const FAQ = [
     q: "無料で遊べますか？",
     a: "基本無料で遊べる予定です。追加キャラクターなど一部の有料要素を検討していますが、内容・価格は未定です。",
   },
-  { q: "いつ公開されますか？", a: "未定です。公開が決まったら、事前登録した方にメールでお知らせします。" },
+  {
+    q: "いつ公開されますか？",
+    a: "未定です。公開が決まったら、事前登録した方にメールでお知らせします。",
+  },
   {
     q: "iPhone・Androidで使えますか？",
     a: "iPhone・Android 向けのアプリとして開発しています。App Store・Google Play での公開を目指していますが、公開の時期や、対応する機種・OS のバージョンは未定です。",
@@ -78,151 +63,318 @@ const FAQ = [
 export default function Home() {
   return (
     <main className="lp">
-      <NorenIntro />
       <PageViewTracker />
       <ScrollTracker />
+
+      {/* セクション1：ファーストビュー */}
       <header className="hero">
-        <p className="badge">開発中のアプリです・公開日未定</p>
-        {/* 銭湯の洗い場の場面（家具の画像を重ねる。Issue #66 案B） */}
-        <div className="bath" role="img" aria-label="洗面台・お風呂・風呂いす・かごの並ぶお風呂場に、みずはねがいるイメージ（開発中のコンセプト）">
-          <FurnitureImage id="senmendai" decorative priority sizes="110px" style={{ left: 0, top: 22, width: "26%" }} />
-          <FurnitureImage id="rotenburo" decorative priority sizes="220px" style={{ left: "24%", top: 52, width: "52%" }} />
-          <CharacterImage id="mizuhane" className="hero-pet" priority sizes="130px" />
-          <FurnitureImage id="furoisu" decorative priority sizes="80px" style={{ left: "78%", top: 92, width: "19%" }} />
-          <FurnitureImage id="kago" decorative priority sizes="90px" style={{ left: "76%", top: 30, width: "22%" }} />
+        <div className="hero-topbar">
+          <span className="brand-logo">
+            <span className="brand-mark" aria-hidden="true">
+              ♨
+            </span>
+            おふろクエスト
+          </span>
+          <span className="dev-pill">開発中のアプリです・公開日未定</span>
         </div>
-        <h1 className="hero-title">
-          <span className="nb">お風呂が、</span>
-          <span className="nb">毎日の小さな</span>
-          <span className="nb">クエストになる。</span>
-        </h1>
-        <p className="hero-lead">
-          <span className="nb">お風呂に入るとコインが貯まる。</span>
-          <span className="nb">ガチャでペットや家具を集めて、</span>
-          <span className="nb">自分だけの部屋を育てよう。</span>
-        </p>
-        <div className="reservation">
-          <b>事前予約特典</b>
-          <div className="rewards">
-            <span>
-              <Image src={gacha} alt="" className="reward-image" sizes="76px" />
-              ガチャ10連
-            </span>
-            <span>
-              <CharacterImage id="asahigitsune" className="reward-image" sizes="76px" />
-              <small>限定お湯わらし</small>
-              あさひぎつね
-            </span>
+
+        <div className="hero-layout">
+          <div className="hero-stage">
+            <NorenIntro />
+            <div className="bath" role="img" aria-label="洗面台・露天風呂・風呂いす・脱衣かごの並ぶ温泉に、お湯わらしのみずはねがいるイメージ（開発中のコンセプト）">
+              <FurnitureImage id="senmendai" decorative priority sizes="110px" style={{ left: "3%", top: "20%", width: "23%" }} />
+              <FurnitureImage id="rotenburo" decorative priority sizes="220px" style={{ left: "25%", bottom: "4%", width: "50%" }} />
+              <CharacterImage id="mizuhane" className="hero-pet" priority sizes="(min-width: 768px) 160px, 128px" />
+              <FurnitureImage id="kago" decorative priority sizes="90px" style={{ left: "75%", top: "20%", width: "21%" }} />
+              <FurnitureImage id="furoisu" decorative priority sizes="80px" style={{ left: "77%", top: "55%", width: "18%" }} />
+            </div>
           </div>
-          <strong>事前登録で両方プレゼント！</strong>
+
+          <div className="hero-copy">
+            <h1 className="hero-title">
+              <span className="nb">お風呂に入るのが、</span>
+              <span className="nb">ちょっと楽しみになる。</span>
+            </h1>
+            <p className="hero-lead">
+              <span className="nb">お風呂に入ってコインを集めよう。</span>{" "}
+              <span className="nb">かわいいお湯わらしと、</span>
+              <span className="nb">あなただけのお部屋を育てるゲーム。</span>
+            </p>
+
+            <a href="#rewards" className="hero-bonus" aria-label="事前登録特典：無料10連ガチャと限定お湯わらし あさひぎつね">
+              <span className="hero-bonus-tag">事前登録特典</span>
+              <span className="hero-bonus-item">
+                <Image src={gacha} alt="" className="hero-bonus-thumb" priority sizes="44px" />
+                <span>無料10連ガチャ</span>
+              </span>
+              <span className="hero-bonus-plus" aria-hidden="true">
+                +
+              </span>
+              <span className="hero-bonus-item">
+                <CharacterImage id="asahigitsune" className="hero-bonus-thumb" priority sizes="44px" />
+                <span>
+                  <small>限定お湯わらし</small>
+                  <br />
+                  あさひぎつね
+                </span>
+              </span>
+            </a>
+
+            <div className="hero-cta-wrap">
+              <HeroCta>無料で事前登録する</HeroCta>
+              <p className="hero-sub">メールアドレスで登録・基本プレイ無料予定</p>
+            </div>
+          </div>
         </div>
-        <HeroCta>
-          無料で事前登録する
-        </HeroCta>
-        <p className="note">リリース情報をメールでお届けします。画像はすべて開発中のコンセプトイメージです。</p>
       </header>
 
-      <section className="section">
-        <h2 className="section-title">
-          <span className="nb">「あとで入ろう」が、</span>
-          <span className="nb">気づけば深夜に</span>
-        </h2>
-        <p>
-          そろそろお風呂に入ろうと思いながら、つい動画や SNS を見続けて、気づけば夜遅く——。そんなふうに、お風呂を後回しにしてしまうことはありませんか。
-        </p>
-        <p>おふろクエストは、お風呂に入るまでの「最初の一歩」を、小さなクエストにして後押しすることを目指して開発中のアプリです。</p>
+      {/* セクション2：事前登録限定特典 */}
+      <section className="lp-section rewards-section" id="rewards">
+        <div className="section-head">
+          <h2 className="section-title">今だけの事前登録特典</h2>
+          <p className="rewards-catch">事前登録で両方プレゼント！</p>
+        </div>
+
+        <div className="rewards-grid">
+          <article className="reward-card">
+            <span className="reward-badge">特典 1</span>
+            <div className="reward-art">
+              <Image
+                src={gacha}
+                alt="無料10連ガチャの機械（開発中のコンセプト）"
+                className="reward-img is-gacha"
+                sizes="(min-width: 768px) 136px, 116px"
+              />
+            </div>
+            <h3 className="reward-name">無料10連ガチャ</h3>
+          </article>
+
+          <article className="reward-card is-featured">
+            <span className="reward-badge is-limited">特典 2・限定</span>
+            <div className="reward-art">
+              <CharacterImage id="asahigitsune" className="reward-img is-asahi" sizes="(min-width: 768px) 140px, 124px" />
+            </div>
+            <h3 className="reward-name">
+              <span className="reward-sublabel">限定お湯わらし</span>
+              「あさひぎつね」
+            </h3>
+          </article>
+        </div>
+
+        <p className="section-footnote">※公開時にメールでご案内予定です（追加条件なし）。</p>
       </section>
 
-      <section className="section">
-        <h2 className="section-title">
-          <span className="nb">おふろクエストで</span>
-          <span className="nb">できること（予定）</span>
-        </h2>
-        <ul className="features">
-          {FEATURES.map((f) => (
-            <li key={f.title} className="feature-card">
-              {f.icon}
-              <div>
-                <h3 className="feature-title">
-                  {f.title.split("|").map((part) => (
-                    <span key={part} className="nb">
-                      {part}
-                    </span>
-                  ))}
-                </h3>
-                <p>{f.body}</p>
+      {/* セクション3：お風呂が楽しくなる3ステップ */}
+      <section className="lp-section steps-section" id="steps">
+        <div className="section-head">
+          <h2 className="section-title">
+            <span className="nb">お風呂が楽しくなる</span>
+            <span className="nb">3ステップ</span>
+          </h2>
+        </div>
+
+        <ol className="steps-grid">
+          <li className="step-card">
+            <div className="step-visual tone-warm" aria-hidden="true">
+              <FurnitureImage id="kago" decorative className="step-img-main" sizes="76px" />
+              <FurnitureImage id="furoisu" decorative className="step-img-sub" sizes="44px" />
+            </div>
+            <div className="step-body">
+              <span className="step-num">STEP 1</span>
+              <h3 className="step-title">お風呂に入る</h3>
+              <p className="step-text">小さなクエストで入浴をサポート。</p>
+            </div>
+          </li>
+
+          <li className="step-card">
+            <div className="step-visual tone-yuzu" aria-hidden="true">
+              <CharacterImage id="furopen" className="step-img-chara" sizes="84px" />
+              <CoinIcon className="step-coin-badge" />
+            </div>
+            <div className="step-body">
+              <span className="step-num">STEP 2</span>
+              <h3 className="step-title">コインをGET</h3>
+              <p className="step-text">入浴を記録して無料コインを集めよう。</p>
+            </div>
+          </li>
+
+          <li className="step-card">
+            <div className="step-visual tone-aqua" aria-hidden="true">
+              <Image src={gacha} alt="" className="step-img-gacha" sizes="72px" />
+              <CoinIcon className="step-coin-mini" />
+            </div>
+            <div className="step-body">
+              <span className="step-num">STEP 3</span>
+              <h3 className="step-title">お湯わらしを育てる</h3>
+              <p className="step-text">ガチャで仲間やアイテムを集めよう。</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      {/* セクション4：お湯わらしコレクション */}
+      <section className="lp-section chara-section" id="characters">
+        <div className="section-head">
+          <h2 className="section-title">
+            <span className="nb">個性豊かな</span>
+            <span className="nb">お湯わらしたち</span>
+          </h2>
+          <p className="section-lead">お気に入りの仲間を見つけよう。</p>
+        </div>
+
+        <ul className="chara-grid">
+          {COLLECTION_CHARACTERS.map((c) => (
+            <li key={c.id} className={`chara-card ${c.tone}`}>
+              <div className="chara-art">
+                <CharacterImage
+                  id={c.id}
+                  className={`chara-img${c.clip ? ` ${c.clip}` : ""}`}
+                  sizes="(min-width: 768px) 156px, 132px"
+                />
               </div>
+              <span className="chara-name">{c.name}</span>
             </li>
           ))}
         </ul>
-        <figure className="room">
-          {/* 家具の画像を重ねて作る部屋の場面（Issue #66） */}
-          <div className="scene">
-            <FurnitureImage id="marumado" decorative sizes="130px" style={{ left: "38%", top: "6%", width: "24%" }} />
-            <FurnitureImage id="hanakazari" decorative sizes="60px" style={{ left: "72%", top: "8%", width: "11%" }} />
-            <FurnitureImage id="bookshelf" decorative sizes="150px" style={{ left: "3%", top: "30%", width: "28%" }} />
-            <FurnitureImage id="andon" decorative sizes="60px" style={{ left: "31%", top: "46%", width: "11%" }} />
-            <FurnitureImage id="chabudai" decorative sizes="140px" style={{ left: "42%", top: "62%", width: "26%" }} />
-            <FurnitureImage id="rattan-chair" decorative sizes="150px" style={{ left: "70%", top: "42%", width: "27%" }} />
-            <CharacterImage id="yuzunyan" className="room-character" sizes="100px" />
-          </div>
-          <figcaption className="note">2Dマイホームのイメージ（開発中のコンセプトイメージです）</figcaption>
-        </figure>
       </section>
 
-      <section className="section photo">
-        <h2 className="section-title">
-          <span className="nb">入浴前後の</span>
-          <span className="nb">「タオル撮影」について</span>
-        </h2>
+      {/* セクション5：マイホーム・着せ替え */}
+      <section className="lp-section room-section" id="myhome">
+        <div className="section-head">
+          <h2 className="section-title">
+            <span className="nb">自分だけの癒しの</span>
+            <span className="nb">お部屋を作ろう</span>
+          </h2>
+          <p className="section-lead">家具を集めて、お気に入りのお湯わらしと暮らそう。</p>
+        </div>
+
+        <figure className="room">
+          <div className="scene">
+            <FurnitureImage id="marumado" decorative sizes="140px" style={{ left: "38%", top: "6%", width: "24%" }} />
+            <FurnitureImage id="hanakazari" decorative sizes="64px" style={{ left: "72%", top: "8%", width: "11%" }} />
+            <FurnitureImage id="bookshelf" decorative sizes="160px" style={{ left: "3%", bottom: "27%", width: "28%" }} />
+            <FurnitureImage id="andon" decorative sizes="64px" style={{ left: "32%", bottom: "27%", width: "11%" }} />
+            <FurnitureImage id="chabudai" decorative sizes="150px" style={{ left: "43%", top: "69%", width: "26%" }} />
+            <FurnitureImage id="rattan-chair" decorative sizes="160px" style={{ left: "70%", top: "42%", width: "27%" }} />
+            <CharacterImage id="yuzunyan" className="room-character" sizes="112px" />
+          </div>
+          <figcaption className="room-caption">2Dマイホームのイメージ（開発中のコンセプト・着せ替えも予定）</figcaption>
+        </figure>
+
+        <ul className="furniture-strip" aria-label="集められる家具の例">
+          {FURNITURE_PICKUP.map((item) => (
+            <li key={item.id} className="furniture-chip">
+              <FurnitureImage id={item.id} className="furniture-chip-img" sizes="64px" />
+              <span>{item.label}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* セクション6：入浴の先延ばし対策 */}
+      <section className="lp-section quest-section" id="quest">
+        <div className="quest-card">
+          <div className="quest-copy">
+            <h2 className="section-title quest-title">
+              <span className="nb">「あとで入ろう」を、</span>
+              <span className="nb">小さなクエストに。</span>
+            </h2>
+            <p className="quest-lead">
+              動画やSNSを見続けて、お風呂が後回しに。
+              <br />
+              そんな毎日の最初の一歩をサポートします。
+            </p>
+          </div>
+          <div className="quest-visual" aria-hidden="true">
+            <CharacterImage id="yuzukapi" className="quest-chara clip-left" sizes="136px" />
+          </div>
+        </div>
+      </section>
+
+      {/* セクション7：タオル撮影・プライバシー */}
+      <section className="lp-section photo-section" id="photo">
+        <div className="section-head">
+          <h2 className="section-title">
+            <span className="nb">タオル撮影と</span>
+            <span className="nb">プライバシー配慮</span>
+          </h2>
+        </div>
+
         <ol className="photo-steps">
-          <li>
-            <TowelIcon className="step-icon" />
-            <span>
-              <strong>入浴前</strong>にタオルを1回撮影
-            </span>
+          <li className="photo-step-card">
+            <span className="photo-timing">入浴前</span>
+            <div className="photo-diagram" aria-hidden="true">
+              <PhoneIcon className="photo-phone-icon" />
+              <TowelIcon className="photo-towel-icon" />
+            </div>
+            <strong className="photo-action">タオルを撮影</strong>
           </li>
-          <li>
-            <TowelIcon className="step-icon" />
-            <span>
-              <strong>入浴後</strong>にタオルをもう1回撮影
-            </span>
+          <li className="photo-step-card">
+            <span className="photo-timing is-after">入浴後</span>
+            <div className="photo-diagram" aria-hidden="true">
+              <PhoneIcon className="photo-phone-icon" />
+              <TowelIcon className="photo-towel-icon" />
+            </div>
+            <strong className="photo-action">タオルを撮影</strong>
           </li>
         </ol>
-        <p>
-          入浴の前と後に、タオルなど身の回りの物を1回ずつ、合計2回撮影する機能を予定しています。人や体を撮影する必要はありません。
+
+        <p className="privacy-highlight">身体や人物の撮影は不要です。</p>
+
+        <p className="privacy-summary">
+          <strong>事前登録に写真は不要</strong>です。アプリでは端末内で画像を判定し、外部AIに送らない設計を方針としています。
         </p>
-        <p>画像の判定は、お使いのスマートフォンの中で行う方式を検討しています。写真を外部の AI サービスに送らない設計を方針としています。</p>
-        <p className="caution">
-          この機能は開発中です。認識の精度、対応機種、画像の扱いの詳細は検証中で、変更になる場合があります。また、撮影による判定は、入浴したことを証明するものではありません。
-        </p>
+
+        <p className="caution">※開発中のため仕様は変更になる場合があり、撮影による判定は入浴したことを証明するものではありません。</p>
       </section>
 
-      <section className="section signup" id="signup">
-        <h2 className="section-title">無料事前登録</h2>
-        <strong>事前予約特典のガチャ10連と限定お湯わらし「あさひぎつね」をプレゼント！</strong>
-        <p>メールアドレスだけで登録できます。公開が決まったらお知らせします。</p>
+      {/* セクション8：事前登録フォーム */}
+      <section className="lp-section signup-section" id="signup">
+        <div className="section-head">
+          <h2 className="section-title">
+            <span className="nb">無料事前登録で</span>
+            <span className="nb">限定特典をGET！</span>
+          </h2>
+        </div>
+
+        <div className="signup-bonus-bar">
+          <div className="signup-bonus-thumbs" aria-hidden="true">
+            <Image src={gacha} alt="" className="signup-bonus-img" sizes="44px" />
+            <CharacterImage id="asahigitsune" className="signup-bonus-img" sizes="44px" />
+          </div>
+          <p className="signup-bonus-text">
+            <strong>無料10連ガチャ</strong> ＋ <strong>限定「あさひぎつね」</strong>プレゼント！
+          </p>
+        </div>
+
         <TrackedSignupForm />
       </section>
 
-      <section className="section">
-        <h2 className="section-title">よくある質問</h2>
-        <dl className="faq">
+      {/* セクション9：よくある質問 */}
+      <section className="lp-section faq-section" id="faq">
+        <div className="section-head">
+          <h2 className="section-title">よくある質問</h2>
+        </div>
+        <div className="faq-accordion">
           {FAQ.map((item) => (
-            <div key={item.q} className="faq-item">
-              <dt>{item.q}</dt>
-              <dd>{item.a}</dd>
-            </div>
+            <details key={item.q} className="faq-item">
+              <summary className="faq-q">{item.q}</summary>
+              <div className="faq-a">
+                <p>{item.a}</p>
+              </div>
+            </details>
           ))}
-        </dl>
+        </div>
       </section>
 
       <footer className="footer">
-        <p>おふろクエストは開発中のサービスです。掲載内容は予定であり、変更になる場合があります。</p>
+        <p>画像はすべて開発中のコンセプトイメージです。内容は変更になる場合があります。</p>
         <p>
           <a href="/privacy">プライバシーポリシー</a>
         </p>
       </footer>
+
+      <StickyCta />
     </main>
   );
 }
