@@ -21,6 +21,22 @@
   ],
   "characters": [
     {
+      "id": "asahigitsune",
+      "nameJa": "あさひぎつね",
+      "file": "src/assets/characters/asahigitsune.webp",
+      "sha256": "ca3af287dc66bd0db8bb5b32db9814b083803c567f98212f75c2dd566d588f39",
+      "source": {
+        "service": "OpenAI（ChatGPT 画像生成と推定）",
+        "generatedAt": "2026-12-13",
+        "generatedBy": "所有者提供（生成者未確認）",
+        "promptTemplate": "art/prompts/character-template.md",
+        "note": "日付は元PNGのメタデータに基づく。テンプレートは参考資料で、実際の生成指示は未確認。",
+        "originalSha256": "8b6702ae1898ce7a58867ff7d12a550bed847648fe4912c23d9a7b8544abfa6b",
+        "originalSize": "1086x1448 PNG"
+      },
+      "processing": "透明な余白を除き、189x200 WebP（品質88）に変換"
+    },
+    {
       "id": "furopen",
       "nameJa": "ふろペン",
       "file": "src/assets/characters/furopen.webp",
