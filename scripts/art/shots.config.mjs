@@ -14,11 +14,14 @@ export const DEVICE_SCALE_FACTOR = 2;
 /** 撮影する LP の区間。selector と nth（0 始まり）で 1 要素に絞る */
 export const TARGETS = [
   { id: "hero", label: "ファーストビュー", selector: "header.hero", nth: 0 },
-  { id: "problem", label: "課題提起", selector: "main.lp > section.section", nth: 0 },
-  { id: "features", label: "製品紹介", selector: "main.lp > section.section", nth: 1 },
-  { id: "photo", label: "写真チェックの説明", selector: "main.lp > section.section", nth: 2 },
-  { id: "signup", label: "事前登録フォーム", selector: "main.lp > section.section", nth: 3 },
-  { id: "faq", label: "FAQ", selector: "main.lp > section.section", nth: 4 },
+  { id: "rewards", label: "事前登録特典", selector: "#rewards", nth: 0 },
+  { id: "features", label: "3ステップ紹介", selector: "#steps", nth: 0 },
+  { id: "characters", label: "お湯わらし図鑑", selector: "#characters", nth: 0 },
+  { id: "myhome", label: "マイホーム", selector: "#myhome", nth: 0 },
+  { id: "problem", label: "先延ばし対策", selector: "#quest", nth: 0 },
+  { id: "photo", label: "写真チェックの説明", selector: "#photo", nth: 0 },
+  { id: "signup", label: "事前登録フォーム", selector: "#signup", nth: 0 },
+  { id: "faq", label: "FAQ", selector: "#faq", nth: 0 },
 ];
 
 /** LP を開く URL（テスト流入として記録され、集計から除外される） */
