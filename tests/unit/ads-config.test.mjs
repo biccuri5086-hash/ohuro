@@ -8,7 +8,7 @@ import { VOICE_DIR, VOICE_MANIFEST, sameVoiceSettings, voiceFile } from "../../s
 
 // 声で読ませる文（narration）も表現ルールの対象にする（Issue #91）
 const textOf = (ad) =>
-  [ad.headline, ad.primaryText, ad.cta, ...ad.scenes.flatMap((s) => [...s.lines, s.sub ?? "", s.narration ?? ""])].join("\n");
+  [ad.headline, ad.primaryText, ad.cta, ...ad.scenes.flatMap((s) => [...s.lines, s.sub ?? "", s.note ?? "", s.foot ?? "", s.narration ?? ""])].join("\n");
 
 // 広告表現のルール（docs/legal/GATE0_LEGAL_CHECKLIST.md 4〜5章）を機械的に確認する。網羅的ではない
 const BANNED = [
@@ -156,8 +156,9 @@ describe("比率ごとの動画（Issue #99・#102）", () => {
   });
 
   it("広告 A の画面の文字に「2D」を入れない（所有者の依頼 2026-12-09。声の台本と画面の文字をそろえる）", () => {
-    const adA = ADS.find((a) => a.id === "ad_a_v1");
-    expect(adA.scenes.flatMap((s) => s.lines).join("")).not.toContain("2D");
+    for (const ad of ADS.filter((a) => a.id.startsWith("ad_a_"))) {
+      expect(ad.scenes.flatMap((s) => s.lines).join(""), ad.id).not.toContain("2D");
+    }
   });
 
   for (const ad of ADS) {

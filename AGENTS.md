@@ -99,3 +99,13 @@ Audit Gate は次のどちらでも判定できる。
 
 - 実装者が PR に `@codex review` とコメントすると監査を依頼したことになる。
 - 1つの PR への監査依頼は最大4回（`.github/cost-policy.json`）。超えたら人間に判断を求める。
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

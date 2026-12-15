@@ -47,9 +47,14 @@ describe("暫定判定ルールの値（D-013。広告費の上限は D-032）",
     expect(SURVEY_RULES.photoExcluded).toEqual([]);
   });
 
+  it("v2 のデータがある場合は判定を保留する", () => {
+    const rows = [...adRows(), { ...adRows()[0], utm_content: "ad_a_v2" }];
+    expect(evaluateGate0({ rows, stats: surveyStats(goodSurvey) }).candidate).toContain("特典広告 v2");
+  });
+
   it("広告の識別子は広告素材の設定（v1）と一致する", () => {
     // 事前登録特典入りの v2（Issue #150）は、判定の基準にどう数えるかを所有者が決めるまで、この集計に含めない。
-    // 注意: AD_IDS から外れるのは広告ごとの表と登録単価だけ。確認済み登録人数・LP 登録率・アンケートは全行の合計で、
+    // 注意: 判定用の登録単価は v1 のみ。広告別の表は全行を表示する。確認済み登録人数・LP 登録率・アンケートは全行の合計で、
     // v2 経由の登録も混ざる（D-042「集計の分離」）。決まったら集計と AD_IDS・本テストを直す
     expect([...AD_IDS].sort()).toEqual(ADS.filter((a) => !a.bonus).map((a) => a.id).sort());
   });
