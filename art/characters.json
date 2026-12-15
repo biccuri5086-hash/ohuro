@@ -150,7 +150,7 @@
         "unverified": true,
         "providedAt": "2026-12-13",
         "providedBy": "所有者",
-        "note": "事前登録特典の限定お湯わらし（Issue #150）。生成したサービスは所有者の申告による。生成日とプロンプトは未記録（unverified）。商用利用は、ChatGPT について所有者が確認した範囲（termsCheck、2026-11-25）として扱う",
+        "note": "事前登録特典の限定お湯わらし（Issue #150）。生成したサービスは所有者の申告による。生成日とプロンプトは未記録（unverified）。商用利用は、ChatGPT について所有者が確認した範囲（termsCheck、2026-11-25）として扱う。なお PR #153（LP への登録）では、元の PNG（1086x1448。sha256 8b6702ae1898ce7a58867ff7d12a550bed847648fe4912c23d9a7b8544abfa6b）のメタデータをもとに「OpenAI（ChatGPT 画像生成と推定）・生成日 2026-12-13」と記録された。同じ id の台帳の項目は 1 つにまとめ、画像は本ファイル（512x512）を使う。生成日の確認は未完了",
         "promptTemplate": "art/prompts/character-template.md",
         "originalSha256": "e620a400b8f5bde261d91301e6bc24a054fcbbf708934c5ea9bf3359d33072b9",
         "originalSize": "1086x1448 WebP（透明背景）"
