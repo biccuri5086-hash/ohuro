@@ -1,26 +1,57 @@
+import type { Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { supabase } from "./src/auth/client";
+import { LoginScreen } from "./src/screens/LoginScreen";
+import { ProfileScreen } from "./src/screens/ProfileScreen";
 
-// アプリの土台（Issue #135）。画面はまだ作らない。
-// 写真チェック・ログイン・入浴の記録は、それぞれ Issue #136・#137・#138 で作る。
+// アプリの入口（Issue #135・#137）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
+// 入浴の記録・写真チェックは、それぞれ Issue #138・#136 で作る。
 export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(supabase !== null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setLoading(false);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  let body;
+  if (!supabase) {
+    body = (
+      <View style={styles.center}>
+        <Text style={styles.title}>おふろクエスト</Text>
+        <Text style={styles.note}>開発中のアプリです（ログインの準備中）</Text>
+      </View>
+    );
+  } else if (loading) {
+    body = (
+      <View style={styles.center}>
+        <ActivityIndicator />
+      </View>
+    );
+  } else if (!session) {
+    body = <LoginScreen supabase={supabase} />;
+  } else {
+    body = <ProfileScreen supabase={supabase} session={session} />;
+  }
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>おふろクエスト</Text>
-      <Text style={styles.note}>開発中のアプリです</Text>
+    <>
+      {body}
       <StatusBar style="auto" />
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
+  center: { flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", gap: 8 },
   title: { fontSize: 24, fontWeight: "bold" },
   note: { fontSize: 14, color: "#555" },
 });
