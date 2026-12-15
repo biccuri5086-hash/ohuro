@@ -7,14 +7,15 @@
 
 ```mermaid
 flowchart LR
-  subgraph Device["利用者の端末（iPhone / Android, PWA）"]
-    UI["Next.js / React UI<br/>2D 表現"]
-    ML["端末内画像認識<br/>（方式は Gate 1 で検証）"]
+  subgraph Device["利用者の端末（iPhone / Android, ストアアプリ）"]
+    UI["Expo / React Native アプリ<br/>2D 表現"]
+    ML["端末内画像認識<br/>（アプリ用の部品を選び直す）"]
     CAM["カメラ（タオル等の対象物のみ）"]
     CAM --> ML --> UI
   end
-  subgraph Server["Next.js サーバー機能"]
-    API["Route Handlers / Server Actions<br/>src/server/*（server-only）"]
+  subgraph Web["Next.js（Vercel）"]
+    LP["LP・事前登録（Web）"]
+    API["Route Handlers<br/>src/server/*（server-only）"]
   end
   subgraph Supabase
     AUTH["Auth"]
@@ -23,11 +24,15 @@ flowchart LR
   end
   UI -- "判定結果のみ（画像は送らない）" --> API
   UI -- "anon key + ユーザーJWT" --> AUTH
+  LP --> API
   API --> RPC --> DB
 ```
 
 ### 確定している技術方針
-- Next.js（App Router）+ React + TypeScript、Supabase（Auth / Postgres）、PWA 第一候補、すべて2D。
+- アプリ: Expo（React Native）+ TypeScript。iPhone・Android のストアアプリとして配布し、ビルドは EAS Build で行う（D-037。Mac を使わない）。
+- LP・事前登録・サーバー処理: Next.js（App Router）+ React + TypeScript。Supabase（Auth / Postgres）。すべて2D。
+- アプリからサーバー処理を呼ぶときは Route Handlers（HTTP の API）を使う。Server Actions は Next.js の画面から使う仕組みのため、アプリからは使わない。
+- アプリと Web でコードを共有する範囲（型・入力の検査・計算など、画面に依存しない部分）と、リポジトリ内の置き場所は、アプリの土台づくりの Issue で決める。
 - 現在の骨格: Next.js 16.4.6 / React 19.3.1 / TypeScript 6.0.3（typescript-eslint の対応範囲のため 7 系は不採用）/ Vitest 5.1.0 / Node 22（D-003）。
 
 ### 信頼境界と原則
