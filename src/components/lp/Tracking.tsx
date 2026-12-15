@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics/track";
 import { hasReachedHalf } from "@/lib/analytics/scroll";
 import { SignupForm, type SignupFormEvent } from "./SignupForm";
@@ -43,9 +43,84 @@ export function ScrollTracker() {
 /** ヒーローの登録ボタン（押したことを1回記録する。移動の動作は普通のリンクのまま） */
 export function HeroCta({ children }: { children: React.ReactNode }) {
   return (
-    <a href="#signup" className="button-primary button-block" onClick={() => track("cta_click")}>
+    <a href="#signup" data-hero-cta="true" className="button-primary button-block hero-cta-btn" onClick={() => track("cta_click")}>
       {children}
     </a>
+  );
+}
+
+/**
+ * スマートフォン用の下部固定CTA。
+ * - ファーストビューのCTAが見えている間は非表示
+ * - 登録フォーム（#signup）が画面内に入ったとき、またはフォーム入力中（ソフトキーボード表示想定）は非表示
+ * - HeroCta と同じ cta_click イベント（タブ単位で1回のみ送信）を使用
+ */
+export function StickyCta() {
+  const [heroVisible, setHeroVisible] = useState(true);
+  const [formVisible, setFormVisible] = useState(false);
+  const [formFocused, setFormFocused] = useState(false);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const heroEl = document.querySelector("[data-hero-cta]");
+    const signupEl = document.getElementById("signup");
+
+    const heroIo = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) setHeroVisible(entry.isIntersecting);
+      },
+      { threshold: 0.05 },
+    );
+    const formIo = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) setFormVisible(entry.isIntersecting);
+      },
+      { threshold: 0.08 },
+    );
+
+    if (heroEl) heroIo.observe(heroEl);
+    if (signupEl) formIo.observe(signupEl);
+
+    const onFocusIn = (e: FocusEvent) => {
+      if (signupEl && e.target instanceof Node && signupEl.contains(e.target)) {
+        setFormFocused(true);
+      }
+    };
+    const onFocusOut = (e: FocusEvent) => {
+      if (!signupEl) return;
+      const next = e.relatedTarget;
+      if (!(next instanceof Node) || !signupEl.contains(next)) {
+        setFormFocused(false);
+      }
+    };
+
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+
+    return () => {
+      heroIo.disconnect();
+      formIo.disconnect();
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
+
+  const visible = !heroVisible && !formVisible && !formFocused;
+
+  return (
+    <div className={`sticky-cta${visible ? " is-visible" : ""}`} aria-hidden={!visible}>
+      <div className="sticky-cta-inner">
+        <span className="sticky-cta-caption">限定特典：無料10連＋あさひぎつね</span>
+        <a
+          href="#signup"
+          className="button-primary button-block sticky-cta-btn"
+          tabIndex={visible ? 0 : -1}
+          onClick={() => track("cta_click")}
+        >
+          無料で事前登録する
+        </a>
+      </div>
+    </div>
   );
 }
 
