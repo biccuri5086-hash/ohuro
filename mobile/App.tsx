@@ -1,16 +1,19 @@
 import type { Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./src/auth/client";
+import { BathScreen } from "./src/screens/BathScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 
-// アプリの入口（Issue #135・#137）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
-// 入浴の記録・写真チェックは、それぞれ Issue #138・#136 で作る。
+// アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
+// ログイン後は「おふろ」（入浴の記録。最初に出す）と「プロフィール」を切り替える。写真チェックは Issue #136 で作る。
+type Tab = "bath" | "profile";
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
+  const [tab, setTab] = useState<Tab>("bath");
 
   useEffect(() => {
     if (!supabase) return;
@@ -39,7 +42,19 @@ export default function App() {
   } else if (!session) {
     body = <LoginScreen supabase={supabase} />;
   } else {
-    body = <ProfileScreen supabase={supabase} session={session} />;
+    body = (
+      <SafeAreaView style={styles.fill}>
+        <View style={styles.tabs} accessibilityRole="tablist">
+          <TabButton label="おふろ" selected={tab === "bath"} onPress={() => setTab("bath")} />
+          <TabButton label="プロフィール" selected={tab === "profile"} onPress={() => setTab("profile")} />
+        </View>
+        {tab === "bath" ? (
+          <BathScreen supabase={supabase} session={session} />
+        ) : (
+          <ProfileScreen supabase={supabase} session={session} />
+        )}
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -50,7 +65,26 @@ export default function App() {
   );
 }
 
+function TabButton({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      style={[styles.tab, selected && styles.tabSelected]}
+    >
+      <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: "#fff" },
+  tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: "#ddd" },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 14, minHeight: 48 },
+  tabSelected: { borderBottomWidth: 3, borderColor: "#d9633b" },
+  tabText: { fontSize: 16, color: "#555" },
+  tabTextSelected: { color: "#222", fontWeight: "bold" },
   center: { flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", gap: 8 },
   title: { fontSize: 24, fontWeight: "bold" },
   note: { fontSize: 14, color: "#555" },
