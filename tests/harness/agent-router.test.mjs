@@ -95,7 +95,7 @@ describe("監査担当の選定", () => {
   const all = { claude: known(0.5), codex: known(0.5), gemini: known(0.5) };
   it.each([
     ["claude", "codex"],
-    ["codex", "claude"],
+    ["codex", "gemini"],
     ["gemini", "codex"],
   ])("%s の実装は %s が監査", (impl, auditor) => {
     expect(selectAuditor({ implementers: [impl], assessments: all, config, env }).agent).toBe(auditor);
@@ -103,12 +103,16 @@ describe("監査担当の選定", () => {
 
   it.each([
     ["claude", "gemini"],
-    ["codex", "gemini"],
     ["gemini", "claude"],
   ])("%s の実装で第 1 候補が 10%% 未満なら予備の %s", (impl, backup) => {
     const first = config.auditor.chains[impl][0];
     const r = selectAuditor({ implementers: [impl], assessments: { ...all, [first]: known(0.09) }, config, env });
     expect(r.agent).toBe(backup);
+  });
+
+  it("Codex の実装は Antigravity だけが監査し、不足なら Claude に回さず監査待ち（D-039）", () => {
+    const r = selectAuditor({ implementers: ["codex"], assessments: { ...all, gemini: known(0.05) }, config, env });
+    expect(r).toMatchObject({ agent: null, status: "waiting" });
   });
 
   it("監査の最低残量は 10%（実装の 30% より低い）", () => {
@@ -374,8 +378,8 @@ describe("CLI（作業ツリーの外の一時ディレクトリで実行）", (
     expect(handoff).toContain("状態: 実装中");
     expect(() => run("start", "--task", "テスト", "--branch", "claude/t")).toThrow();
     const done = JSON.parse(run("event", "impl-done", "--branch", "claude/t", "--tests", "verify 成功"));
-    // Codex が実装したため Claude が監査候補。ただし Claude は残り 20%（10% 以上）なので選ばれる
-    expect(done.action).toMatchObject({ type: "launch-auditor", agent: "claude" });
+    // Codex が実装したため監査は Antigravity（Gemini）だけ。残量不明でも監査は設定により候補になる
+    expect(done.action).toMatchObject({ type: "launch-auditor", agent: "gemini" });
     expect(done.launch.prompt).toContain("コードを変更・commit・push しません");
   });
 });

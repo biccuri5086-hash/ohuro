@@ -664,7 +664,7 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 承認の証跡: 2026-12-12 のセッション内の所有者の依頼（「Claude Code優先のAI自動担当切り替え機構を構築してください」）、本記録を含む PR
 - 変更内容:
   1. 実装担当: Claude Code → Codex → Gemini（Antigravity CLI）の順に、残量 30% 以上と確認できた最初の AI。全員が不足なら新規実装を待機する
-  2. 監査担当: Claude 実装 → Codex（予備 Gemini）、Codex 実装 → Claude（予備 Gemini）、Gemini 実装 → Codex（予備 Claude）。最低残量 10%。
+  2. 監査担当: Claude 実装 → Codex（予備 Gemini）、Codex 実装 → **Antigravity（Gemini）のみ**（予備なし。不足なら監査待ち。D-039 に合わせる）、Gemini 実装 → Codex（予備 Claude）。最低残量 10%。
      実装・修正に関わった AI は監査しない。1 回の監査につき 1 つの AI
   3. 複数の利用枠は、対象モデルに適用される最も少ない残量で判断する。不明・古い（60 分超・リセット時刻経過）残量は推測せず不明として扱い、確認できた候補を優先する
   4. 残量は各サービスの公式の手段（Claude のセッションの残量イベント・ステータスライン、Codex App Server、`agy usage`）だけで取得する。認証情報の抽出・非公開 API は使わない
@@ -675,7 +675,7 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 変更理由: 利用制限による開発の停止時間を減らし、契約済みの AI の利用枠を使い切るため（所有者の目的）。担当の選定を AI ではなく通常のプログラムで行い、トークンを節約する
 - ほかの決定・PR との関係（所有者の判断が必要）:
   - D-036（PR #132）の監査役の自動選定を含み、置き換える（同じ候補順。閾値は 20% → 監査 10%・実装 30%。不明の扱いを「確認できた候補を優先」に変更）。#132 の `select-auditor.mjs` の判定と残量の読み取りを本仕組みに移した
-  - D-039（PR #147）の「Codex の PR は Antigravity が監査」と、本依頼の「Codex 実装 → Claude 優先、Gemini 予備」が食い違う。本記録は所有者の最新の依頼に従ったが、どちらにするかは所有者が決める
+  - D-039（PR #147）の「Codex の PR は Antigravity が監査」と、当初の依頼の「Codex 実装 → Claude 優先、Gemini 予備」が食い違っていた。所有者の判断（2026-12-16、PR #147 のセッション内。原文「担当の決め方は自動で codex の監査は Antigravity でお願いします／監査ゲートは 147 の方でこんな感じにお願いします／あとは 148 でお願いします」）により、担当の決め方は本記録の自動選定、Codex の PR の監査は Antigravity、監査ゲートは D-039 の実装とする。D-039 で Claude Code は `codex/` の PR に `ohuro-audit` を投稿しないため、Claude は Codex 実装の予備監査にもしない
   - Audit Gate が信頼する監査者は Codex のボットだけのまま変えていない。Claude・Gemini の監査結果の反映は #132・#147 の扱いに従う
 - 影響する文書・コード: CLAUDE.md（1 章・4.6）、AGENTS.md、GEMINI.md（新規）、ARCHITECTURE.md（3 章）、`docs/harness/AGENT_ROUTING.md`、
   `scripts/harness/agent-router.mjs`・`agent-quota.mjs`、`.github/agent-routing.json`、`.gitignore`

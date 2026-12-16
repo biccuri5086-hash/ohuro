@@ -8,7 +8,7 @@
   "auditor": {
     "chains": {
       "claude": ["codex", "gemini"],
-      "codex": ["claude", "gemini"],
+      "codex": ["gemini"],
       "gemini": ["codex", "claude"]
     },
     "minRemaining": 0.1,

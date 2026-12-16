@@ -12,7 +12,7 @@ Claude Code を優先して実装担当を決め、利用枠が少ないとき�
 |---|---|---|
 | 実装担当 | Claude Code → Codex → Gemini の順で、残量が **30% 以上**と確認できた最初の AI | `implementer.order`・`minRemaining: 0.3` |
 | 全員が不足 | 新規実装を待機。最も早いリセット時刻を表示する | — |
-| 監査担当 | Claude 実装 → Codex（予備 Gemini）／Codex 実装 → Claude（予備 Gemini）／Gemini 実装 → Codex（予備 Claude）。残量 **10% 以上** | `auditor.chains`・`minRemaining: 0.1` |
+| 監査担当 | Claude 実装 → Codex（予備 Gemini）／Codex 実装 → **Antigravity（Gemini）だけ**（予備なし。不足なら監査待ち。D-039）／Gemini 実装 → Codex（予備 Claude）。残量 **10% 以上** | `auditor.chains`・`minRemaining: 0.1` |
 | 自己監査 | そのタスクの実装・修正に関わった AI はすべて監査候補から外す。監査は 1 回につき 1 つの AI | — |
 | 複数の利用枠 | 短期枠・週間枠などのうち、**対象モデルに適用される最も少ない残量**で判断する。別モデル専用の枠（例: `seven_day_sonnet`）は対象外 | `agents.claude.model` |
 | 残量が不明 | 推測しない。確認できた候補を先に選ぶ。不明の候補を選ぶかは設定（実装: 選ばない／監査: 確認できた候補がいなければ選ぶ） | `allowUnknown` |
@@ -82,7 +82,7 @@ node scripts/harness/agent-router.mjs overlap --repo biccuri5086-hash/ohuro   # 
 |---|---|
 | 残量の評価・担当の選定・待機の判断・状態の記録・引き継ぎファイル・依頼文の作成 | Codex・Gemini の CLI の起動（この環境に CLI がなく、非対話で安全に起動する方法が未検証のため。依頼文を所有者が貼る） |
 | Codex の監査の起動（`--post --repo --pr` で PR に `@codex review`。D-008 で動作確認済みの方法） | Claude・Gemini が監査した結果の Audit Gate への反映（Audit Gate は Codex のボットだけを信頼する。PR #132・#147 で扱う） |
-| Claude の残量の取得（クラウド） | Codex・Gemini の残量の取得（所有者の PC で `quota` を実行） |
+| Claude の残量の取得（クラウド）。`codex/` の PR の監査結果は Antigravity が `ohuro-audit` の書式で投稿し、Audit Gate（D-039 の `branchAuditors`）が読む | Codex・Gemini の残量の取得（所有者の PC で `quota` を実行） |
 | 実行中の AI が上限に達したことの判定（文言の照合 `isLimitMessage`） | 上限で止まった AI からの `impl-limit` の実行（止まった AI は自分で実行できないことがあるため、所有者か次の担当が実行） |
 
 ## 7. 元の運用に戻す
