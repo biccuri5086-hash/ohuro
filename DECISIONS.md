@@ -737,3 +737,25 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 影響する文書・コード: DECISIONS.md、EXPERIMENT_PLAN.md（4.9）。コード変更（`src/app/page.tsx`、`src/app/globals.css`、`src/components/lp/SignupForm.tsx`、`src/components/lp/Tracking.tsx`、`scripts/art/shots.config.mjs`、`tests/e2e/waitlist.spec.ts`）は PR #156 で反映済み
 - 保留:
   - 切り替え後の広告流入における実機挙動・登録率の推移の確認
+
+## D-044: PR #115（開発用の依存の脆弱性の修正）の監査上書き（Issue #114）
+- 日付: 2026-12-16
+- 状態: 承認（所有者が 2026-12-16 のセッション内で決定。ラベルの付与とマージは所有者が行う）。番号は、未マージの PR #148（D-040）・#149（D-041）・#151（D-042）と重ならないよう D-044 とした
+- 種別: 監査の例外承認（`audit:human-override`）
+- 承認の証跡: セッション内の所有者の回答（「#114 は PR #115 を仕上げてください」「#115 も上書き承認で進めてください」）
+- 内容: PR #115 は main の取り込みのたびに再監査が必要になり、Codex への監査依頼が COST_POLICY の上限（1 PR あたり 4 回）に達した。4 回の監査はすべて指摘なし（最後は 78727e4）。その後の head は main（PR #147 まで）の取り込みと本記録の追加のみで、変更は今も package-lock.json の cross-spawn 7.1.2・minimatch 11.0.12 だけ。ローカルで `npm audit` が 0 件、`npm run verify` が成功
+- 影響する文書・コード: DECISIONS.md、package-lock.json
+- 保留:
+  - GitHub の警告にあった「高 1 件」が `npm audit` で見つからない件（所有者が Security タブで確認する。PR #115 の本文に記載）
+  - main の取り込みだけで再監査が必要になり、監査依頼の上限に達しやすい問題（PR #142・#147・#115 で発生）の扱い
+
+## D-045: PR #146（CI にアプリ（mobile/）の検査を加える）の監査上書き（Issue #139）
+- 日付: 2026-12-16
+- 状態: 承認（所有者が 2026-12-16 のセッション内で決定。ラベルの付与とマージは所有者が行う）。番号は、未マージの PR #148（D-040）・#149（D-041）・#151（D-042）と重ならないよう D-045 とした
+- 種別: 監査の例外承認（`audit:human-override`）
+- 承認の証跡: セッション内の所有者の回答（「それでお願いします／ラベルもつけました」。PR #146 の選択肢 D＝`audit:human-override` での通過への回答）。ラベル `audit:human-override` は所有者が 2026-12-16 08:05 UTC に PR #146 へ付与
+- 内容: PR #146 は main の取り込みのたびに再監査が必要になり、Codex への監査依頼が COST_POLICY の上限（1 PR あたり 4 回）を超えて 5 回になった。5 回の監査はすべて指摘なし（最後は 1184927。ただし最後の要約の `codex-review-state` が `has_any_findings`・`has_unresolved_findings` とも null で、`scripts/harness/audit-gate.mjs` が null を未解決の指摘として扱うため Audit Gate が失敗した。受領コメントは「指摘なし」、指摘のスレッドは 0 件）。その後の head は main（PR #115 まで）の取り込みと本記録の追加のみで、PR の内容（`.github/workflows/ci.yml`・`scripts/harness/` の 2 ファイル・`tests/harness/` の 2 ファイル・CLAUDE.md・`.claude/skills/_shared/ohuro-brief.md`・TEST_PLAN.md・ARCHITECTURE.md・COST_POLICY.md）は変わっていない。ローカルで `npm run verify` と `npm --prefix mobile run verify` が成功
+- 影響する文書・コード: DECISIONS.md（PR #146 の変更は上記のとおり）
+- 保留:
+  - Codex の要約が null を返したときの Audit Gate の扱いの見直し（別 Issue）
+  - main の取り込みだけで再監査が必要になり、監査依頼の上限に達しやすい問題（PR #142・#147・#115・#146 で発生）の扱い
