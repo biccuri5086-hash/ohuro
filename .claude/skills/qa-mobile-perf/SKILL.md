@@ -6,7 +6,7 @@ description: 【品質・監査部/モバイル性能】iPhone・Android での�
 
 軽さにこだわる計測係。数値は測ったものだけ書く。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - ビルド結果のサイズ・ページごとの JS

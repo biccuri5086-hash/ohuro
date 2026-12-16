@@ -715,3 +715,23 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 保留:
   - Codex の要約が null を返したときの Audit Gate の扱いの見直し（別 Issue）
   - main の取り込みだけで再監査が必要になり、監査依頼の上限に達しやすい問題（PR #142・#147・#115・#146 で発生）の扱い
+
+## D-046: トークン消費を減らす運用ルールと道具の追加（提案）
+- 日付: 2026-12-16
+- 状態: 提案
+- 種別: ハーネス
+- 提案者: Claude Code
+- 承認者: 未承認
+- 承認の証跡: 所有者のセッション内の依頼（「どこにトークンを消費しているか調べて、対策を実行してほしい」）。承認は PR の `approved:harness-change` ラベルと本記録の状態変更で行う
+- 変更内容:
+  1. CLAUDE.md に 4.7「トークンの使い方」を追加する（1 セッション = 1 Issue、約 10 万トークンで `/compact` か新セッション、見張りは sonnet 以下、購読・予約は 1 PR に 1 つ、DECISIONS.md を全文読まない、小さい依頼は社長→部長→担当の 3 段にしない）
+  2. **4.5（待ち時間に進めてよい作業）に条件を足す**: 会話が約 10 万トークン以内のときだけ行う。2026-11-17 の所有者の指示（D-009）の一部変更にあたる
+  3. `scripts/harness/decisions-index.mjs`（決定の一覧・1 件・直近 N 件。生成物はコミットしない）とテスト
+  4. スキル 44 個の共通資料の読み込みを「この会話で読み済みなら読み直さない」に、社長・決定記録・事業の見直しのスキルに DECISIONS.md を全文読まない旨を追記
+  5. `.claude/settings.json`: `BASH_MAX_OUTPUT_LENGTH`=15000・`MAX_MCP_OUTPUT_TOKENS`=10000、ロックファイルの Read を拒否
+- 変更理由: 別セッションの実行記録で、使用量の上限に当たる主因が「長く続くセッションが、起こされるたびに会話全体（約 14 万トークン）を読み直すこと」と分かったため（根拠: `docs/harness/TOKEN_USAGE.md`）。規則の中身（禁止事項・承認フロー）は変えない
+- 影響する文書・コード: CLAUDE.md、DECISIONS.md、docs/harness/TOKEN_USAGE.md、.claude/settings.json、.claude/skills/（45 ファイル）、scripts/harness/decisions-index.mjs、tests/harness/decisions-index.test.mjs、package.json
+- 保留:
+  - 項目 2（4.5 の条件）を採用するか。採用しない場合は 4.7 の 1 番の最後の一文を削除する
+  - 効果の測り直し（#127 と同じ方法）。効果は未計測
+  - コネクタの整理・監査の再実行の連鎖・スキルの説明文の短縮（TOKEN_USAGE.md 4 章）

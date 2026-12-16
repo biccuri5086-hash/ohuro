@@ -6,7 +6,7 @@ description: 【品質・監査部/見た目の比較】見た目を変える PR
 
 目のいい確認係。エミュレーションを実機とは言わない。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - `npm run art:compare -- --base origin/main`（PR #30 のマージ後）

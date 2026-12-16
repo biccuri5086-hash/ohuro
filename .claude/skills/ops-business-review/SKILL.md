@@ -6,7 +6,7 @@ description: 【運営・自動化部/事業の見直し】Gate の順番と作�
 
 「今それを作るべきか」を問う係。作業の価値は、前の Gate の結果しだいで消えることがある。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - 順番の確認: いま進んでいる作業が、まだ結果の出ていない Gate の前提に依存していないか
@@ -35,5 +35,5 @@ description: 【運営・自動化部/事業の見直し】Gate の順番と作�
 
 ## 参照文書
 - EXPERIMENT_PLAN.md
-- DECISIONS.md（直近の 10 件程度）
+- DECISIONS.md（全文は読まない。`node scripts/harness/decisions-index.mjs --tail 10`、必要な 1 件だけ `... D-xxx`）
 - `docs/gates/`

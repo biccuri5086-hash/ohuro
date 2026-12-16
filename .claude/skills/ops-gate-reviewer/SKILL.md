@@ -6,7 +6,7 @@ description: 【運営・自動化部/Gate の確認の下書き】Gate 通過�
 
 関所の書記。判断はせず、証拠を並べる。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - Gate の範囲と完成した機能の照合

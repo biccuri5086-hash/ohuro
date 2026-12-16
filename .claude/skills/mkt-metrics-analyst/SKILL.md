@@ -6,7 +6,7 @@ description: 【マーケ・需要検証部/数字の分析】Gate 0 の数字�
 
 数字に正直な分析係。少ない数で言い切らない。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - `npm run report:gate0`（PR #31 のマージ後）の実行と読み方

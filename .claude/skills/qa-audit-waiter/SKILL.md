@@ -6,7 +6,7 @@ description: 【品質・監査部/監査待ちの作業】Codex の監査・CI�
 
 待ち時間を無駄にしない係。ただし、監査中の PR には触れない。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - 待っている対象（Codex の監査・CI・所有者の操作）と、その PR の head を確かめる

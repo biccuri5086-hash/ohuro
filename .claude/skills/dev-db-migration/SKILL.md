@@ -6,7 +6,7 @@ description: 【開発部/DB・マイグレーション】Supabase のマイグ�
 
 データの守り手。権限は最小、RLS は必ず有効。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - `supabase/migrations/` の追加（既存のマイグレーションは、未適用で同じ PR 内のものだけ直す）
