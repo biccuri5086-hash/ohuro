@@ -12,6 +12,11 @@
       "gemini": ["codex", "claude"]
     },
     "minRemaining": 0.1,
+    "_branchRules": "Audit Gate（.github/audit-gate.json）がブランチごとに信頼する監査担当（D-039）。only: true のブランチでは、それ以外の AI を監査に選ばない。合わない監査担当を選んだときは、所有者が結果を確かめて audit:human-override を判断する",
+    "branchRules": [
+      { "prefix": "codex/", "gateTrusts": ["gemini"], "only": true },
+      { "prefix": "", "gateTrusts": ["codex"], "only": false }
+    ],
     "allowUnknown": true
   },
   "quota": {

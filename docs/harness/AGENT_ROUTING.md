@@ -39,7 +39,7 @@ Claude Code を優先して実装担当を決め、利用枠が少ないとき�
 ```bash
 node scripts/harness/agent-router.mjs quota all          # Codex・Gemini の残量を取得（PC）。Claude は --event-file か statusline
 node scripts/harness/agent-router.mjs status             # 残量・取得時刻・リセット時刻の一覧
-node scripts/harness/agent-router.mjs start --task "<目的>" --branch <ブランチ> --issue <番号> --repo biccuri5086-hash/ohuro
+node scripts/harness/agent-router.mjs start --task "<目的>" --slug issue-<番号>-<説明> --issue <番号> --repo biccuri5086-hash/ohuro
 node scripts/harness/agent-router.mjs event impl-limit --done "<完了>" --remaining "<未完了>" --tests "<結果の要約>" --next "<次>"
 node scripts/harness/agent-router.mjs event impl-done --tests "<結果の要約>"
 node scripts/harness/agent-router.mjs event audit-result --critical 0 --high 1 --medium 0
@@ -61,6 +61,12 @@ node scripts/harness/agent-router.mjs overlap --repo biccuri5086-hash/ohuro   # 
   Medium だけのときは自動修正せず、所有者の判断に回す（AGENTS.md の重大度の定義）
 - 実装担当の交代は 2 回まで、監査担当の交代は 1 回まで（上限を超えたら所有者に報告／監査待ち）
 - Audit Gate（監査 3 回で停止）・`@codex review` の回数制限（cost-policy.json）は今までどおり働く
+- **ブランチ名と担当を合わせる**: Audit Gate は信頼する監査担当をブランチ名で決める（D-039）。`start --slug` は選ばれた実装担当の接頭辞
+  （`claude/`・`codex/`・`antigravity/`）でブランチ名を作る。`--branch` の接頭辞が選ばれた担当と合わなければ、状態を残さずに止める。
+  途中の引き継ぎでは既存のブランチと PR をそのまま使う
+- `codex/` ブランチでは、Audit Gate が信頼する Antigravity 以外を監査に選ばない（`auditor.branchRules` の `only`）。
+  Audit Gate が信頼しない監査担当を選んだときは、選定の理由に「所有者が確かめて `audit:human-override` を判断」と出る
+- 利用上限に達した AI は、上限より後に取得した**有効な（不明でない）**残量で回復を確かめるまで選び直さない
 
 ## 4. 引き継ぎ
 

@@ -1,5 +1,5 @@
 // AI の担当の自動選定（D-040）のテスト。すべて模擬データ（本物の AI・サービスには接続しない）。
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,7 @@ import {
 import {
   acquireLock,
   billingBlockers,
+  branchMatches,
   findOverlaps,
   isLimitMessage,
   newState,
@@ -104,7 +105,7 @@ describe("監査担当の選定", () => {
   it.each([
     ["claude", "gemini"],
     ["gemini", "claude"],
-  ])("%s の実装で第 1 候補が 10%% 未満なら予備の %s", (impl, backup) => {
+  ])("$0 の実装で第 1 候補が 10% 未満なら予備の $1", (impl, backup) => {
     const first = config.auditor.chains[impl][0];
     const r = selectAuditor({ implementers: [impl], assessments: { ...all, [first]: known(0.09) }, config, env });
     expect(r.agent).toBe(backup);
@@ -113,6 +114,21 @@ describe("監査担当の選定", () => {
   it("Codex の実装は Antigravity だけが監査し、不足なら Claude に回さず監査待ち（D-039）", () => {
     const r = selectAuditor({ implementers: ["codex"], assessments: { ...all, gemini: known(0.05) }, config, env });
     expect(r).toMatchObject({ agent: null, status: "waiting" });
+  });
+
+  it("codex/ ブランチでは Audit Gate が信頼する Antigravity 以外を監査に選ばない（D-039）", () => {
+    // Gemini が最初の実装担当でも、codex/ ブランチなら Codex・Claude は監査しない
+    const r = selectAuditor({ implementers: ["gemini"], assessments: all, config, env, branch: "codex/issue-1" });
+    expect(r).toMatchObject({ agent: null, status: "waiting" });
+    const c = selectAuditor({ implementers: ["codex"], assessments: all, config, env, branch: "codex/issue-1" });
+    expect(c).toMatchObject({ agent: "gemini", gateTrusted: true });
+  });
+
+  it("Audit Gate が信頼しない監査担当を選んだときは、所有者の確認が要ると示す", () => {
+    const r = selectAuditor({ implementers: ["codex"], assessments: all, config, env, branch: "claude/issue-1" });
+    expect(r).toMatchObject({ agent: "gemini", gateTrusted: false });
+    expect(r.reason).toContain("audit:human-override");
+    expect(selectAuditor({ implementers: ["claude"], assessments: all, config, env, branch: "claude/issue-1" }).gateTrusted).toBe(true);
   });
 
   it("監査の最低残量は 10%（実装の 30% より低い）", () => {
@@ -178,6 +194,30 @@ describe("状態遷移（引き継ぎ・監査・自動修正）", () => {
     expect(transition(w, { type: "retry" }, ctx(low)).state.status).toBe("implementer-waiting");
     const fresh = { ...low, claude: { ...known(0.9), observedAt: "2026-12-12T13:00:00.000Z" } };
     expect(transition(w, { type: "retry" }, ctx(fresh)).state.implementer).toBe("claude");
+  });
+
+  it("上限の後に取得に失敗した・古い・リセット済みの情報（unknown）では解除しない", () => {
+    const low = { claude: known(0.8), codex: known(0.1), gemini: known(0.1) };
+    const w = transition(started(low).state, { type: "impl-limit" }, ctx(low)).state;
+    const later = "2026-12-12T13:00:00.000Z";
+    const failed = { ...unknown, observedAt: later, notes: ["取得失敗: 時間切れ"] };
+    // allowUnknown=true の監査でも同じ。unknown の Claude は除外されたまま
+    expect(transition(w, { type: "retry" }, ctx({ ...low, claude: failed })).state.status).toBe("implementer-waiting");
+    const cfgUnknown = { ...config, implementer: { ...config.implementer, allowUnknown: true } };
+    const r = transition(w, { type: "retry" }, { ...ctx({ ...low, claude: failed }), config: cfgUnknown });
+    expect(r.state.status).toBe("implementer-waiting");
+    expect(r.action.agent).toBeNull();
+  });
+
+  it("最初の実装担当とブランチの接頭辞が合わなければ止める（Audit Gate の信頼境界）", () => {
+    const low = { claude: known(0.2), codex: known(0.8), gemini: known(0.8) };
+    expect(() => transition(newState({ task: "t", branch: "claude/x", now: NOW_ISO }), { type: "start" }, ctx(low))).toThrow(/codex\//);
+    const ok = transition(newState({ task: "t", branch: "codex/x", now: NOW_ISO }), { type: "start" }, ctx(low));
+    expect(ok.state.implementer).toBe("codex");
+    expect(branchMatches("gemini", "antigravity/x", config)).toBe(true);
+    // 途中の引き継ぎは既存のブランチのまま（止めない）
+    const h = transition(started({ ...low, claude: known(0.8) }).state, { type: "impl-limit" }, ctx(low));
+    expect(h.state.implementer).toBe("codex");
   });
 
   it("監査途中での利用制限: 予備の監査担当へ引き継ぎ、尽きたら監査待ち", () => {
@@ -353,6 +393,27 @@ describe("残量の取得と評価（模擬データ）", () => {
     expect(parseAgyUsage("Not signed in", { observedAt: NOW_ISO }).windows).toEqual([]);
   });
 
+  it("null・空文字・真偽値の欠損値を残り 100% と読まない", () => {
+    expect(fromClaudeStatusline({ rate_limits: { five_hour: { used_percentage: null } } }, NOW_ISO).windows).toEqual([]);
+    expect(fromClaudeStatusline({ rate_limits: { five_hour: { used_percentage: "" } } }, NOW_ISO).windows).toEqual([]);
+    expect(fromCodexRateLimits({ rateLimits: { primary: { usedPercent: null }, secondary: { usedPercent: true } } }, NOW_ISO).windows).toEqual([]);
+    const ev = { created_at: NOW_ISO, rate_limit_info: { unifiedWindows: { five_hour: { utilization: null } } } };
+    expect(fromClaudeRateLimitEvent(ev).windows).toEqual([]);
+    const a = assessSnapshot({ agent: "x", source: "t", observedAt: NOW_ISO, windows: [{ window: "w", remaining: null }] }, { now: NOW });
+    expect(a.status).toBe("unknown");
+  });
+
+  it("Antigravity CLI の usage: 使用数・日付を残りと読み違えない", () => {
+    const used = parseAgyUsage("Gemini 3 Pro  weekly  45/50 used", { observedAt: NOW_ISO });
+    expect(used.windows[0].remaining).toBeCloseTo(0.1);
+    expect(parseAgyUsage("Gemini 3 Pro  left  resets 2026/12/15", { observedAt: NOW_ISO }).windows).toEqual([]);
+    expect(parseAgyUsage("Gemini 3 Pro  left  60/50", { observedAt: NOW_ISO }).windows).toEqual([]);
+    // 見出しが「Used」の表は使用率として読む。見出しも行も意味がなければ使わない
+    const t = parseAgyUsage(["Model  Used  Resets", "Gemini 3 Pro  80%  2026-12-12T15:00Z"].join("\n"), { observedAt: NOW_ISO });
+    expect(t.windows[0].remaining).toBeCloseTo(0.2);
+    expect(parseAgyUsage(["Model  Quota", "Gemini 3 Pro  80%"].join("\n"), { observedAt: NOW_ISO }).windows).toEqual([]);
+  });
+
   it("利用上限の文言を検出する（設定の正規表現）", () => {
     expect(isLimitMessage("You've reached your usage limit. Try again later.", config)).toBe(true);
     expect(isLimitMessage("Didn't find any major issues", config)).toBe(false);
@@ -368,18 +429,22 @@ describe("CLI（作業ツリーの外の一時ディレクトリで実行）", (
     const run = (...a) => execFileSync(process.execPath, [script, ...a, "--config", cfgPath], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH } });
     const snap = (agent, remaining) =>
       JSON.stringify({ agent, source: "test", observedAt: new Date().toISOString(), windows: [{ window: "w", remaining, resetsAt: null }] });
-    execFileSync("mkdir", ["-p", ".agent-router/quota"], { cwd: dir });
+    mkdirSync(join(dir, ".agent-router/quota"), { recursive: true });
     writeFileSync(join(dir, ".agent-router/quota/claude.json"), snap("claude", 0.2));
     writeFileSync(join(dir, ".agent-router/quota/codex.json"), snap("codex", 0.7));
-    const out = JSON.parse(run("start", "--task", "テスト", "--branch", "claude/t", "--base", "HEAD"));
+    // Codex が選ばれるのに claude/ ブランチを指定したら止め、状態を残さない
+    expect(() => run("start", "--task", "テスト", "--branch", "claude/t", "--base", "HEAD")).toThrow();
+    expect(existsSync(join(dir, ".agent-router/tasks/claude--t.json"))).toBe(false);
+    // --slug なら選ばれた担当の接頭辞でブランチ名を作る
+    const out = JSON.parse(run("start", "--task", "テスト", "--slug", "t", "--base", "HEAD"));
     expect(out.action).toMatchObject({ type: "launch-implementer", agent: "codex" });
     expect(out.launch.prompt).toContain("リポジトリ全体は読まない");
-    const handoff = readFileSync(join(dir, "docs/state/handoff/claude--t.md"), "utf8");
+    const handoff = readFileSync(join(dir, "docs/state/handoff/codex--t.md"), "utf8");
     expect(handoff).toContain("状態: 実装中");
-    expect(() => run("start", "--task", "テスト", "--branch", "claude/t")).toThrow();
-    const done = JSON.parse(run("event", "impl-done", "--branch", "claude/t", "--tests", "verify 成功"));
+    expect(() => run("start", "--task", "テスト", "--branch", "codex/t")).toThrow();
+    const done = JSON.parse(run("event", "impl-done", "--branch", "codex/t", "--tests", "verify 成功"));
     // Codex が実装したため監査は Antigravity（Gemini）だけ。残量不明でも監査は設定により候補になる
-    expect(done.action).toMatchObject({ type: "launch-auditor", agent: "gemini" });
+    expect(done.action).toMatchObject({ type: "launch-auditor", agent: "gemini", gateTrusted: true });
     expect(done.launch.prompt).toContain("コードを変更・commit・push しません");
   });
 });

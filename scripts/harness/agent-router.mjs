@@ -91,17 +91,36 @@ export function selectImplementer({ assessments, config, exclude = [], prefer = 
  * 監査担当を選ぶ。implementers（このタスクの実装・修正に関わったすべての AI）は候補から外す（自己監査の禁止）。
  * 候補順は「最初の実装担当」の設定を使う。
  */
-export function selectAuditor({ implementers, assessments, config, exclude = [], env = process.env }) {
+/** ブランチに当てはまる監査の規則（Audit Gate が信頼する監査担当。D-039）。最初に前方一致したもの */
+export function branchRule(branch, config) {
+  return (config.auditor.branchRules ?? []).find((r) => String(branch ?? "").startsWith(r.prefix)) ?? null;
+}
+
+/** 実装担当とブランチの接頭辞が合っているか（Audit Gate の信頼境界はブランチ名で決まるため） */
+export function branchMatches(agent, branch, config) {
+  const prefix = config.agents?.[agent]?.branchPrefix;
+  return !prefix || String(branch ?? "").startsWith(prefix);
+}
+
+export function selectAuditor({ implementers, assessments, config, exclude = [], env = process.env, branch }) {
   const cfg = config.auditor;
   const lead = implementers[0];
   const base = cfg.chains?.[lead];
   if (!Array.isArray(base)) throw new Error(`実装担当 ${lead} の監査の候補順が設定にありません`);
-  const order = base.filter((a) => !implementers.includes(a) && !exclude.includes(a));
+  const rule = branchRule(branch, config);
+  // only の規則があるブランチ（codex/）では、Audit Gate が信頼する監査担当以外を候補にしない
+  const order = base.filter(
+    (a) => !implementers.includes(a) && !exclude.includes(a) && !(rule?.only && !rule.gateTrusts.includes(a)),
+  );
   const { chain, pick } = rankCandidates(order, { assessments, minRemaining: cfg.minRemaining, allowUnknown: cfg.allowUnknown, config, env });
   const detail = describe(chain, cfg.minRemaining) || "候補なし（実装に関わった AI を除いた結果）";
   if (pick) {
     const why = pick.verdict === "eligible" ? "残量を確認" : "確認できた候補がないため、残量不明のまま設定により選択";
-    return { agent: pick.name, status: "selected", reason: `${pick.name}（${why}）。${detail}`, chain, retryAfter: null };
+    const gateTrusted = !rule || rule.gateTrusts.includes(pick.name);
+    const gateNote = gateTrusted
+      ? ""
+      : ` Audit Gate はこのブランチで ${rule.gateTrusts.join("・")} の監査だけを信頼するため、結果を所有者が確かめて audit:human-override を判断する。`;
+    return { agent: pick.name, status: "selected", reason: `${pick.name}（${why}）。${detail}${gateNote}`, chain, retryAfter: null, gateTrusted };
   }
   const retryAfter = earliestReset(chain);
   return { agent: null, status: "waiting", reason: `監査担当がいないため監査待ち。${detail}`, chain, retryAfter };
@@ -152,8 +171,11 @@ export function newState({ task, branch, base = "origin/main", issue = null, pr 
 export function stillLimited(state, assessments) {
   return Object.entries(state.limitedAt ?? {})
     .filter(([a, at]) => {
-      const seen = Date.parse(assessments?.[a]?.observedAt ?? "");
-      return !(Number.isFinite(seen) && seen > Date.parse(at));
+      // 解除は「上限に達した後に取得した、有効な（known）残量」があるときだけ。
+      // 取得失敗・古い・リセット済みで unknown の情報では解除しない（推測で選び直さない）
+      const a2 = assessments?.[a];
+      const seen = Date.parse(a2?.observedAt ?? "");
+      return !(a2?.status === "known" && Number.isFinite(seen) && seen > Date.parse(at));
     })
     .map(([a]) => a);
 }
@@ -178,7 +200,7 @@ function assignAuditor(s, sel) {
     s.auditor = sel.agent;
     s.status = "auditing";
     s.waitingReason = null;
-    return { type: "launch-auditor", agent: sel.agent, reason: sel.reason };
+    return { type: "launch-auditor", agent: sel.agent, reason: sel.reason, gateTrusted: sel.gateTrusted };
   }
   s.auditor = null;
   s.status = "audit-waiting";
@@ -228,7 +250,7 @@ export function transition(state, event, { assessments, config, env = process.en
     case "fix-done":
       if (!["implementing", "fixing"].includes(state.status)) fail();
       s.phase = "audit";
-      action = assignAuditor(s, selectAuditor({ ...ctx, implementers: s.implementers, exclude: limited() }));
+      action = assignAuditor(s, selectAuditor({ ...ctx, implementers: s.implementers, exclude: limited(), branch: s.branch }));
       break;
     case "audit-limit": {
       if (state.status !== "auditing") fail();
@@ -241,7 +263,7 @@ export function transition(state, event, { assessments, config, env = process.en
         action = { type: "wait", agent: null, reason: s.waitingReason };
         break;
       }
-      action = assignAuditor(s, selectAuditor({ ...ctx, implementers: s.implementers, exclude: limited() }));
+      action = assignAuditor(s, selectAuditor({ ...ctx, implementers: s.implementers, exclude: limited(), branch: s.branch }));
       action.reason = `${state.auditor} が利用上限に達したため引き継ぎ。${action.reason}`;
       break;
     }
@@ -278,11 +300,21 @@ export function transition(state, event, { assessments, config, env = process.en
         action = assignImplementer(s, selectImplementer({ ...ctx, exclude, prefer: state.implementer ? [state.implementer] : [] }), state.phase);
       } else if (state.status === "audit-waiting") {
         s.auditHandoffs = 0;
-        action = assignAuditor(s, selectAuditor({ ...ctx, implementers: s.implementers, exclude: limited() }));
+        action = assignAuditor(s, selectAuditor({ ...ctx, implementers: s.implementers, exclude: limited(), branch: s.branch }));
       } else fail("待機中のタスクだけ再選定できます");
       break;
     default:
       throw new Error(`不明なイベント: ${event.type}`);
+  }
+  // 最初の実装担当はブランチの接頭辞と合わせる（Audit Gate の信頼境界がブランチ名で決まるため。D-039）。
+  // 合わなければ状態を保存させず止める。途中の引き継ぎでは既存のブランチと PR をそのまま使う
+  if (action.type === "launch-implementer" && state.implementers.length === 0 && !branchMatches(action.agent, s.branch, config)) {
+    const prefix = config.agents[action.agent].branchPrefix;
+    const rest = String(s.branch ?? "").replace(/^[^/]+\//, "");
+    throw new Error(
+      `実装担当 ${action.agent} のブランチは ${prefix} で始める必要があります（指定: ${s.branch}）。` +
+        `--slug ${rest || "<説明>"} で始めるか、--branch ${prefix}${rest || "<説明>"} で start し直してください`,
+    );
   }
   return { state: s, action };
 }
@@ -396,6 +428,7 @@ export function implementPrompt(state, handoffPath, config) {
     "- 区切りごとに npm run verify を実行し、結果を引き継ぎファイルに要約する",
     "- 利用上限に達しそうなら、作業を止めて `node scripts/harness/agent-router.mjs event impl-limit` で引き継ぐ",
     "- 本番反映・課金・破壊的な操作・仕様の確定はしない（所有者の承認が必要）",
+    "- 使ったモデル名を PR 本文に書く（Antigravity は残りの利用量が多いモデルを選ぶ。D-039）",
   ].join("\n");
 }
 
@@ -408,6 +441,7 @@ export function auditPrompt(state, { head = "HEAD", files = [] } = {}) {
     "- 差分の理解に必要な範囲だけ周辺のコードと仕様文書を読む。リポジトリ全体・巨大なログは読まない",
     `- 目的と受け入れ条件: docs/state/handoff/${slug(state.branch)}.md と PR 本文（説明は根拠にせず、差分とテストで確かめる）`,
     "- 結果は AGENTS.md の報告書式で、最後に ohuro-audit ブロック（head は確認した SHA）を付ける",
+    "- 使ったモデル名を結果に書く（Antigravity は残りの利用量が多いモデルを選ぶ。D-039）",
   ].join("\n");
 }
 
@@ -478,15 +512,18 @@ async function fetchQuota(agent, args, config) {
 
 function git(args) {
   try {
-    return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    // 先頭の空白は git status --porcelain の列の一部なので削らない（末尾の改行だけ除く）
+    return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).replace(/[\r\n]+$/, "");
   } catch {
     return "";
   }
 }
 
 function changedFiles(base) {
-  const committed = git(["diff", "--name-only", `${base}...HEAD`]).split("\n");
-  const working = git(["status", "--porcelain"]).split("\n").map((l) => l.slice(3));
+  const committed = git(["diff", "--name-only", `${base}...HEAD`]).split(/\r?\n/);
+  const working = git(["status", "--porcelain"])
+    .split(/\r?\n/)
+    .map((l) => l.slice(3).split(" -> ").pop()); // 名前の変更（R  a -> b）は変更後の名前
   return [...new Set([...committed, ...working].filter((f) => f && !f.startsWith(".agent-router/")))].sort();
 }
 
@@ -507,11 +544,12 @@ function saveState(state, args, config) {
     tests: args.tests ?? state.handoffInfo?.tests,
     next: args.next ?? state.handoffInfo?.next,
   };
-  state.handoffInfo = info;
-  writeJson(statePath(state.branch), state);
   const text = renderHandoff(state, { ...info, files, config, now: state.updatedAt });
+  // 秘密情報の検査を先に行い、通ったときだけ状態と引き継ぎの両方を書く
   const findings = scanText(text, "handoff");
   if (findings.length) throw new Error(`引き継ぎに秘密情報らしき文字列（${findings.map((f) => f.rule).join(",")}）があるため書き出しを中止しました`);
+  state.handoffInfo = info;
+  writeJson(statePath(state.branch), state);
   mkdirSync(dirname(handoffPath(state.branch)), { recursive: true });
   writeFileSync(handoffPath(state.branch), text);
   return files;
@@ -581,7 +619,7 @@ async function main() {
     const assessments = loadAssessments(config);
     const r =
       sub === "auditor"
-        ? selectAuditor({ implementers: String(args.implementers ?? args.implementer ?? "claude").split(","), assessments, config })
+        ? selectAuditor({ implementers: String(args.implementers ?? args.implementer ?? "claude").split(","), assessments, config, branch: args.branch })
         : selectImplementer({ assessments, config });
     console.log(JSON.stringify(r, null, 2));
     return;
@@ -595,7 +633,14 @@ async function main() {
     return;
   }
   if (cmd === "start" || cmd === "event" || cmd === "show") {
-    const branch = args.branch ?? git(["rev-parse", "--abbrev-ref", "HEAD"]);
+    let branch = args.branch;
+    if (!branch && cmd === "start" && args.slug) {
+      // 選ばれる実装担当の接頭辞でブランチ名を作る（待機なら実装の第 1 候補の接頭辞。再選定で別の担当になれば start し直す）
+      const sel = selectImplementer({ assessments: loadAssessments(config), config });
+      const agent = sel.agent ?? config.implementer.order[0];
+      branch = `${config.agents[agent].branchPrefix}${args.slug}`;
+    }
+    branch ??= git(["rev-parse", "--abbrev-ref", "HEAD"]);
     if (cmd === "show") {
       console.log(JSON.stringify(loadState(branch), null, 2));
       return;

@@ -21,14 +21,25 @@ const toIso = (v) => {
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
 };
 
+// 数値か空でない数値の文字列だけを数として読む（null・空文字・真偽値を 0 と読まない）
+const num = (v) => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "string" && /^\s*-?\d+(?:\.\d+)?\s*$/.test(v)) return Number(v);
+  return null;
+};
+
+// Windows では npm で入れた CLI が codex.cmd・agy.cmd になり、シェルなしでは起動できない。
+// コマンドと引数は設定ファイルの固定値だけで、利用者の入力は渡さない。
+const WIN_SHELL = process.platform === "win32";
+
 const fromUsedPercent = (p) => {
-  const n = Number(p);
-  return Number.isFinite(n) && n >= 0 && n <= 100 ? 1 - n / 100 : null;
+  const n = num(p);
+  return n !== null && n >= 0 && n <= 100 ? 1 - n / 100 : null;
 };
 
 const fromUtilization = (u) => {
-  const n = Number(u);
-  return Number.isFinite(n) && n >= 0 && n <= 1 ? 1 - n : null;
+  const n = num(u);
+  return n !== null && n >= 0 && n <= 1 ? 1 - n : null;
 };
 
 function snapshot(agent, source, observedAt, windows) {
@@ -120,7 +131,7 @@ export function fetchCodexAppServer({ command = "codex", args = ["app-server"], 
     };
     const timer = setTimeout(() => finish(null), timeoutMs);
     try {
-      child = spawn(command, args, { stdio: ["pipe", "pipe", "ignore"] });
+      child = spawn(command, args, { stdio: ["pipe", "pipe", "ignore"], shell: WIN_SHELL });
     } catch {
       finish(null);
       return;
@@ -162,28 +173,46 @@ export function fetchCodexAppServer({ command = "codex", args = ["app-server"], 
 /**
  * `agy usage`（Antigravity CLI の非対話の残量表示。v1.5.22 以降とされる）の出力から、対象モデル群の行を読む。
  * 1 行 = 1 つの利用枠（モデル群・枠・残り・リセット時刻）。出力の正確な書式は公式ページを本環境から取得できず未検証のため、
- * 「対象モデル群の名前」と「%」を含む行だけを採り、残り（left/remaining）と読めない行は使わない。
- * 件数で表示される枠（例: 12/50）は「残り/上限」とみなして割合にする。読めない場合は空（不明）。
+ * 「対象モデル群の名前」を含み、「残り（left/remaining）」か「使用（used）」のどちらか一方だけが書かれた行
+ * （行になければ表の見出し行）だけを採る。
+ * 件数の枠（例: 12/50）もその言葉に従って割合にする。日付は数値として読まない。読めない場合は空（不明）。
  */
 export function parseAgyUsage(text, { modelPattern = "gemini", observedAt = new Date().toISOString() } = {}) {
   const re = new RegExp(modelPattern, "i");
   const windows = [];
+  const USED = /\bused\b|使用/i;
+  const LEFT = /\b(left|remaining)\b|残り/i;
+  let header = null; // 表の見出し行が「残り」か「使用」の一方だけを書いていれば、その意味を下の行に使う
   for (const raw of String(text ?? "").split(/\r?\n/).slice(0, 200)) {
     const line = raw.trim();
-    if (!line || !re.test(line)) continue;
-    const usedWord = /\bused\b|使用/i.test(line);
-    const leftWord = /\b(left|remaining)\b|残り/i.test(line);
+    if (!line) continue;
+    if (!re.test(line)) {
+      const hu = USED.test(line);
+      const hl = LEFT.test(line);
+      if (hu !== hl) header = hu ? "used" : "left";
+      else if (hu && hl) header = null;
+      continue;
+    }
+    let usedWord = USED.test(line);
+    let leftWord = LEFT.test(line);
+    if (!usedWord && !leftWord && header) [usedWord, leftWord] = [header === "used", header === "left"];
+    // 残りか使用量かを行の言葉（または見出し）で決められない行は使わない（推測しない）
+    if (usedWord === leftWord) continue;
+    // 日付（2026-12-15・2026/12/15）と時刻は数値として読まない
+    const body = line
+      .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?/g, " ")
+      .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ");
     let remaining = null;
-    const pct = line.match(/(\d{1,3}(?:\.\d+)?)\s*%/);
-    const count = line.match(/(\d+)\s*\/\s*(\d+)/);
+    const pct = body.match(/(\d{1,3}(?:\.\d+)?)\s*%/);
+    const count = body.match(/(\d+)\s*\/\s*(\d+)/);
     if (pct) {
       const p = Number(pct[1]);
-      if (p >= 0 && p <= 100) remaining = usedWord && !leftWord ? 1 - p / 100 : p / 100;
-    } else if (count && Number(count[2]) > 0) {
-      remaining = Math.min(1, Number(count[1]) / Number(count[2]));
+      if (p >= 0 && p <= 100) remaining = usedWord ? 1 - p / 100 : p / 100;
+    } else if (count) {
+      const [a, b] = [Number(count[1]), Number(count[2])];
+      if (b > 0 && a <= b) remaining = usedWord ? 1 - a / b : a / b; // 分子が分母を超える表記は読まない
     }
     if (remaining === null) continue;
-    if (usedWord && leftWord) continue; // どちらの意味か決められない行は使わない
     const reset = line.match(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?/);
     const name = line.split(/\s{2,}|\t|\|/).map((s) => s.trim()).filter(Boolean).slice(0, 2).join(" ") || "gemini";
     windows.push({ window: name.slice(0, 60), remaining, resetsAt: reset ? toIso(reset[0].replace(" ", "T")) : null });
@@ -194,7 +223,7 @@ export function parseAgyUsage(text, { modelPattern = "gemini", observedAt = new 
 /** `agy usage` を実行して読む。失敗・時間切れ・読めない出力は null（不明） */
 export function fetchAgyUsage({ command = "agy", args = ["usage"], timeoutMs = 20_000, modelPattern } = {}) {
   return new Promise((resolve) => {
-    execFile(command, args, { timeout: timeoutMs, maxBuffer: 256 * 1024 }, (err, stdout) => {
+    execFile(command, args, { timeout: timeoutMs, maxBuffer: 256 * 1024, shell: WIN_SHELL }, (err, stdout) => {
       if (err) return resolve(null);
       const snap = parseAgyUsage(stdout, { modelPattern });
       resolve(snap.windows.length ? snap : null);
@@ -243,8 +272,8 @@ export function assessSnapshot(snap, { maxAgeMinutes = 60, now = Date.now(), mod
       notes.push(`${w.window}: 別のモデルの枠のため対象外`);
       continue;
     }
-    const r = Number(w.remaining);
-    if (!Number.isFinite(r) || r < 0 || r > 1) continue;
+    const r = num(w.remaining);
+    if (r === null || r < 0 || r > 1) continue;
     const reset = w.resetsAt ? Date.parse(w.resetsAt) : NaN;
     if (Number.isFinite(reset) && reset <= now) {
       notes.push(`${w.window}: リセット時刻を過ぎたため不明扱い（再取得が必要）`);
