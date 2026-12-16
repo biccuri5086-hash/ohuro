@@ -653,6 +653,28 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
   - Supabase のメールの文面をコードの形にする設定（Magic Link と Confirm sign up の両方。所有者が行う。SECURITY.md 3.1）
   - PR #120 を閉じるかどうか（本 PR の確定後に所有者が判断する）
 
+## D-039: 実装の担当に Codex と Antigravity を加え、並列で開発する（D-037 の保留を決める。Issue #144）
+- 日付: 2026-12-12
+- 状態: 承認（所有者が 2026-12-12 のセッション内で決定し、Issue #144 に `status:approved`・`approved:harness-change` を付けた。本記録を含む PR のマージで確定）。番号は、未マージの PR #142（D-038）・#132（D-035・D-036）・#117（D-034）と重ならないよう D-039 とした
+- 種別: ハーネスの変更（担当と監査の分担）・監査の例外承認（`audit:human-override`）
+- 監査の上書き: 本 PR（#147）は main の取り込みのたびに再監査が必要になり、Codex への監査依頼が COST_POLICY の上限（1 PR あたり 4 回）に達した。4 回の監査はすべて指摘なし（最後は 9a34ddd）。その後の head は main（PR #145 まで）の取り込みのみで、本 PR の内容の変更はない。所有者が 2026-12-16 のセッション内で「#147 の再監査は上書き承認で進めてください」と回答し、`audit:human-override` での通過を承認した（ラベルの付与とマージは所有者が行う）
+- 承認の証跡: Issue #144 とそのコメント、セッション内の所有者の回答（「Codex と分業して作業をしてほしい」「Antigravity にも分業を依頼してほしい」、Codex の PR の監査者を問う質問への回答「Antigravity にお願いしたい」「Antigravity で開発をする場合はトークンの空き容量の多い方へ依頼したい」）
+- 変更内容:
+  1. 実装の担当を 3 つにする。Claude Code（`claude/` ブランチ）、Codex（`codex/` ブランチ）、Antigravity（`antigravity/` ブランチ）。どれも承認済み Issue の範囲だけを、1 Issue = 1 担当 = 1 ブランチで作る。着手前に Issue にコメントで担当を書く
+  2. 監査の担当（実装した側は自分の PR を監査しない）:
+     - Claude Code・Antigravity が実装した PR → Codex（今までと同じ。`@codex review`）
+     - Codex が実装した PR（`codex/`）→ **Antigravity**。Antigravity は AGENTS.md の報告書式（`ohuro-audit` ブロック）で、所有者の GitHub アカウントから投稿する
+  3. 監査ゲートは `codex/` のブランチでは Codex の監査を使わず、所有者のアカウントの `ohuro-audit` だけを信頼する（`.github/audit-gate.json` の `branchAuditors`）。それ以外のブランチでは今までどおり Codex だけを信頼する
+  4. **Claude Code は `codex/` の PR に監査結果（`ohuro-audit`）を投稿しない**。Claude Code も所有者のアカウントで GitHub に書き込むため、仕組みでは Antigravity と区別できない。この約束は CLAUDE.md 3 章に書き、守れないおそれを見つけたら所有者に報告する
+  5. Antigravity で開発・監査するときは、そのとき**残りの利用量（トークン）が多いモデル**を選ぶ（所有者の指示）。どのモデルを使ったかを PR または監査結果に書く
+  6. 禁止事項・承認が必要なこと・開発の流れ（CLAUDE.md 2〜5 章）は、Codex・Antigravity にも同じく適用する（AGENTS.md「実装の担当」）
+  7. 共通で触るファイル（`mobile/App.tsx`・`mobile/package.json`・`package-lock.json`・`DECISIONS.md`）は、後からマージする側が取り込んで合わせる
+- 変更理由: 並列で開発を進めるため（所有者の希望）。実装した側が自分を監査しない形で、監査の独立性を保つ
+- 影響する文書・コード: CLAUDE.md（2 章・3 章）、AGENTS.md（実装の担当・Antigravity による監査）、`.github/audit-gate.json`、`scripts/harness/audit-gate.mjs`、`tests/harness/audit-gate.test.mjs`
+- 保留:
+  - 所有者のアカウントの監査結果を、Antigravity が書いたものと仕組みで確かめる方法（Antigravity 専用の GitHub アカウントや GitHub App を使うか。使う場合は費用と管理を所有者が判断する）
+  - Codex・Antigravity の利用料金・上限（COST_POLICY.md。所有者が各サービスで確認する）
+
 ## D-041: Gate 0 の配信中に、広告 A・B の予算を分ける（広告 B 専用の広告セットを加える）
 - 日付: 2026-12-13
 - 状態: 承認（所有者が 2026-12-13 のセッション内で決定。本記録を含む PR のマージで確定）。切り替えは 2026-12-13 02:03 JST ごろに実施（下の「実施の記録」）

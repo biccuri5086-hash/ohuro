@@ -123,12 +123,13 @@ function headMatches(markerHead, headSha) {
  * @param {string} input.headSha  PR の現在の head SHA
  * @param {string[]} input.labels PR のラベル名
  * @param {{author: string, body: string, at: string}[]} input.entries コメント・レビュー
- * @param {{auditors: string[], maxAuditRounds: number}} input.config
+ * @param {string} [input.headRef] PR の head ブランチ名（ブランチごとの監査者の判定に使う）
+ * @param {{auditors: string[], maxAuditRounds: number, branchAuditors?: {prefix: string, auditors: string[]}[]}} input.config
  * @returns {{state: "success"|"failure"|"pending", description: string}}
  */
-export function evaluateAuditGate({ headSha, labels, entries, config }) {
+export function evaluateAuditGate({ headSha, headRef, labels, entries, config }) {
   const labelSet = new Set(labels ?? []);
-  const auditors = new Set((config.auditors ?? []).map((a) => a.toLowerCase()));
+  const auditors = auditorsFor(config, headRef);
 
   if (labelSet.has("audit:human-override")) {
     return {
@@ -201,6 +202,19 @@ export function evaluateAuditGate({ headSha, labels, entries, config }) {
   };
 }
 
+/**
+ * PR の head ブランチに応じた監査者（D-039）。
+ * branchAuditors の prefix に一致するブランチ（例: Codex が実装した codex/）では、既定の監査者の代わりにその監査者だけを信頼する
+ * （実装した Codex 自身の監査は使わない）。一致しなければ既定の auditors。
+ */
+export function auditorsFor(config, headRef) {
+  const rule = (config.branchAuditors ?? []).find(
+    (r) => r && typeof r.prefix === "string" && r.prefix.length > 0 && typeof headRef === "string" && headRef.startsWith(r.prefix),
+  );
+  const list = rule ? rule.auditors ?? [] : config.auditors ?? [];
+  return new Set(list.map((a) => String(a).toLowerCase()));
+}
+
 // ---------------- CLI（GitHub Actions から実行） ----------------
 
 async function gh(path, { method = "GET", body } = {}) {
@@ -248,6 +262,7 @@ async function main() {
   ];
   const result = evaluateAuditGate({
     headSha: pr.head.sha,
+    headRef: pr.head.ref,
     labels: (pr.labels ?? []).map((l) => l.name),
     entries,
     config,
