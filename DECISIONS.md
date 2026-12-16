@@ -729,9 +729,11 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
   3. `scripts/harness/decisions-index.mjs`（決定の一覧・1 件・直近 N 件。生成物はコミットしない）とテスト
   4. スキル 44 個の共通資料の読み込みを「この会話で読み済みなら読み直さない」に、社長・決定記録・事業の見直しのスキルに DECISIONS.md を全文読まない旨を追記
   5. `.claude/settings.json`: `BASH_MAX_OUTPUT_LENGTH`=15000・`MAX_MCP_OUTPUT_TOKENS`=10000、ロックファイルの Read を拒否
+  6. 4.7 に 8 番（他セッションの `list_events` を使わない）・9 番（監査は main に追いついた直後の head に 1 回だけ）を追加。根拠: `docs/harness/TOKEN_USAGE.md` 6〜8 章
 - 変更理由: 別セッションの実行記録で、使用量の上限に当たる主因が「長く続くセッションが、起こされるたびに会話全体（約 14 万トークン）を読み直すこと」と分かったため（根拠: `docs/harness/TOKEN_USAGE.md`）。規則の中身（禁止事項・承認フロー）は変えない
 - 影響する文書・コード: CLAUDE.md、DECISIONS.md、docs/harness/TOKEN_USAGE.md、.claude/settings.json、.claude/skills/（45 ファイル）、scripts/harness/decisions-index.mjs、tests/harness/decisions-index.test.mjs、package.json
 - 保留:
   - 項目 2（4.5 の条件）を採用するか。採用しない場合は 4.7 の 1 番の最後の一文を削除する
   - 効果の測り直し（#127 と同じ方法）。効果は未計測
-  - コネクタの整理・監査の再実行の連鎖・スキルの説明文の短縮（TOKEN_USAGE.md 4 章）
+  - **ルールセット `main-protection` の「マージ前にブランチを最新にする」（strict）を外すか**（所有者の GitHub 設定。TOKEN_USAGE.md 7 章の案 A・B・C）
+  - コネクタの整理（TOKEN_USAGE.md 6 章）、スキルの説明文の短縮
