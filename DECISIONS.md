@@ -696,7 +696,7 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 
 ## D-040: AI の担当（実装・監査）を残量から自動で選び、利用上限で引き継ぐ（提案）
 - 日付: 2026-12-12
-- 状態: **提案**（所有者のセッション内の依頼による。本記録を含む PR のマージで確定。しきい値・上限はすべて仮）。番号は、未マージの PR #132（D-035・D-036）・#142（D-038）・#147（D-039）と重ならないよう D-040 とした
+- 状態: **提案**（所有者のセッション内の依頼による。本記録を含む PR のマージで確定。しきい値・上限はすべて仮）。番号は、PR #132（D-035・D-036）・#142（D-038）・#147（D-039）と重ならないよう D-040 とした（#142・#147 は後にマージ済み）
 - 種別: ハーネスの変更（`approved:harness-change` が必要）
 - 提案者: 所有者（依頼の内容）、Claude Code（仕組みの設計）
 - 承認者: 未承認（所有者）
@@ -715,7 +715,7 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - ほかの決定・PR との関係（所有者の判断が必要）:
   - D-036（PR #132）の監査役の自動選定を含み、置き換える（同じ候補順。閾値は 20% → 監査 10%・実装 30%。不明の扱いを「確認できた候補を優先」に変更）。#132 の `select-auditor.mjs` の判定と残量の読み取りを本仕組みに移した
   - D-039（PR #147）の「Codex の PR は Antigravity が監査」と、当初の依頼の「Codex 実装 → Claude 優先、Gemini 予備」が食い違っていた。所有者の判断（2026-12-16、PR #147 のセッション内。原文「担当の決め方は自動で codex の監査は Antigravity でお願いします／監査ゲートは 147 の方でこんな感じにお願いします／あとは 148 でお願いします」）により、担当の決め方は本記録の自動選定、Codex の PR の監査は Antigravity、監査ゲートは D-039 の実装とする。D-039 で Claude Code は `codex/` の PR に `ohuro-audit` を投稿しないため、Claude は Codex 実装の予備監査にもしない
-  - Audit Gate が信頼する監査者は Codex のボットだけのまま変えていない。Claude・Gemini の監査結果の反映は #132・#147 の扱いに従う
+  - Audit Gate は D-039 の実装（`branchAuditors`）をそのまま使い、本記録では変えない。予備の監査担当（Claude 実装の予備 Gemini、Gemini 実装の予備 Claude）の結果は Audit Gate が信頼しないため、使ったときは所有者が結果を確かめて `audit:human-override` で判断する
 - 影響する文書・コード: CLAUDE.md（1 章・4.6）、AGENTS.md、GEMINI.md（新規）、ARCHITECTURE.md（3 章）、`docs/harness/AGENT_ROUTING.md`、
   `scripts/harness/agent-router.mjs`・`agent-quota.mjs`、`.github/agent-routing.json`、`.gitignore`
 - 保留:

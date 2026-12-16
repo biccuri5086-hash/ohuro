@@ -81,7 +81,7 @@ node scripts/harness/agent-router.mjs overlap --repo biccuri5086-hash/ohuro   # 
 | 自動 | 手動（理由） |
 |---|---|
 | 残量の評価・担当の選定・待機の判断・状態の記録・引き継ぎファイル・依頼文の作成 | Codex・Gemini の CLI の起動（この環境に CLI がなく、非対話で安全に起動する方法が未検証のため。依頼文を所有者が貼る） |
-| Codex の監査の起動（`--post --repo --pr` で PR に `@codex review`。D-008 で動作確認済みの方法） | Claude・Gemini が監査した結果の Audit Gate への反映（Audit Gate は Codex のボットだけを信頼する。PR #132・#147 で扱う） |
+| Codex の監査の起動（`--post --repo --pr` で PR に `@codex review`。D-008 で動作確認済みの方法） | 予備の監査担当（Claude 実装の予備 Gemini・Gemini 実装の予備 Claude）の結果の Audit Gate への反映（Audit Gate が信頼するのは `codex/` 以外では Codex のボット、`codex/` では所有者のアカウントの `ohuro-audit` だけ。D-039。予備の監査が通ったときは所有者が結果を確かめて `audit:human-override`） |
 | Claude の残量の取得（クラウド）。`codex/` の PR の監査結果は Antigravity が `ohuro-audit` の書式で投稿し、Audit Gate（D-039 の `branchAuditors`）が読む | Codex・Gemini の残量の取得（所有者の PC で `quota` を実行） |
 | 実行中の AI が上限に達したことの判定（文言の照合 `isLimitMessage`） | 上限で止まった AI からの `impl-limit` の実行（止まった AI は自分で実行できないことがあるため、所有者か次の担当が実行） |
 
