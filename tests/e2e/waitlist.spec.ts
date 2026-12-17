@@ -78,14 +78,29 @@ test.describe("事前登録の流れ（G0-2 / G0-3 / G0-5）", () => {
 
   test("確認リンクの再利用は「確認済み」と表示し、確認は1回だけ数える", async ({ page }, info) => {
     const email = uniqueEmail("reuse", info.project.name);
-    await page.goto("/");
+    // 確認イベント（signup_confirmed）は登録と結び付かないため、このテスト専用の utm_content で数える
+    const tag = `reuse-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    await page.goto(`/?utm_content=${tag}`);
     await submitSignup(page, email);
     const mail = await waitForEmail(email);
-    for (let i = 0; i < 2; i++) {
-      await page.goto(mail.confirmUrl);
-      await page.getByRole("button", { name: "登録を確認する" }).click();
-    }
+    const confirmedEvents = async () =>
+      (await db()`select count(*)::int as n from waitlist.events where name = 'signup_confirmed' and utm_content = ${tag}`)[0]!.n;
+
+    // 1 回目: 確認の結果が出るまで待つ（待たずに次のページへ移ると、WebKit では送信が取り消されることがある）
+    await page.goto(mail.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
+    const [first] = await db()`select first_confirmed_at from waitlist.signups where email_normalized = ${email}`;
+    expect(first!.first_confirmed_at).not.toBeNull();
+    expect(await confirmedEvents()).toBe(1);
+
+    // 2 回目: 同じリンクの再利用は「確認済み」と表示し、確認を数え直さない
+    await page.goto(mail.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
     await expect(page.locator("h1")).toHaveText("この登録は確認済みです");
+    const [second] = await db()`select first_confirmed_at from waitlist.signups where email_normalized = ${email}`;
+    expect(second!.first_confirmed_at).toEqual(first!.first_confirmed_at);
+    expect(await confirmedEvents()).toBe(1);
   });
 
   test("期限切れの確認リンクは期限切れと表示する", async ({ page }, info) => {
