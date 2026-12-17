@@ -18,7 +18,12 @@
   --muted: #56607a;
   --disp: "Dela Gothic One", "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
   --body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
-  --seigaiha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.22' stroke-width='1.6'%3E%3Ccircle cx='24' cy='24' r='22'/%3E%3Ccircle cx='24' cy='24' r='15'/%3E%3Ccircle cx='24' cy='24' r='8'/%3E%3Ccircle cx='0' cy='12' r='22'/%3E%3Ccircle cx='0' cy='12' r='15'/%3E%3Ccircle cx='0' cy='12' r='8'/%3E%3Ccircle cx='48' cy='12' r='22'/%3E%3Ccircle cx='48' cy='12' r='15'/%3E%3Ccircle cx='48' cy='12' r='8'/%3E%3C/g%3E%3C/svg%3E");
+  --sg-yoru: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3C/svg%3E");
+  --sg-ai: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3C/svg%3E");
+  --sg-amber: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3C/svg%3E");
+  --sg-aqua: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3C/svg%3E");
+  --sg-sakura: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3C/svg%3E");
+  --bath-tile: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2744%27%20height=%2744%27%20viewBox=%270%200%2044%2044%27%3E%3Crect%20width=%2744%27%20height=%2744%27%20fill=%27%23bfdcd7%27/%3E%3Crect%20x=%272%27%20y=%272%27%20width=%2740%27%20height=%2740%27%20rx=%275%27%20fill=%27%23e8f5f2%27/%3E%3Cpath%20d=%27M7%209%20Q7%207%209%207%20H22%27%20fill=%27none%27%20stroke=%27%23ffffff%27%20stroke-width=%272.2%27%20stroke-linecap=%27round%27%20opacity=%27.9%27/%3E%3Cpath%20d=%27M6%2040%20H38%27%20stroke=%27%23d3e8e4%27%20stroke-width=%272%27%20opacity=%27.8%27/%3E%3C/svg%3E");
 
   font-family: var(--body);
   font-weight: 500;
@@ -99,9 +104,21 @@
 
 /* ---------- 1. 玄関 ---------- */
 .hero {
-  background: linear-gradient(180deg, var(--yoru) 0%, var(--ai) 100%);
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 86% 9%, rgba(255, 233, 160, 0.28) 0%, rgba(255, 233, 160, 0) 34%),
+    linear-gradient(180deg, var(--yoru) 0%, var(--ai) 100%);
   color: #fff;
   padding: 14px 0 34px;
+}
+
+.hero .inner {
+  z-index: 1;
+}
+
+.key .note {
+  color: var(--ai);
 }
 
 .topbar {
@@ -223,8 +240,8 @@
   right: 0;
   bottom: 0;
   height: 13%;
-  background: var(--seigaiha), linear-gradient(180deg, #3a2a2a 0%, #241a1e 100%);
-  background-size: 48px 24px, auto;
+  background: var(--sg-yoru);
+  background-size: 40px 20px;
   border-top: 3px solid #5a3f33;
   z-index: 3;
 }
@@ -344,32 +361,32 @@
   isolation: isolate;
 }
 
-.beat::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--seigaiha);
-  background-size: 48px 24px;
+/* 青海波：同じ色の濃淡だけで、うっすら見せる */
+.beat {
+  background-size: 56px 28px;
 }
 
 .beat1 {
-  background: var(--yoru);
+  background-color: var(--yoru);
+  background-image: var(--sg-yoru);
   color: #fff;
 }
 
 .beat2 {
-  background: var(--amber);
+  background-color: var(--amber);
+  background-image: var(--sg-amber);
   color: var(--yoru);
 }
 
 .beat3 {
-  background: var(--aqua);
+  background-color: var(--aqua);
+  background-image: var(--sg-aqua);
   color: var(--yoru);
 }
 
 .beat4 {
-  background: var(--sakura);
+  background-color: var(--sakura);
+  background-image: var(--sg-sakura);
   color: var(--yoru);
   padding-bottom: 30px;
 }
@@ -515,11 +532,9 @@
 /* ---------- 4. タオル＝カギ ---------- */
 .key {
   padding: 54px 0 48px;
-  background-color: #dcefeb;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.75) 2px, transparent 2px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.75) 2px, transparent 2px);
-  background-size: 34px 34px;
+  background-color: #bfdcd7;
+  background-image: var(--bath-tile);
+  background-size: 44px 44px;
 }
 
 .title {
@@ -605,12 +620,18 @@
 
 .reassure {
   margin: 28px 0 0;
-  border-top: 2px solid var(--ai);
+  padding: 4px 16px;
+  border-radius: 16px;
+  background: #fff;
 }
 
 .reassureRow {
   padding: 14px 0;
-  border-bottom: 1.5px solid rgba(32, 54, 94, 0.25);
+  border-bottom: 1.5px solid rgba(32, 54, 94, 0.15);
+}
+
+.reassureRow:last-child {
+  border-bottom: 0;
 }
 
 .reassure dt {
@@ -790,8 +811,8 @@
 /* ---------- 6. 特典＋登録 ---------- */
 .signup {
   padding: 54px 0 48px;
-  background: var(--ai) var(--seigaiha);
-  background-size: 48px 24px;
+  background: var(--ai) var(--sg-ai);
+  background-size: 56px 28px;
   color: #fff;
 }
 
