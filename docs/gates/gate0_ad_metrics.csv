@@ -5,6 +5,9 @@
 #   例: date,utm_content,spend_jpy,impressions,clicks / 2026-12-07,ad_a_v1,700,1000,8
 #   日別で入力するときは、配信がなかった日も 0 で入力する（行がない日は 0 とみなさず、その広告の期間合計は未取得になる）。
 # utm_content を「合計」にした行は全広告の合計（照合用。広告別の集計には使わない）。
+# 現在の値は配信 1 日目の途中値（2026-12-13 01:13 JST に Meta 広告の公式コネクタで取得。期間は配信開始から取得時点まで）。
+# clicks は「リンクのクリック」（最適化の対象と同じ。D-031）。すべてのクリックは別記録（GATE_0_DAILY_LOG.md）。
+# 配信終了後に最終値で上書きする。経過は docs/gates/GATE_0_DAILY_LOG.md に残す。
 utm_content,spend_jpy,impressions,clicks
-ad_a_v1,,,
-ad_b_v1,,,
+ad_a_v1,2540,2610,107
+ad_b_v1,193,174,3

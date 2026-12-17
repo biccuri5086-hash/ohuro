@@ -23,6 +23,7 @@ description: 【品質・監査部/部長】自己レビュー・Codex 監査・
 | 監査依頼の前に自分たちの差分を読み、バグ・抜け・文書との矛盾を探す | `qa-self-reviewer` | セイ |
 | iPhone・Android での表示の重さ・バンドル・再レンダリング・端末内推論の負荷を点検する | `qa-mobile-perf` | ハヤテ |
 | 見た目を変える PR で、変更前後のスクリーンショットを撮って比べ、PR に添付する | `qa-visual-checker` | ミハル |
+| Codex の監査・CI・所有者の操作を待つ間に、push せずに進められる作業（衝突の発見・検証・修正の用意）を進める | `qa-audit-waiter` | マチ |
 | 鍵・認証・RLS・事前登録データ・報酬/ガチャの改ざん・写真データの扱いの監査 | `dev-security-auditor` | （既存） |
 | WCAG 2.2 AA の観点での UI の点検 | `accessibility` | （既存） |
 
