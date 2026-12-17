@@ -9,7 +9,7 @@
 
 ## 製品の目的（最優先）
 - **入浴開始までの遅延時間を短くすること。** ゲーム内の滞在時間や課金額をこれより優先しない
-- 対象: お風呂を先延ばしにしがちな大人。スマホ向け PWA、すべて 2D
+- 対象: お風呂を先延ばしにしがちな大人。iPhone・Android のアプリ（Expo / React Native。`mobile/`。D-037）、すべて 2D。Web（Next.js）は LP・事前登録
 
 ## 全員が守ること（CLAUDE.md の要約。詳細は CLAUDE.md が正）
 1. 未承認の仕様を確定しない。仮値は設定値に分けて「仮」と書く
@@ -39,6 +39,7 @@
 |---|---|---|
 | `npm ci` | 依存を入れる | ブランチを替えたら入れ直す（他ブランチの依存が残ると型検査が失敗する） |
 | `npm run verify` | 型・lint・単体テスト・秘密情報・ポリシー・マイグレーション検査・ビルド | PR 前に必須 |
+| `npm --prefix mobile ci` → `npm --prefix mobile run verify` | アプリ（`mobile/`）の依存を入れ、型検査と iOS・Android 向けの書き出しを確かめる | `mobile/` を変えたら必須。CI の `mobile` ジョブと同じ |
 | `npm run test:db` | 実 PostgreSQL での DB テスト | `TEST_DATABASE_URL` が必要。ローカルは PostgreSQL を起動してから |
 | `npm run test:e2e` | Playwright の E2E | Issue #16 のマージ後 |
 | `npm run art:compare -- --base origin/main` | 見た目の変更前後の比較 | PR #30 のマージ後 |
