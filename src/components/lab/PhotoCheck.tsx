@@ -4,13 +4,23 @@
 // - 画像は端末の中だけで判定し、送信・保存しない。判定が終わったら画像への参照を捨て、canvas を消す
 // - 画像から作った「特徴」（ハッシュと色の分布）だけを、2 枚目との比較のために画面の状態として持つ
 // - 結果は「チェックの手助け」であり、入浴の証明ではない（PHOTO-8）
+// - 判定の間違いの報告（Issue #87・D-026）は、判定結果と確からしさだけを端末に残す（画像・特徴は残さない。保存は misjudge-log.ts だけが行う）
 // - 自分のタオルの登録（Issue #86・D-026）では、画像から作った特徴の数値だけを端末に残す（画像は残さない。保存は towel-profile.ts だけが行う）
 
 import { useEffect, useRef, useState } from "react";
 import type { ImageClassifier, ImageEmbedder } from "@mediapipe/tasks-vision";
 import { colorHistogram, compareFeatures, differenceHash, type CompareResult, type PhotoFeatures } from "@/lib/photo-check/compare";
 import styles from "./PhotoCheck.module.css";
-import { CLASSIFY_MAX_RESULTS, DISPLAY_TOP, EMBEDDER_ID, judgeTowel, LAB_ASSETS, LABEL_JA, MAX_SIDE, type Category, type TowelJudgement } from "@/lib/photo-check/config";
+import { DISPLAY_TOP, EMBEDDER_ID, judgeTowel, LAB_ASSETS, LABEL_JA, MAX_SIDE, summarizeCategories, type Category, type TowelJudgement } from "@/lib/photo-check/config";
+import {
+  addMisjudge,
+  clearMisjudgeLog,
+  countMisjudges,
+  loadMisjudgeLog,
+  MISJUDGE_MAX_ENTRIES,
+  type MisjudgeEntry,
+  type MisjudgeKind,
+} from "@/lib/photo-check/misjudge-log";
 import {
   addToProfile,
   browserProfileStorage as storage,
@@ -26,12 +36,21 @@ type Slot = "before" | "after";
 
 type PhotoResult = {
   categories: Category[];
+  /** `bath towel` の確からしさ（上位の候補に入らなくても実際の値） */
+  bathTowelScore: number;
   towel: TowelJudgement;
   classifyMs: number;
   features: PhotoFeatures;
   /** 自分のタオルを登録しているときだけ: 登録したタオルとの近さと、比較にかかった時間（準備の時間を含まない） */
   profile?: ProfileMatch & { ms: number };
+  /** 判定の間違いを知らせた（この結果について 1 回だけ） */
+  reported?: boolean;
 };
+
+/** 画面に出す判定結果（今の判定か、登録したタオルに近ければ「タオル」） */
+function finalVerdict(result: PhotoResult): "towel" | "not-sure" {
+  return result.towel.verdict === "towel" || result.profile?.matched === true ? "towel" : "not-sure";
+}
 
 const SLOT_LABEL: Record<Slot, string> = { before: "1 枚目（入浴前のつもり）", after: "2 枚目（入浴後のつもり）" };
 
@@ -70,7 +89,8 @@ async function createClassifier(): Promise<{ classifier: ImageClassifier; ms: nu
   const classifier = await ImageClassifier.createFromOptions(fileset, {
     baseOptions: { modelAssetPath: LAB_ASSETS.model, delegate: "CPU" },
     runningMode: "IMAGE",
-    maxResults: CLASSIFY_MAX_RESULTS,
+    // 全ラベルを受け取る（判定には上位 CLASSIFY_MAX_RESULTS 件だけを使う。bath towel の実際の値を記録するため。#87）
+    maxResults: -1,
   });
   return { classifier, ms: Math.round(performance.now() - t0) };
 }
@@ -127,6 +147,7 @@ export default function PhotoCheck() {
   const embedderRef = useRef<Promise<ImageEmbedder> | null>(null);
   const [profile, setProfile] = useState<TowelProfile | null>(null);
   const [registering, setRegistering] = useState(false);
+  const [misjudgeLog, setMisjudgeLog] = useState<MisjudgeEntry[]>([]);
   const [loadMs, setLoadMs] = useState<number | null>(null);
   const [busy, setBusy] = useState<Slot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -145,8 +166,10 @@ export default function PhotoCheck() {
   // 登録済みの特徴を読む（読むだけ。登録がなければ何も書かない）
   useEffect(() => {
     const s = storage();
+    if (!s) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 端末に残した登録を、画面を開いたときに 1 回だけ読む
-    if (s) setProfile(loadProfile(s, EMBEDDER_ID));
+    setProfile(loadProfile(s, EMBEDDER_ID));
+    setMisjudgeLog(loadMisjudgeLog(s));
   }, []);
 
   function getEmbedder() {
@@ -183,10 +206,11 @@ export default function PhotoCheck() {
     try {
       const classifier = await getClassifier();
       await drawToCanvas(file, canvas);
-      const { categories, ms: classifyMs } = classifyTimed(classifier, canvas);
+      const { categories: all, ms: classifyMs } = classifyTimed(classifier, canvas);
+      const { categories, bathTowelScore } = summarizeCategories(all);
       const features = extractFeatures(canvas);
       const match = profile ? matchTimed(await getEmbedder(), canvas, profile) : undefined;
-      setResults((r) => ({ ...r, [slot]: { categories, towel: judgeTowel(categories), classifyMs, features, profile: match } }));
+      setResults((r) => ({ ...r, [slot]: { categories, bathTowelScore, towel: judgeTowel(categories), classifyMs, features, profile: match } }));
     } catch {
       setError("判定できませんでした。別の画像で試すか、ページを読み込み直してください。");
     } finally {
@@ -225,7 +249,35 @@ export default function PhotoCheck() {
     setProfile(null);
   }
 
+  function onReport(slot: Slot) {
+    const r = results[slot];
+    const s = storage();
+    if (!r || r.reported) return;
+    if (!s) {
+      setError("この端末では記録を残せません（ブラウザの設定で保存が止められています）。");
+      return;
+    }
+    const verdict = finalVerdict(r);
+    const kind: MisjudgeKind = verdict === "towel" ? "false-pass" : "missed";
+    try {
+      setMisjudgeLog(addMisjudge(s, { kind, verdict, bathTowelScore: r.bathTowelScore }));
+    } catch {
+      // 保存できなかったとき（容量の上限など）は、未報告のまま残して知らせる
+      setError("記録を残せませんでした（この端末の保存できる量が足りない可能性があります）。");
+      return;
+    }
+    setError(null);
+    setResults((prev) => ({ ...prev, [slot]: { ...r, reported: true } }));
+  }
+
+  function onClearMisjudgeLog() {
+    const s = storage();
+    if (s) clearMisjudgeLog(s);
+    setMisjudgeLog([]);
+  }
+
   const working = busy !== null || registering;
+  const misjudgeCounts = countMisjudges(misjudgeLog);
 
   const compared: CompareResult | null =
     results.before && results.after ? compareFeatures(results.before.features, results.after.features) : null;
@@ -302,7 +354,7 @@ export default function PhotoCheck() {
           {busy === slot && (
             <p role="status">{loadMs === null ? "判定の準備をしています（初回は約 20MB を読み込みます）…" : "判定しています…"}</p>
           )}
-          {results[slot] && <PhotoResultView result={results[slot]} />}
+          {results[slot] && <PhotoResultView result={results[slot]} onReport={() => onReport(slot)} />}
         </section>
       ))}
 
@@ -337,6 +389,24 @@ export default function PhotoCheck() {
         </button>
       )}
 
+      {misjudgeLog.length > 0 && (
+        <section className={styles.slot} data-testid="misjudge-log">
+          <h2>判定の間違いの記録（この端末だけ）</h2>
+          <dl className={styles.dl}>
+            <dt>タオルなのに通らなかった</dt>
+            <dd data-testid="misjudge-missed">{misjudgeCounts.missed} 回</dd>
+            <dt>タオルではないのに通った</dt>
+            <dd data-testid="misjudge-false-pass">{misjudgeCounts["false-pass"]} 回</dd>
+          </dl>
+          <p className={styles.meta}>
+            記録するのは、知らせた種類・判定結果・タオルらしさの数値・モデルの版・時刻だけです（{MISJUDGE_MAX_ENTRIES} 件まで）。画像は残さず、外にも送りません。
+          </p>
+          <button type="button" className={`button-primary ${styles.secondary}`} onClick={onClearMisjudgeLog} disabled={working} data-testid="misjudge-clear">
+            記録を消す
+          </button>
+        </section>
+      )}
+
       <p className={styles.meta}>
         モデル: EfficientNet-Lite0（int8・MediaPipe）。登録したタオルとの比較は MobileNetV3-Small（MediaPipe）。しきい値はすべて仮の値です。
         {loadMs !== null && <> 準備にかかった時間: {loadMs} ms</>}
@@ -345,8 +415,8 @@ export default function PhotoCheck() {
   );
 }
 
-function PhotoResultView({ result }: { result: PhotoResult }) {
-  const towel = result.towel.verdict === "towel" || result.profile?.matched === true;
+function PhotoResultView({ result, onReport }: { result: PhotoResult; onReport: () => void }) {
+  const towel = finalVerdict(result) === "towel";
   return (
     <div data-testid="photo-result">
       <p className={styles.verdict}>
@@ -377,6 +447,15 @@ function PhotoResultView({ result }: { result: PhotoResult }) {
           </li>
         ))}
       </ol>
+      {result.reported ? (
+        <p role="status" data-testid="misjudge-thanks">
+          知らせてくれてありがとうございます。この端末にだけ記録しました。
+        </p>
+      ) : (
+        <button type="button" className={`button-primary ${styles.secondary}`} onClick={onReport} data-testid="misjudge-report">
+          {towel ? "タオルではないのに通った" : "タオルなのに通らなかった"}
+        </button>
+      )}
     </div>
   );
 }
