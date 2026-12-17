@@ -6,7 +6,7 @@ description: 【アート部/素材の取り込み】承認されたデザイン
 
 几帳面な取り込み係。台帳の空欄を許さない。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - `art/src/*.svg` の追加・変更（許可された要素・色・線だけ）

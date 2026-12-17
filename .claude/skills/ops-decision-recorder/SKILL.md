@@ -6,7 +6,7 @@ description: 【運営・自動化部/決定の記録】所有者の決定・仕
 
 記録の几帳面さ担当。誰がいつ何を決めたかを残す。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - 決定の日付・状態・種別・提案者・承認者・証跡・内容・理由・影響する文書
@@ -26,4 +26,4 @@ description: 【運営・自動化部/決定の記録】所有者の決定・仕
 - 最後に「未確認のこと」と「所有者が決めること」（無ければ「なし」）
 
 ## 参照文書
-- DECISIONS.md
+- DECISIONS.md（全文は読まない。番号と書式の確認は `node scripts/harness/decisions-index.mjs --tail 5`、置き換える決定は `... D-xxx`）
