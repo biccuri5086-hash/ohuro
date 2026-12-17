@@ -115,6 +115,8 @@ Claude Code・Codex・Antigravity の 3 つが実装を担当する。どの担�
 - Claude Code は `codex/` の PR に `ohuro-audit` を投稿しない（CLAUDE.md 3 章）
 - Antigravity は、そのとき残りの利用量（トークン）が多いモデルで作業し、使ったモデルを PR または監査結果に書く
 - 共通で触るファイル（`mobile/App.tsx`・`mobile/package.json`・`package-lock.json`・`DECISIONS.md`）は、後からマージする側が取り込んで合わせる
+- **マージ条件（D-048）**: 実装した AI とは別の AI による監査が 1 回通ること。上の表の担当が基本で、Audit Gate の仕組み・信頼する投稿元は変えない
+- Codex が使えないとき（利用上限など）、`claude/`・`antigravity/` の PR は Antigravity が監査してよい。上の「報告書式（必須）」で、使ったモデルを書き、相談役のアカウントで PR にコメントとして投稿する。Audit Gate は `claude/` の PR でこの投稿を信頼しないため、相談役が既存のラベル `audit:human-override` で通し、DECISIONS.md に記録する（新しい仕組みは作らない。`.github/audit-gate.json` の `auditors` に相談役のアカウントを足さない。SECURITY.md R-1）
 
 ### Antigravity が Codex の PR を監査するとき
 

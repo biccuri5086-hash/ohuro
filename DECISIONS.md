@@ -729,3 +729,18 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 影響する文書・コード: CLAUDE.md・AGENTS.md・ARCHITECTURE.md・COST_POLICY.md・EXPERIMENT_PLAN.md・PRODUCT_REQUIREMENTS.md・README.md・RELEASE_CHECKLIST.md・SECURITY.md・TEST_PLAN.md・docs/・`.github/`・`.claude/`・`scripts/`・`tests/harness/audit-gate.test.mjs`
 - 保留:
   - PR #159（CLAUDE.md の 4.5・4.7 とスキルを変更）や他の未マージの PR が新しく加えた「人間」は、このPRでは置き換えていない。それらをマージした後に `git grep 人間` で残りを確認し、必要なら別 PR で直す
+
+## D-048: Claude Code の PR の監査に Antigravity を加える。マージ条件は「別の AI の監査が 1 回」（D-039 の補足。Issue #169）
+- 日付: 2026-12-17
+- 状態: 承認（所有者が 2026-12-17 のセッション内で決定し、Issue #169 に `status:approved` を付けて着手するよう依頼した。ラベルの付与は所有者の依頼により Claude Code が行った。マージは所有者が行う）。番号は、未マージの PR #168（D-047）・#159（D-046）と重ならないよう D-048 とした
+- 種別: 運用の補足（Audit Gate の仕組み・信頼する投稿元は変えない）
+- 承認の証跡: セッション内の所有者の回答（「マージ条件は一回監査を別のAIに監査してもらうことにしてそれ以外はAで行きたいです」「別の AI の監査が 1 回」「承認を付けて着手」）。A は「Audit Gate は変えず、運用（AGENTS.md・本書）に追加する」
+- 内容: マージ条件を「実装した AI とは別の AI による監査が 1 回通ること」と明記した。`claude/`・`antigravity/` の PR の監査は、これまでどおり Codex が担当する。Codex が使えないときは Antigravity が `ohuro-audit` の書式で監査してよい。その場合、Audit Gate は信頼しないため、相談役が既存のラベル `audit:human-override` で通し、本書に記録する
+- 変えないもの:
+  - `.github/audit-gate.json`・`scripts/harness/audit-gate.mjs`・ワークフロー（Audit Gate の仕組み・信頼する投稿元）
+  - `auditors` に相談役のアカウントを足さない。Claude Code も同じアカウントで操作するため、Claude Code が監査を偽装できてしまう（SECURITY.md R-1）。必要なら別の決定で、設計の見直しとして扱う
+  - D-039 の担当と監査の対応表（Claude Code・Antigravity は Codex、Codex は Antigravity）
+- 影響する文書・コード: AGENTS.md「実装の担当（D-039）」、DECISIONS.md
+- 保留:
+  - Antigravity の監査を Audit Gate で自動的に信頼する仕組み（投稿元をどう分けるかの設計。別 Issue・別の決定）
+  - Codex が使えないときの判断を、利用量の記録（D-040・PR #148）とどう結びつけるか
