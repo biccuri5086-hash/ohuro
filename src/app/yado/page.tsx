@@ -26,49 +26,16 @@ export const metadata: Metadata = {
 };
 
 const REASSURE = [
-  {
-    head: "いつ撮るの？",
-    text: "おふろの前後に、タオルなどを各1回撮ると、新しいダンジョンが開きます。",
-  },
-  {
-    head: "撮り直しは？",
-    text: "解放ずみのダンジョンへの再挑戦は、撮り直し不要です。",
-  },
-  {
-    head: "写真はどうなるの？",
-    text: "写真は端末の中だけで扱う設計方針です（外部サーバーへ送らず、保存もしない前提で開発中）。人や身体を撮る必要はありません。",
-  },
+  { head: "いつ？", text: "おふろの前後に各1回撮ると、新しいダンジョンが開きます。" },
+  { head: "撮り直し？", text: "解放ずみのダンジョンは、撮り直し不要です。" },
+  { head: "写真は？", text: "端末の中だけで扱う設計方針です（送信・保存しない前提で開発中）。人や身体は撮りません。" },
 ] as const;
 
 const FAQ = [
-  {
-    q: "無料で遊べますか？",
-    a: "基本無料で遊べる予定です。追加の有料要素は検討中で、内容・価格は未定です。",
-  },
-  {
-    q: "タオルの撮影は毎回必要ですか？",
-    a: "おふろの前後に各1回の撮影を予定しています。解放ずみのダンジョンへの再挑戦は、撮り直し不要の予定です。撮影しない日の細かい扱いは、まだ決まっていません。",
-  },
-  {
-    q: "写真はどこに送られますか？",
-    a: "事前登録に写真は必要ありません。アプリの写真は、スマートフォンの中だけで扱い、外部のAIサービスやサーバーには送らない設計方針です。開発中のため、詳細は変更になる場合があります。撮影は入浴を証明するものではありません。",
-  },
-  {
-    q: "いつ公開されますか？",
-    a: "未定です。公開が決まったら、事前登録した方にメールでお知らせします。",
-  },
-  {
-    q: "iPhone・Androidで使えますか？",
-    a: "iPhone・Android 向けのアプリとして開発しています。App Store・Google Play での公開を目指していますが、時期や対応する機種・OS は未定です。",
-  },
-  {
-    q: "事前登録すると何が届きますか？",
-    a: "確認メールと、公開のお知らせなどリリースに関する情報が届きます。任意の項目にチェックした場合のみ、そのほかのお知らせも届きます。",
-  },
-  {
-    q: "登録は解除できますか？",
-    a: "はい。届いたメールのリンクから、いつでも配信停止・登録データの削除ができます。",
-  },
+  { q: "無料ですか？", a: "基本無料の予定です。追加の有料要素は未定です。" },
+  { q: "写真は送られますか？", a: "端末の中だけで扱う設計方針です。撮影は入浴の証明ではありません。" },
+  { q: "いつ公開？ 対応機種は？", a: "未定です。iPhone・Android 向けに開発中で、決まったらメールでお知らせします。" },
+  { q: "登録は解除できますか？", a: "はい。メールのリンクから、いつでも配信停止・削除ができます。" },
 ] as const;
 
 export default function YadoLp() {
@@ -95,7 +62,7 @@ export default function YadoLp() {
           <div
             className={s.gate}
             role="img"
-            aria-label="夜の湯宿の入口。大きなのれんと行灯のそばで、ゆげきつねが「そろそろ、おふろの時間かも？」と声をかけているイメージ（開発中のコンセプト）"
+            aria-label="夜の湯宿の入口。大きなのれんと行灯のそばで、ゆげきつねが「そろそろ、おふろ？」と声をかけているイメージ（開発中のコンセプト）"
           >
             <span className={s.gateWall} aria-hidden="true" />
             <span className={s.gateGlow} aria-hidden="true" />
@@ -110,9 +77,7 @@ export default function YadoLp() {
           </div>
 
           <p className={s.heroLead}>
-            湯宿を飾って、お湯わらしと冒険する
-            <br />
-            ゆるゆるRPG（開発中）
+            湯宿を育てる、ゆるゆる冒険RPG（開発中）
           </p>
 
           {hasTrial && (
@@ -156,11 +121,11 @@ export default function YadoLp() {
             <p className={`${s.bubble} ${s.bubbleFox}`}>そろそろ、おふろの時間かも？</p>
           </div>
           <div className={`${s.talkRow} ${s.talkYou}`}>
-            <p className={`${s.bubble} ${s.bubbleYou}`}>わかってる…あと1本だけ見たら…</p>
+            <p className={`${s.bubble} ${s.bubbleYou}`}>あと1本だけ…</p>
           </div>
           <div className={s.talkRow}>
             <CharacterImage id="yugekitsune" className={s.talkFace} sizes="64px" />
-            <p className={`${s.bubble} ${s.bubbleFox}`}>わかる〜。だから、カギを用意しといたよ。</p>
+            <p className={`${s.bubble} ${s.bubbleFox}`}>カギ、用意したよ。</p>
           </div>
         </div>
       </section>
@@ -174,7 +139,6 @@ export default function YadoLp() {
         <div className={`${s.beat} ${s.beat1}`}>
           <div className={s.inner}>
             <p className={s.beatWord}>めんどくさい夜。</p>
-            <p className={s.beatSub}>「あとちょっとだけ…」が、つづく。</p>
             <div className={s.beatArt} aria-hidden="true">
               <PhoneIcon className={s.b1Phone} />
               <span className={s.b1Zzz}>…あと5分</span>
@@ -184,8 +148,7 @@ export default function YadoLp() {
 
         <div className={`${s.beat} ${s.beat2}`}>
           <div className={s.inner}>
-            <p className={s.beatWord}>タオルを、パシャッ！</p>
-            <p className={s.beatSub}>おふろの前に1枚。あがったあとにも1枚。</p>
+            <p className={s.beatWord}>パシャッ！</p>
             <div className={s.beatArt} aria-hidden="true">
               <PhoneIcon className={s.b2Phone} />
               <TowelIcon className={s.b2Towel} />
@@ -196,8 +159,7 @@ export default function YadoLp() {
 
         <div className={`${s.beat} ${s.beat3}`}>
           <div className={s.inner}>
-            <p className={s.beatWord}>カギが、開く！</p>
-            <p className={s.beatSub}>新しいダンジョンの扉が、ひらく。</p>
+            <p className={s.beatWord}>カギが開く！</p>
             <div className={s.beatArt} aria-hidden="true">
               <KeyIllustration className={s.b3Key} />
             </div>
@@ -206,8 +168,7 @@ export default function YadoLp() {
 
         <div className={`${s.beat} ${s.beat4}`}>
           <div className={s.inner}>
-            <p className={s.beatWord}>湯宿が、にぎやか！</p>
-            <p className={s.beatSub}>冒険で見つけた家具が、ふえていく。</p>
+            <p className={s.beatWord}>湯宿がにぎやか！</p>
             <div className={s.beatArt} aria-hidden="true">
               <FurnitureImage id="chabudai" decorative sizes="150px" className={s.b4Table} />
               <FurnitureImage id="andon" decorative sizes="70px" className={s.b4Lamp} />
@@ -225,10 +186,9 @@ export default function YadoLp() {
       <section className={s.key} id="key" aria-labelledby="key-title">
         <div className={s.inner}>
           <h2 id="key-title" className={s.title}>
-            <span className={s.nb}>タオルをパシャッ、は</span>
+            <span className={s.nb}>パシャッで、</span>
             <span className={s.nb}>ダンジョンのカギ。</span>
           </h2>
-          <p className={s.lead}>撮影は見張りじゃなくて、冒険のはじまりの合図です。</p>
 
           <div className={s.strip} aria-hidden="true">
             <div className={s.panel}>
@@ -261,7 +221,7 @@ export default function YadoLp() {
               </div>
             ))}
           </dl>
-          <p className={s.note}>※開発中の企画です。仕様は変わる場合があり、撮影は入浴したことの証明ではありません。</p>
+          <p className={s.note}>※開発中の企画です。撮影は入浴の証明ではありません。</p>
         </div>
       </section>
 
@@ -299,7 +259,6 @@ export default function YadoLp() {
               </span>
               <div>
                 <h3>冒険で素材を集める</h3>
-                <p>お湯わらしといっしょに、ゆるっと冒険。</p>
               </div>
               <span className={s.cutThumbs} aria-hidden="true">
                 <CharacterImage id="rakkoru" className={s.cutThumb} sizes="52px" />
@@ -311,8 +270,7 @@ export default function YadoLp() {
                 2
               </span>
               <div>
-                <h3>家具や衣装を仕立てる</h3>
-                <p>ゲーム内コインで、ガチャも。コツコツ集めて、そろえていく。</p>
+                <h3>家具や衣装をそろえる</h3>
               </div>
               <span className={s.cutThumbs} aria-hidden="true">
                 <Image src={gacha} alt="" className={s.cutThumb} sizes="52px" />
@@ -324,8 +282,7 @@ export default function YadoLp() {
                 3
               </span>
               <div>
-                <h3>湯宿に飾って、着せ替え</h3>
-                <p>家具を並べて、お湯わらしを着せ替えて、お気に入りの空間に。</p>
+                <h3>飾って、着せ替え</h3>
               </div>
               <span className={s.cutThumbs} aria-hidden="true">
                 <FurnitureImage id="hanakazari" decorative className={s.cutThumb} sizes="52px" />
@@ -334,13 +291,10 @@ export default function YadoLp() {
             </li>
           </ol>
 
-          <p className={s.calm}>基本無料で、ふだんの家具や衣装もコツコツ集められる予定です。（内容・課金の有無は未定）</p>
-          <p className={s.note}>
-            ※開発中の企画・イメージです。画像は現時点のコンセプトで、実際の機能や見た目は変わる場合があります。
-          </p>
+          <p className={s.calm}>基本無料でコツコツ集められる予定です。</p>
+          <p className={s.note}>※開発中の企画・イメージです。内容は変わる場合があります。</p>
 
           <div className={s.midCta}>
-            <p>湯宿づくり、公開したらすぐ遊びたい！</p>
             <InlineCta className="button-primary button-block">無料で事前登録する</InlineCta>
           </div>
         </div>
@@ -371,18 +325,14 @@ export default function YadoLp() {
             </figure>
           </div>
           <p className={s.noteLight}>
-            ※内容・受け取りの条件と方法は、公開時にメールでお知らせします（変更する場合があります）。配信停止・登録データの削除をした方は受け取れません。
+            ※内容や条件は公開時にメールでお知らせします（変更する場合があります）。配信停止・登録データの削除をした方は受け取れません。
           </p>
 
           <div id="signup" className={s.formBox}>
             <p className={s.formLead}>
-              リリースのお知らせを、メールでお届けします。
-              <br />
               <strong>届いた確認リンクを開くと、登録完了です。</strong>
             </p>
-            <p className={s.formMail}>
-              件名は「【おふろクエスト】事前登録の確認をお願いします」です。届かないときは、迷惑メールフォルダもご確認ください。
-            </p>
+            <p className={s.formMail}>件名：【おふろクエスト】事前登録の確認をお願いします</p>
             <TrackedSignupForm />
           </div>
         </div>
@@ -407,7 +357,7 @@ export default function YadoLp() {
 
       <footer className={s.footer}>
         <div className={s.inner}>
-          <p>画像はすべて開発中のコンセプトイメージです。内容は変更になる場合があります。</p>
+          <p>画像は開発中のコンセプトイメージです。</p>
           <p>
             <a href="/privacy">プライバシーポリシー</a>
           </p>

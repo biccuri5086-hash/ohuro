@@ -30,7 +30,7 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("各1回撮ると、新しいダンジョンが開きます");
     expect(page).toContain("撮り直し不要です");
     expect(page).toContain("端末の中だけで扱う設計方針");
-    expect(page).toContain("入浴したことの証明ではありません");
+    expect(page).toContain("入浴の証明ではありません");
   });
 
   it("写真の外部送信・サーバー保存を示唆する表現がない", () => {
