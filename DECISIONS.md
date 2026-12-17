@@ -715,3 +715,17 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 保留:
   - Codex の要約が null を返したときの Audit Gate の扱いの見直し（別 Issue）
   - main の取り込みだけで再監査が必要になり、監査依頼の上限に達しやすい問題（PR #142・#147・#115・#146 で発生）の扱い
+
+## D-047: 承認・判断・操作をする人の呼び方を「人間」から「相談役」に変える（Issue #167）
+- 日付: 2026-12-17
+- 状態: 承認（所有者が 2026-12-17 のセッション内で指示し、Issue #167 に `status:approved` を付与するよう依頼した。ラベルの付与は所有者の依頼により Claude Code が行った。マージは所有者が行う）。番号は、未マージの PR #159（D-046）と重ならないよう D-047 とした
+- 種別: 表記の変更（製品仕様・Gate・禁止事項の中身は変えない）
+- 承認の証跡: セッション内の所有者の指示（「人間という言い方はやめてください相談役という形でお願いします それをgithubにも登録しておいてください」「167を承認済みにして着手して」）
+- 内容: 文書・コメント・エラー文・テスト名で、承認・判断・確認・操作をする人を指す「人間」を「相談役」に置き換えた（29 ファイル）。CLAUDE.md の「7. 報告の書き方」に呼び方の規則を 1 行追記した
+- 変えなかったもの:
+  - ラベル名・識別子（`audit:human-override`・`human:continue-fix-loop`・`human:*`）。ワークフロー・`scripts/harness/audit-gate.mjs`・テストが参照しているため
+  - `src/server/waitlist/service.ts` の「人間には見えない入力欄」（人と Bot の区別であり、承認する人の呼び方ではない）
+  - 本書の過去の記録（追記のみのため）
+- 影響する文書・コード: CLAUDE.md・AGENTS.md・ARCHITECTURE.md・COST_POLICY.md・EXPERIMENT_PLAN.md・PRODUCT_REQUIREMENTS.md・README.md・RELEASE_CHECKLIST.md・SECURITY.md・TEST_PLAN.md・docs/・`.github/`・`.claude/`・`scripts/`・`tests/harness/audit-gate.test.mjs`
+- 保留:
+  - PR #159（CLAUDE.md の 4.5・4.7 とスキルを変更）や他の未マージの PR が新しく加えた「人間」は、このPRでは置き換えていない。それらをマージした後に `git grep 人間` で残りを確認し、必要なら別 PR で直す

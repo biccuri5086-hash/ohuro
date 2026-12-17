@@ -21,8 +21,8 @@
 | アプリの JavaScript の書き出し | `npm --prefix mobile run export:check`（iPhone・Android 向けにまとめられるか。Expo のサーバーには接続しない） | CI（`mobile`）/ ローカル | 稼働（Issue #135・#139） |
 | アプリの依存脆弱性 | `npm --prefix mobile audit --omit=dev --audit-level=high`（マージ条件）・全依存は報告のみ（D-006 と同じ扱い） | CI（`dependency-audit`） | 稼働（Issue #139） |
 | アプリの単体テスト | Vitest（ルートの `tests/mobile/`。共有する処理・設定・コピーがないことを検査。`mobile/` の TypeScript は読み込まない） | CI / ローカル | 稼働（Issue #135） |
-| アプリの実機テスト | EAS Build の開発用ビルドを実機に入れて確認（Mac は使わない。D-037） | 人間 | **未実施**（Expo・Apple・Google のアカウントが必要。費用は所有者の承認） |
-| 実機テスト | iPhone / Android 実機（手順: docs/gates/GATE_0_DEVICE_CHECK.md） | 人間 | **未実施**（Gate 0 の公開前・Gate 1） |
+| アプリの実機テスト | EAS Build の開発用ビルドを実機に入れて確認（Mac は使わない。D-037） | 相談役 | **未実施**（Expo・Apple・Google のアカウントが必要。費用は所有者の承認） |
+| 実機テスト | iPhone / Android 実機（手順: docs/gates/GATE_0_DEVICE_CHECK.md） | 相談役 | **未実施**（Gate 0 の公開前・Gate 1） |
 
 `npm run verify` が CI と同じ検査をローカルで一括実行する。アプリ（`mobile/`）は別の依存を持つため、`npm --prefix mobile ci` の後に `npm --prefix mobile run verify` を実行する（CI では `mobile` ジョブが同じ検査をする。#139）。
 policy-check（外部AI API・service_role・ガチャやコインの端末での抽選・Storage・3D ライブラリ）と secret-scan は `mobile/` も検査する。アプリのコードは全体が端末で動くため、`"use client"` の有無に関わらずクライアントとして扱う。

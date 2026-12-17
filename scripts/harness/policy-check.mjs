@@ -127,7 +127,7 @@ export function checkDeletedFiles(deleted, allowTestRemoval) {
   if (allowTestRemoval) return [];
   return deleted
     .filter((f) => TEST_FILE_RE.test(f))
-    .map((f) => `${f}: テストファイルの削除には人間の承認（ラベル approved:test-removal）が必要です`);
+    .map((f) => `${f}: テストファイルの削除には相談役の承認（ラベル approved:test-removal）が必要です`);
 }
 
 /** skipDirs は dir の直下にだけ適用する（生成物のフォルダー名と同じ名前の深い階層は検査する） */
