@@ -60,3 +60,14 @@ export function ArrowRight({ className }: Props) {
     </svg>
   );
 }
+
+/** 湯気（ゆるやかな曲線。飾り） */
+export function Steam({ className }: Props) {
+  return (
+    <svg viewBox="0 0 60 120" className={className} aria-hidden="true">
+      <g fill="none" stroke="#ffffff" strokeLinecap="round" strokeWidth="7" strokeOpacity="0.34">
+        <path d="M30 116 C10 96 50 80 30 58 C14 40 44 28 30 6" />
+      </g>
+    </svg>
+  );
+}
