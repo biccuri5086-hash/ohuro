@@ -15,6 +15,13 @@ import { fileURLToPath } from "node:url";
 const CODE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 const SCAN_ROOTS = ["src", "supabase/functions", "public"];
 const ROOT_FILES = ["next.config.ts", "next.config.mjs", "next.config.js", "middleware.ts", "proxy.ts"];
+// アプリ（Expo / React Native。D-037）。生成物（書き出し・ネイティブのフォルダー）は検査しない
+const MOBILE_ROOT = "mobile";
+const MOBILE_SKIP_DIRS = new Set(["ios", "android", "dist", "web-build"]);
+const PACKAGE_FILES = ["package.json", "mobile/package.json"];
+
+/** アプリのコードは全体が端末で動くため、"use client" の有無に関わらずクライアントとして検査する */
+export const isMobileFile = (file) => /^mobile\//.test(file.replaceAll("\\", "/"));
 
 // 入浴前後の写真を外部AIへ送らないための検査。端末内推論のみ許可する。
 export const FORBIDDEN_AI_ENDPOINTS = [
@@ -31,7 +38,15 @@ export const FORBIDDEN_AI_ENDPOINTS = [
   "api.replicate.com",
 ];
 
-export const FORBIDDEN_3D_PACKAGES = [/^three$/, /^@react-three\//, /^babylonjs/, /^@babylonjs\//, /^playcanvas$/];
+export const FORBIDDEN_3D_PACKAGES = [
+  /^three$/,
+  /^@react-three\//,
+  /^babylonjs/,
+  /^@babylonjs\//,
+  /^playcanvas$/,
+  /^expo-three$/,
+  /^react-native-filament$/,
+];
 
 const TEST_FILE_RE = /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
 
@@ -39,7 +54,8 @@ const TEST_FILE_RE = /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
 export function checkSource(text, file, { testRulesOnly = false } = {}) {
   const errors = [];
   if (testRulesOnly) return checkTestRules(text, file);
-  const isClient = /^\s*["']use client["']/m.test(text);
+  const isMobile = isMobileFile(file);
+  const isClient = isMobile || /^\s*["']use client["']/m.test(text);
 
   for (const host of FORBIDDEN_AI_ENDPOINTS) {
     if (text.includes(host)) {
@@ -49,13 +65,20 @@ export function checkSource(text, file, { testRulesOnly = false } = {}) {
   if (/NEXT_PUBLIC_[A-Z0-9_]*SERVICE_ROLE/.test(text)) {
     errors.push(`${file}: service_role キーを NEXT_PUBLIC_ で公開してはいけません`);
   }
+  if (/EXPO_PUBLIC_[A-Z0-9_]*SERVICE_ROLE/.test(text)) {
+    errors.push(`${file}: service_role キーを EXPO_PUBLIC_ で公開してはいけません`);
+  }
   if (isClient && /SUPABASE_SERVICE_ROLE_KEY|service_role/.test(text)) {
     errors.push(`${file}: クライアントコンポーネントから service_role を参照しています`);
   }
   if (isClient && /from\s+["']@\/server\//.test(text)) {
     errors.push(`${file}: クライアントコンポーネントから src/server を import しています`);
   }
-  if (/(^|\/)src\/server\//.test(file) && !/import\s+["']server-only["']/.test(text)) {
+  // import ... from・import "..."・import()・require() のどれでも、../ で始まる src/server への参照を検出する
+  if (isMobile && /["'`](?:\.\.\/)+src\/server(?:\/|["'`])/.test(text)) {
+    errors.push(`${file}: アプリから src/server を読み込んではいけません（サーバー専用の処理です）`);
+  }
+  if (!isMobile && /(^|\/)src\/server\//.test(file) && !/import\s+["']server-only["']/.test(text)) {
     errors.push(`${file}: src/server 配下のモジュールは import "server-only" が必要です`);
   }
   if (
@@ -88,12 +111,12 @@ function checkTestRules(text, file) {
 }
 
 /** package.json の依存関係を検査する（3D化の禁止など） */
-export function checkPackageJson(pkg) {
+export function checkPackageJson(pkg, file = "package.json") {
   const errors = [];
   const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
   for (const name of Object.keys(deps)) {
     if (FORBIDDEN_3D_PACKAGES.some((re) => re.test(name))) {
-      errors.push(`package.json: 3D ライブラリ (${name}) は禁止です。ゲーム表現はすべて2Dです`);
+      errors.push(`${file}: 3D ライブラリ (${name}) は禁止です。ゲーム表現はすべて2Dです`);
     }
   }
   return errors;
@@ -113,80 +136,88 @@ const APPROVED_STATE_RE = /^-\s*状態:\s*(?:承認|決定)/;
 const APPROVAL_URL_RE =
   /https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/(?:pull|issues)\/\d+#(?:issuecomment-|discussion_r|pullrequestreview-)\d+/;
 
-/**
- * DECISIONS.md の本文と、変更された行番号（1 始まり）から、承認の証跡のない「承認」の記録を見つける。
- * changedLines を省くと、すべての記録を検査する
- */
-export function checkDecisionEntries(text, changedLines) {
-  const errors = [];
+/** DECISIONS.md を `## ` の見出しごとに分ける。D-xxx 以外の見出し（前書きなど）は id が null */
+function splitDecisionEntries(text) {
   const entries = [];
-  const all = text.split(/\r?\n/);
-  // 空行・区切り線だけの変更は、直前の記録の変更として扱わない（末尾への追記で前の記録を誤検出しないため）
-  const changed = changedLines && new Set([...changedLines].filter((n) => !/^\s*(?:---)?\s*$/.test(all[n - 1] ?? "")));
-  all.forEach((line, i) => {
+  for (const line of text.split(/\r?\n/)) {
     const head = line.match(/^## (D-\d{3,})/);
-    if (head) entries.push({ id: head[1], start: i + 1, lines: [] });
-    else if (/^## /.test(line)) entries.push({ id: null, start: i + 1, lines: [] });
+    if (head) entries.push({ id: head[1], lines: [line] });
+    else if (/^## /.test(line)) entries.push({ id: null, lines: [line] });
     else entries.at(-1)?.lines.push(line);
-  });
-  entries.forEach((e, k) => {
-    if (!e.id) return;
-    const end = k + 1 < entries.length ? entries[k + 1].start - 1 : Infinity;
-    if (changed && ![...changed].some((n) => n >= e.start && n <= end)) return;
-    if (!e.lines.some((l) => APPROVED_STATE_RE.test(l.trim()))) return;
-    const evidence = e.lines.find((l) => /^-\s*承認の証跡:/.test(l.trim())) ?? "";
+  }
+  return entries.filter((e) => e.id);
+}
+
+/** 比べるときは、空行・区切り線（--- など）と行末の空白を除く（整形だけの変更は記録の変更とみなさない） */
+function normalizeEntry(lines) {
+  return lines
+    .map((l) => l.trimEnd())
+    .filter((l) => !/^\s*(?:-{3,}|\*{3,}|_{3,})?\s*$/.test(l))
+    .join("\n");
+}
+
+/**
+ * base と HEAD の DECISIONS.md を記録（## D-xxx）ごとに比べ、追加・変更された記録の ID を返す。
+ * 行番号ではなく記録の中身で比べるので、行の削除・空行への置き換え・整形のどれでも判定がぶれない（Codex 指摘 PR #74）
+ */
+export function changedDecisionIds(baseText, headText) {
+  const byId = (text) => {
+    const map = new Map();
+    for (const e of splitDecisionEntries(text)) {
+      map.set(e.id, [map.get(e.id), normalizeEntry(e.lines)].filter((v) => v !== undefined).join("\n\n"));
+    }
+    return map;
+  };
+  const before = byId(baseText);
+  const ids = new Set();
+  for (const [id, body] of byId(headText)) {
+    if (before.get(id) !== body) ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * DECISIONS.md の本文から、承認の証跡のない「承認」の記録を見つける。
+ * changedIds（記録の ID の集合）を渡すと、その記録だけを検査する。省くと、すべての記録を検査する
+ */
+export function checkDecisionEntries(text, changedIds) {
+  const errors = [];
+  for (const e of splitDecisionEntries(text)) {
+    if (changedIds && !changedIds.has(e.id)) continue;
+    const body = e.lines.slice(1);
+    if (!body.some((l) => APPROVED_STATE_RE.test(l.trim()))) continue;
+    const evidence = body.find((l) => /^-\s*承認の証跡:/.test(l.trim())) ?? "";
     if (!APPROVAL_URL_RE.test(evidence)) {
       errors.push(
         `DECISIONS.md ${e.id}: 状態を「承認」にするには、承認の証跡に所有者の GitHub コメントの URL（…#issuecomment-…）が必要です。URL が付くまでは「提案」にしてください`,
       );
     }
-  });
+  }
   return errors;
 }
 
-/** base からの差分で、DECISIONS.md の追加・変更された行番号（HEAD 側） */
-/**
- * `git diff --unified=0` の出力から、変更後のファイルで変わった行の番号を集める。
- * 削除だけのハンク（`+N,0`）は変更後に行が残らないため、削除した位置の前後の行（N と N+1）を変更行として扱う。
- * 証跡の行だけを消す変更も、その記録の変更として検査するため（Codex 指摘 PR #74）。空行は checkDecisionEntries が無視する。
- * ただし、消した行が空行・区切り線（---）だけのハンクは整形の変更とみなし、前後の記録を検査対象にしない（Codex 指摘 PR #74 の 2 件目）
- */
-export function parseChangedLines(diffText) {
-  const lines = new Set();
-  const hunks = [...diffText.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@.*$/gm)];
-  hunks.forEach((m, k) => {
-    const startLine = Number(m[1]);
-    const count = m[2] === undefined ? 1 : Number(m[2]);
-    if (count === 0) {
-      const body = diffText.slice(m.index + m[0].length, k + 1 < hunks.length ? hunks[k + 1].index : undefined);
-      const removed = body.split("\n").filter((l) => l.startsWith("-") && !/^--- (a\/|b\/|\/dev\/null)/.test(l));
-      const formattingOnly =
-        removed.length > 0 && removed.every((l) => /^(\s*|-{3,}|\*{3,}|_{3,})$/.test(l.slice(1).trim()));
-      if (formattingOnly) return;
-      if (startLine > 0) lines.add(startLine);
-      lines.add(startLine + 1);
-      return;
-    }
-    for (let i = 0; i < count; i++) lines.add(startLine + i);
-  });
-  return lines;
+/** base と HEAD の分岐点にあった DECISIONS.md の本文（なければ空） */
+function decisionsAtMergeBase(base) {
+  try {
+    const mb = execFileSync("git", ["merge-base", base, "HEAD"], { encoding: "utf8" }).trim();
+    return execFileSync("git", ["show", `${mb}:DECISIONS.md`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    return "";
+  }
 }
 
-function changedDecisionLines(base) {
-  const out = execFileSync("git", ["diff", "--unified=0", `${base}...HEAD`, "--", "DECISIONS.md"], {
-    encoding: "utf8",
-  });
-  return parseChangedLines(out);
-}
-
-function walk(dir, out = []) {
+/** skipDirs は dir の直下にだけ適用する（生成物のフォルダー名と同じ名前の深い階層は検査する） */
+function walk(dir, out = [], skipDirs = new Set()) {
   if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir)) {
     if (name === "node_modules" || name.startsWith(".")) continue;
     const p = join(dir, name);
     const st = statSync(p);
-    if (st.isDirectory()) walk(p, out);
-    else if (CODE_EXT.test(name)) out.push(p);
+    if (st.isDirectory()) {
+      if (!skipDirs.has(name)) walk(p, out);
+    } else if (CODE_EXT.test(name)) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -200,19 +231,25 @@ function deletedSince(base) {
 
 export function runPolicyCheck({ base, allowTestRemoval } = {}) {
   const errors = [];
-  const files = [...SCAN_ROOTS.flatMap((r) => walk(r)), ...ROOT_FILES.filter((f) => existsSync(f)), ...walk("tests")];
+  const files = [
+    ...SCAN_ROOTS.flatMap((r) => walk(r)),
+    ...ROOT_FILES.filter((f) => existsSync(f)),
+    ...walk(MOBILE_ROOT, [], MOBILE_SKIP_DIRS),
+    ...walk("tests"),
+  ];
   for (const file of files) {
     // ハーネス自身のテストは検出パターンを含むため、テスト規則（.only/.skip）のみ適用する
     const testRulesOnly = file.startsWith("tests/harness/");
     errors.push(...checkSource(readFileSync(file, "utf8"), file, { testRulesOnly }));
   }
-  if (existsSync("package.json")) {
-    errors.push(...checkPackageJson(JSON.parse(readFileSync("package.json", "utf8"))));
+  for (const pkgFile of PACKAGE_FILES) {
+    if (existsSync(pkgFile)) errors.push(...checkPackageJson(JSON.parse(readFileSync(pkgFile, "utf8")), pkgFile));
   }
   if (base) errors.push(...checkDeletedFiles(deletedSince(base), allowTestRemoval));
   if (base && existsSync("DECISIONS.md")) {
-    const changed = changedDecisionLines(base);
-    if (changed.size > 0) errors.push(...checkDecisionEntries(readFileSync("DECISIONS.md", "utf8"), changed));
+    const head = readFileSync("DECISIONS.md", "utf8");
+    const changed = changedDecisionIds(decisionsAtMergeBase(base), head);
+    if (changed.size > 0) errors.push(...checkDecisionEntries(head, changed));
   }
   return errors;
 }

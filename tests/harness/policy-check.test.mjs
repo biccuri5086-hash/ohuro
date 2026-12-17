@@ -3,7 +3,14 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkDecisionEntries, checkDeletedFiles, checkPackageJson, checkSource, parseChangedLines } from "../../scripts/harness/policy-check.mjs";
+import {
+  changedDecisionIds,
+  checkDecisionEntries,
+  checkDeletedFiles,
+  checkPackageJson,
+  checkSource,
+  isMobileFile,
+} from "../../scripts/harness/policy-check.mjs";
 
 const USE_CLIENT = '"use client";\n';
 // 検出対象の書き方をそのまま書くとこのファイル自体が違反になるため、実行時に組み立てる
@@ -47,6 +54,47 @@ describe("policy-check", () => {
     expect(checkPackageJson({ devDependencies: { "@react-three/fiber": "1" } })).toHaveLength(1);
     expect(checkPackageJson({ dependencies: { next: "16" } })).toEqual([]);
   });
+  describe("アプリ（mobile/。D-037・Issue #139）", () => {
+    it("mobile/ のファイルを判定する", () => {
+      expect(isMobileFile("mobile/App.tsx")).toBe(true);
+      expect(isMobileFile("mobile/src/shared/photo-check.ts")).toBe(true);
+      expect(isMobileFile("src/lib/photo-check/compare.ts")).toBe(false);
+      expect(isMobileFile("tests/mobile/shared.test.ts")).toBe(false);
+    });
+    it("外部AI API の参照を検出する", () => {
+      expect(checkSource(`fetch("https://${aiHost}/v1/responses")`, "mobile/src/photo.ts").join()).toContain("外部AI API");
+    });
+    it('"use client" がなくてもクライアントとして扱う（ガチャ・コインの抽選）', () => {
+      const src = "export function draw(){ return Math.random(); }";
+      expect(checkSource(src, "mobile/src/gacha/draw.ts").join()).toContain("クライアント");
+      expect(checkSource(src, "mobile/src/ui/sparkle.ts")).toEqual([]);
+    });
+    it("service_role の参照と EXPO_PUBLIC_ での公開を検出する", () => {
+      expect(checkSource("const k = process.env.SUPABASE_SERVICE_ROLE_KEY;", "mobile/src/a.ts")).toHaveLength(1);
+      expect(checkSource("process.env.EXPO_PUBLIC_SUPABASE_SERVICE_ROLE_KEY", "mobile/src/a.ts").join()).toContain(
+        "EXPO_PUBLIC_",
+      );
+    });
+    it("アプリから src/server の読み込みを検出する", () => {
+      expect(checkSource('import { draw } from "../../../src/server/gacha";', "mobile/src/a.ts")).toHaveLength(1);
+      expect(checkSource('const s = require("../../src/server/coins");', "mobile/src/a.ts")).toHaveLength(1);
+      expect(checkSource('import "../../src/server/coins";', "mobile/src/a.ts")).toHaveLength(1);
+      expect(checkSource('const m = await import("../../src/server/coins");', "mobile/src/a.ts")).toHaveLength(1);
+      expect(checkSource('export { judgeTowel } from "../../../src/lib/photo-check/config";', "mobile/src/a.ts")).toEqual(
+        [],
+      );
+    });
+    it("Storage 利用を検出する", () => {
+      expect(checkSource('supabase.storage.from("photos")', "mobile/src/a.ts")).toHaveLength(1);
+    });
+    it("mobile/package.json の 3D ライブラリを、ファイル名つきで検出する", () => {
+      expect(checkPackageJson({ dependencies: { "expo-three": "1" } }, "mobile/package.json").join()).toContain(
+        "mobile/package.json",
+      );
+      expect(checkPackageJson({ dependencies: { "react-native-filament": "1" } }, "mobile/package.json")).toHaveLength(1);
+      expect(checkPackageJson({ dependencies: { expo: "58" } }, "mobile/package.json")).toEqual([]);
+    });
+  });
   it("テスト削除は承認がなければ検出する", () => {
     const deleted = ["tests/harness/a.test.mjs", "src/lib/x.spec.ts", "docs/old.md"];
     expect(checkDeletedFiles(deleted, false)).toHaveLength(2);
@@ -82,75 +130,48 @@ describe("DECISIONS.md の承認の証跡（Issue #72）", () => {
     expect(checkDecisionEntries(entry("D-105", "提案（承認コメント待ち）", "未承認"))).toEqual([]);
   });
 
-  it("変更された行を含む記録だけを検査する（過去の記録は書き換えない）", () => {
+  it("ID を渡すと、その記録だけを検査する（過去の記録は書き換えない）", () => {
     const text = [entry("D-001", "承認", "人間が記録"), entry("D-106", "承認", "なし")].join("\n");
-    const second = text.split("\n").findIndex((l) => l.startsWith("## D-106")) + 1;
-    const errors = checkDecisionEntries(text, new Set([second + 2]));
+    const errors = checkDecisionEntries(text, new Set(["D-106"]));
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain("D-106");
-    // 変更のない記録（D-001）は検査しない。変更すれば検査する
-    expect(checkDecisionEntries(text, new Set()).length).toBe(0);
-    expect(checkDecisionEntries(text, new Set([2]))[0]).toContain("D-001");
-    // 前の記録の末尾の空行が変更に含まれても、前の記録は検査しない
-    const blank = second - 1;
-    expect(text.split("\n")[blank - 1]).toBe("");
-    expect(checkDecisionEntries(text, new Set([blank]))).toEqual([]);
+    expect(checkDecisionEntries(text, new Set())).toEqual([]);
+    expect(checkDecisionEntries(text, new Set(["D-001"]))[0]).toContain("D-001");
   });
 
-  it("証跡の行を消すだけの変更（削除だけのハンク）も、その記録の変更として検査する（Codex 指摘 PR #74）", () => {
-    const dir = mkdtempSync(join(tmpdir(), "policy-decisions-"));
-    try {
-      const git = (...args) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { encoding: "utf8" });
-      git("init", "-q");
-      const before = [entry("D-001", "承認", "人間が記録"), entry("D-107", "承認", url)].join("\n");
-      writeFileSync(join(dir, "DECISIONS.md"), before);
-      git("add", ".");
-      git("commit", "-q", "-m", "base");
-      const after = before.replace(`- 承認の証跡: ${url}\n`, "");
-      writeFileSync(join(dir, "DECISIONS.md"), after);
-      const diff = git("diff", "--unified=0", "--", "DECISIONS.md");
-      expect(diff).toMatch(/\+\d+,0 @@/);
-      const errors = checkDecisionEntries(after, parseChangedLines(diff));
-      expect(errors).toHaveLength(1);
-      expect(errors[0]).toContain("D-107");
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+  describe("変更された記録の見つけ方（記録ごとに中身を比べる。Codex 指摘 PR #74）", () => {
+    const base = [entry("D-001", "承認", "人間が記録"), entry("D-107", "承認", url)].join("\n");
 
-  it("削除だけのハンクは、削除した位置の前後の行を変更行として扱う", () => {
-    expect([...parseChangedLines("@@ -3 +2,0 @@\n")]).toEqual([2, 3]);
-    expect([...parseChangedLines("@@ -1 +0,0 @@\n")]).toEqual([1]);
-    expect([...parseChangedLines("@@ -5,0 +6,2 @@\n")]).toEqual([6, 7]);
-  });
+    it("変更がなければ空。新しい記録は変更として扱う", () => {
+      expect([...changedDecisionIds(base, base)]).toEqual([]);
+      expect([...changedDecisionIds(base, `${base}\n${entry("D-108", "提案", "未承認")}`)]).toEqual(["D-108"]);
+      expect([...changedDecisionIds("", base)]).toEqual(["D-001", "D-107"]);
+    });
 
-  it("空行・区切り線だけを消すハンクは、前後の記録を検査対象にしない（Codex 指摘 PR #74 の 2 件目）", () => {
-    expect([...parseChangedLines("@@ -36 +35,0 @@\n-\n")]).toEqual([]);
-    expect([...parseChangedLines("@@ -36,2 +35,0 @@\n-   \n----\n")]).toEqual([]);
-    expect([...parseChangedLines("@@ -36 +35,0 @@\n----\n")]).toEqual([]);
-    // 中身のある行を一緒に消したら、これまでどおり前後の行を変更行として扱う
-    expect([...parseChangedLines("@@ -36,2 +35,0 @@\n-\n-- 承認の証跡: x\n")]).toEqual([35, 36]);
-    // 続くハンクの中身は、前のハンクの判定に混ざらない
-    expect([...parseChangedLines("@@ -3 +2,0 @@\n-\n@@ -9 +8,0 @@\n-本文\n")]).toEqual([8, 9]);
-  });
+    it("証跡の行を消すと、その記録の変更として検査する（1 件目）", () => {
+      const after = base.replace(`- 承認の証跡: ${url}\n`, "");
+      const ids = changedDecisionIds(base, after);
+      expect([...ids]).toEqual(["D-107"]);
+      expect(checkDecisionEntries(after, ids)[0]).toContain("D-107");
+    });
 
-  it("過去の記録の間の空行を消すだけの PR は、その記録を検査しない（実際の git diff で再現）", () => {
-    const dir = mkdtempSync(join(tmpdir(), "policy-decisions-"));
-    try {
-      const git = (...args) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { encoding: "utf8" });
-      git("init", "-q");
-      const before = [entry("D-001", "承認", "人間が記録"), entry("D-002", "承認", "人間が記録")].join("\n");
-      writeFileSync(join(dir, "DECISIONS.md"), before);
-      git("add", ".");
-      git("commit", "-q", "-m", "base");
-      const after = before.replace("\n\n## D-002", "\n## D-002");
-      expect(after).not.toBe(before);
-      writeFileSync(join(dir, "DECISIONS.md"), after);
-      const diff = git("diff", "--unified=0", "--", "DECISIONS.md");
-      expect(diff).toMatch(/\+\d+,0 @@/);
-      expect(checkDecisionEntries(after, parseChangedLines(diff))).toEqual([]);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    it("証跡の行を空行に置き換えても、その記録の変更として検査する（3 件目）", () => {
+      const after = base.replace(`- 承認の証跡: ${url}`, "");
+      expect(after).not.toBe(base);
+      const ids = changedDecisionIds(base, after);
+      expect([...ids]).toEqual(["D-107"]);
+      expect(checkDecisionEntries(after, ids)[0]).toContain("D-107");
+    });
+
+    it("空行・区切り線・行末の空白だけの変更は、記録の変更とみなさない（2 件目）", () => {
+      expect([...changedDecisionIds(base, base.replace("\n\n## D-107", "\n## D-107"))]).toEqual([]);
+      expect([...changedDecisionIds(base, base.replace("\n## D-107", "\n---\n\n## D-107"))]).toEqual([]);
+      expect([...changedDecisionIds(base, base.replace("- 変更内容: 例", "- 変更内容: 例   "))]).toEqual([]);
+    });
+
+    it("中身の変更は、行の並びがずれていても正しい記録に結びつける", () => {
+      const after = `${entry("D-000", "提案", "未承認")}\n${base.replace("人間が記録", "書き換え")}`;
+      expect([...changedDecisionIds(base, after)].sort()).toEqual(["D-000", "D-001"]);
+    });
   });
 });

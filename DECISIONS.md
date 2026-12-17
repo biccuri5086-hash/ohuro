@@ -603,3 +603,115 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 影響する文書・コード: SECURITY.md（5 章）
 - 保留:
   - Supabase・Vercel など各サービスの OIDC 対応状況の公式文書での確認（導入を決めるとき）
+
+## D-037: 配布形式を PWA から Expo（React Native）のストアアプリに変える（Issue #133）
+- 日付: 2026-12-12
+- 状態: 承認（所有者が 2026-12-12 のセッション内で決定。本記録を含む PR のマージで確定）。番号は、未マージの PR #117（D-034）・#132（D-035・D-036）と重ならないよう D-037 とした
+- 種別: 仕様変更（配布形式・技術構成・開発の進め方）
+- 提案者: 所有者（アプリにしたい）、Claude Code（Web を包む案と作り直す案の比較、費用の調査）
+- 承認者: 所有者（2026-12-12 のセッション内で「EXPOに変更する形でお願いしたいです」「早めてください」「できれば同時に出したいです」「（画面は）外す方向でお願いします」と回答。Mac は持っていない。Issue #133 に `status:approved`）
+- 承認の証跡: Issue #133、セッション内の所有者の回答、本記録を含む PR
+- 変更内容:
+  1. 配布形式を「PWA を第一候補」から「**Expo（React Native）で作る iPhone・Android のストアアプリ**」に変える
+  2. LP・事前登録・サーバー側（API・Supabase・コイン／ガチャ／報酬の確定）は Next.js のまま残す。
+     「フロントエンド: Next.js / React（確定）」を「LP・Web は Next.js / React、アプリは React Native（Expo）」に改める
+  3. Mac がないため、アプリのビルドは EAS Build（Expo のクラウドのビルド）で行う。無料プランから始める
+  4. 写真チェックの方針（人物を撮らない・端末内で判定・外部 AI に送らない・元画像を保存しない。PHOTO-3〜8）は変えない。
+     ブラウザ版の MediaPipe（`@mediapipe/tasks-vision`）は React Native のアプリにはそのまま使えないため、アプリ用の端末内の画像認識を選び直す（採用する部品は利用条件を確認して所有者が承認する）
+  5. 費用が発生する登録・プラン（Apple Developer Program 年 99 ドル、Google Play の登録 1 回 25 ドル、EAS の有料プラン月 19 ドル〜）は、それぞれ着手前に所有者の承認を得る（COST_POLICY.md）
+  6. iPhone と Android は**同時に公開する**ことを目指す（公開の時期・Gate の判断は別途所有者が行う）
+  7. **D-029 の一部変更**: Gate 0 の判定を待たずに、アプリへの移行の作業（Expo の土台づくり、既存の画面・写真チェックの試作のアプリへの移植）に着手してよい。
+     Gate 1 の測定のやり直し（評価用写真の撮影）と追加学習は、D-029 のとおり Gate 0 の判定まで止める（所有者の「早めてください」を、移行の作業についての回答と解釈した。違う場合は所有者が訂正する）
+  8. 2D のみ・3D 禁止など、ゲーム表現の決定は変えない
+  9. 作業中の PR #120（ログイン）・#131（入浴の記録）は、**Next.js の画面を外し**、DB・RLS・サーバー側だけを取り込む。画面は Expo で作る（所有者が 2026-12-12 に「外す方向でお願いします」と回答）。
+     今の画面は Server Actions（Next.js の画面から使う仕組み）を使っているため、アプリから使う処理は API（Route Handlers）にする。
+     各 PR をどう直すか（その PR の中で外すか、作り直すか）は、それぞれの Issue（#118・#119）で決める
+- 変更理由: 入浴予定の通知を確実に届け、ストアのアプリとして使えるようにするため（所有者の希望）。iPhone の PWA はホーム画面に追加しないと通知が届かない。
+  現時点ではアプリの画面のコードが少なく（写真チェックの試作が約 660 行）、作り直しの量が小さいため、包む案（Capacitor）ではなく作り直す案を選んだ
+- 影響する文書・コード: PRODUCT_REQUIREMENTS.md（2 章・DIFF-5・未確定事項）、ARCHITECTURE.md（1 章）、COST_POLICY.md（2 章）、README.md、
+  src/app/page.tsx（FAQ の「PWA」の記述。広告の配信が終わる 2026-12-19 以降に直す。配信中に LP を変えると Gate 0 の条件が変わるため）、
+  `.claude/skills/_shared/ohuro-brief.md`（ハーネスのため `approved:harness-change` の PR で直す）、Issue #57（ストア配信の方針。本記録で方針を決めた）
+- 保留:
+  - アプリ用の端末内の画像認識の部品、対応する OS の版（実装の Issue で決める）
+  - ストアの要件への対応（アプリ内からのアカウント削除、ガチャの排出率の表示、カメラ・データ利用の申告、Google Play の公開前のテスト）。申請前に最新の規約で確認する
+  - 実装に Codex（現在は監査役）・Antigravity も使うか（使う場合はハーネスの変更として記録する。実装した側がその PR を監査しない形にする）
+
+## D-038: アプリのログインは、メールに届く 6 桁のコードにする（#118 の「メールのリンク」を置き換える。Issue #137）
+- 日付: 2026-12-12
+- 状態: 承認（所有者が 2026-12-12 のセッション内で決定。本記録を含む PR のマージで確定）。番号は、未マージの PR #134（D-037）・#132（D-035・D-036）・#117（D-034）と重ならないよう D-038 とした
+- 種別: 仕様変更（ログインの方法）
+- 提案者: Claude Code（アプリではリンクからアプリに戻す設定が要り、コードのほうが確実に動きやすいため）
+- 承認者: 所有者（2026-12-12 のセッション内で、A「メールのリンクのまま」・B「メールに届く 6 桁のコード」の選択に「B」と回答。Issue #137 に `status:approved`）
+- 承認の証跡: Issue #137 のコメント、セッション内の所有者の回答、本記録を含む PR
+- 変更内容:
+  1. アプリのログインを、Supabase Auth の**メールに届く 6 桁のコードを入力する方法**にする（パスワードは使わない点は #118 と同じ）
+  2. Issue #118 の「メールのリンク（パスワードなし）」を置き換える。PR #120 の Web のログインの画面（`/login`・`/auth/callback`）は使わない（D-037 の 9）
+  3. プロフィールのテーブル（`public.profiles`）と RLS は、PR #120 のものをそのまま使う
+- 変更理由: アプリでメールのリンクを使うには、リンクからアプリに戻る設定（ディープリンク）と Supabase 側の戻り先の登録が要り、端末やメールのアプリによって動かないことがある。コードの入力は設定が少なく、確実に動きやすい（推測を含む。実機では未検証）
+- 影響する文書・コード: SECURITY.md（3.1）、DATA_HANDLING.md、`mobile/`、`src/lib/app/auth.ts`、`supabase/migrations/20261211000000_app_profiles.sql`
+- 保留:
+  - Supabase のメールの文面をコードの形にする設定（Magic Link と Confirm sign up の両方。所有者が行う。SECURITY.md 3.1）
+  - PR #120 を閉じるかどうか（本 PR の確定後に所有者が判断する）
+
+## D-039: 実装の担当に Codex と Antigravity を加え、並列で開発する（D-037 の保留を決める。Issue #144）
+- 日付: 2026-12-12
+- 状態: 承認（所有者が 2026-12-12 のセッション内で決定し、Issue #144 に `status:approved`・`approved:harness-change` を付けた。本記録を含む PR のマージで確定）。番号は、未マージの PR #142（D-038）・#132（D-035・D-036）・#117（D-034）と重ならないよう D-039 とした
+- 種別: ハーネスの変更（担当と監査の分担）・監査の例外承認（`audit:human-override`）
+- 監査の上書き: 本 PR（#147）は main の取り込みのたびに再監査が必要になり、Codex への監査依頼が COST_POLICY の上限（1 PR あたり 4 回）に達した。4 回の監査はすべて指摘なし（最後は 9a34ddd）。その後の head は main（PR #145 まで）の取り込みのみで、本 PR の内容の変更はない。所有者が 2026-12-16 のセッション内で「#147 の再監査は上書き承認で進めてください」と回答し、`audit:human-override` での通過を承認した（ラベルの付与とマージは所有者が行う）
+- 承認の証跡: Issue #144 とそのコメント、セッション内の所有者の回答（「Codex と分業して作業をしてほしい」「Antigravity にも分業を依頼してほしい」、Codex の PR の監査者を問う質問への回答「Antigravity にお願いしたい」「Antigravity で開発をする場合はトークンの空き容量の多い方へ依頼したい」）
+- 変更内容:
+  1. 実装の担当を 3 つにする。Claude Code（`claude/` ブランチ）、Codex（`codex/` ブランチ）、Antigravity（`antigravity/` ブランチ）。どれも承認済み Issue の範囲だけを、1 Issue = 1 担当 = 1 ブランチで作る。着手前に Issue にコメントで担当を書く
+  2. 監査の担当（実装した側は自分の PR を監査しない）:
+     - Claude Code・Antigravity が実装した PR → Codex（今までと同じ。`@codex review`）
+     - Codex が実装した PR（`codex/`）→ **Antigravity**。Antigravity は AGENTS.md の報告書式（`ohuro-audit` ブロック）で、所有者の GitHub アカウントから投稿する
+  3. 監査ゲートは `codex/` のブランチでは Codex の監査を使わず、所有者のアカウントの `ohuro-audit` だけを信頼する（`.github/audit-gate.json` の `branchAuditors`）。それ以外のブランチでは今までどおり Codex だけを信頼する
+  4. **Claude Code は `codex/` の PR に監査結果（`ohuro-audit`）を投稿しない**。Claude Code も所有者のアカウントで GitHub に書き込むため、仕組みでは Antigravity と区別できない。この約束は CLAUDE.md 3 章に書き、守れないおそれを見つけたら所有者に報告する
+  5. Antigravity で開発・監査するときは、そのとき**残りの利用量（トークン）が多いモデル**を選ぶ（所有者の指示）。どのモデルを使ったかを PR または監査結果に書く
+  6. 禁止事項・承認が必要なこと・開発の流れ（CLAUDE.md 2〜5 章）は、Codex・Antigravity にも同じく適用する（AGENTS.md「実装の担当」）
+  7. 共通で触るファイル（`mobile/App.tsx`・`mobile/package.json`・`package-lock.json`・`DECISIONS.md`）は、後からマージする側が取り込んで合わせる
+- 変更理由: 並列で開発を進めるため（所有者の希望）。実装した側が自分を監査しない形で、監査の独立性を保つ
+- 影響する文書・コード: CLAUDE.md（2 章・3 章）、AGENTS.md（実装の担当・Antigravity による監査）、`.github/audit-gate.json`、`scripts/harness/audit-gate.mjs`、`tests/harness/audit-gate.test.mjs`
+- 保留:
+  - 所有者のアカウントの監査結果を、Antigravity が書いたものと仕組みで確かめる方法（Antigravity 専用の GitHub アカウントや GitHub App を使うか。使う場合は費用と管理を所有者が判断する）
+  - Codex・Antigravity の利用料金・上限（COST_POLICY.md。所有者が各サービスで確認する）
+
+## D-043: 事前登録 LP を既存イラスト中心の 9 セクション構成に再設計し、監査上限到達時の人間による上書き承認（PR #156）を記録する
+- 日付: 2026-12-15
+- 状態: 承認・公開済み（所有者が PR #156 を承認し、2026-12-15 00:35:54 JST にマージ済み。本記録を含む PR のマージで文書を確定）。番号は、未マージの PR #142（D-038）・#147（D-039）・#148（D-040）・#149（D-041）・#151（D-042）と重ならないよう D-043 とした
+- 種別: LP の見た目・導線の改善（D-018 の一部変更）・監査の例外承認（`audit:human-override`）
+- 提案者: 所有者（LP 改善・CVR 最適化の要件提示）、Antigravity（既存素材を用いた 9 セクション設計・実装・計測監査）
+- 承認者: 所有者（セッション内で改善後の内容に「この修正後のもんでお願いします」と回答し、PR #156 に `audit:human-override` ラベルを付与してマージ）
+- 承認の証跡: PR #156（https://github.com/biccuri5086-hash/ohuro/pull/156 、マージコミット `2011087`）、PR #156 への `audit:human-override` ラベル付与（所有者操作）、セッション内の所有者の回答
+- 変更内容:
+  1. LP を「文章で仕様を説明する構成」から「既存 2D イラスト中心の 9 セクション構成」（ファーストビュー、事前登録限定特典、3 ステップ、お湯わらし図鑑、2D マイホーム・家具、先延ばし対策、タオル撮影図解、事前登録フォーム、アコーディオン式 FAQ）へ再設計し、各セクションの説明文を 43.1% 削減（664 字 → 378 字）した
+  2. **D-018 の一部変更**: 初回訪問時の開始演出「のれんをくぐる」（`NorenIntro`）の表示範囲を、画面全体の覆い（`position: fixed`）からファーストビューの温泉イラスト枠内（`position: absolute`）に変更し、広告から開いた直後にサービス名・キャッチコピー・事前登録特典・登録ボタンを視認できるようにした（3 秒以内・タップでスキップ可・動きを減らす設定での非表示・`localStorage` の `ohuro_noren_seen` 仕様は維持）
+  3. スマートフォン用の下部固定 CTA（FV ボタン表示中・フォーム表示中・フォーム入力フォーカス中は自動非表示、既存の `cta_click` イベントを共有）および事前登録フォームの必須/任意バッジ・エラー時の該当欄フォーカス誘導を追加した。バックエンド API・DB・RLS・同意文面（`CONSENT_VERSION = "2026-12-03-draft"`）・計測イベントの定義と重複除外仕様は変更していない
+  4. **監査の上書き承認（`audit:human-override`）**: PR #156 にて CI 全ジョブ（`quality`・`db-test`・`e2e`・`dependency-audit`）・`PR Guard`・`Vercel` Preview がすべて成功したのち `@codex review` を実行したが、`chatgpt-codex-connector[bot]` が Codex Cloud 側のレビュー利用上限（`You have reached your Codex usage limits for code reviews.`）に達して完了できなかったため、所有者が差分とテスト結果を確認のうえ `audit:human-override` ラベルを付与してマージした
+- 変更理由: Gate 0 の広告配信中におけるスマートフォンでのファーストビュー離脱を抑え、既存イラストの魅力と登録導線を改善して事前登録率（CVR）を高めるため。また、Codex Cloud の利用枠回復待ちによって配信中の LP 改善反映が滞ることを避けるため
+- 結果の読み方への影響:
+  - 本番への切り替え（2026-12-15 00:36 JST、コミット `2011087`）の前後で LP の構成とページ丈が変わるため、ファネルおよび LP 登録率は切り替え時刻の前後を分けて読む。特に `scroll_50` は同じ 50% でも到達しているセクションが前後で異なる
+- 影響する文書・コード: DECISIONS.md、EXPERIMENT_PLAN.md（4.9）。コード変更（`src/app/page.tsx`、`src/app/globals.css`、`src/components/lp/SignupForm.tsx`、`src/components/lp/Tracking.tsx`、`scripts/art/shots.config.mjs`、`tests/e2e/waitlist.spec.ts`）は PR #156 で反映済み
+- 保留:
+  - 切り替え後の広告流入における実機挙動・登録率の推移の確認
+
+## D-044: PR #115（開発用の依存の脆弱性の修正）の監査上書き（Issue #114）
+- 日付: 2026-12-16
+- 状態: 承認（所有者が 2026-12-16 のセッション内で決定。ラベルの付与とマージは所有者が行う）。番号は、未マージの PR #148（D-040）・#149（D-041）・#151（D-042）と重ならないよう D-044 とした
+- 種別: 監査の例外承認（`audit:human-override`）
+- 承認の証跡: セッション内の所有者の回答（「#114 は PR #115 を仕上げてください」「#115 も上書き承認で進めてください」）
+- 内容: PR #115 は main の取り込みのたびに再監査が必要になり、Codex への監査依頼が COST_POLICY の上限（1 PR あたり 4 回）に達した。4 回の監査はすべて指摘なし（最後は 78727e4）。その後の head は main（PR #147 まで）の取り込みと本記録の追加のみで、変更は今も package-lock.json の cross-spawn 7.1.2・minimatch 11.0.12 だけ。ローカルで `npm audit` が 0 件、`npm run verify` が成功
+- 影響する文書・コード: DECISIONS.md、package-lock.json
+- 保留:
+  - GitHub の警告にあった「高 1 件」が `npm audit` で見つからない件（所有者が Security タブで確認する。PR #115 の本文に記載）
+  - main の取り込みだけで再監査が必要になり、監査依頼の上限に達しやすい問題（PR #142・#147・#115 で発生）の扱い
+
+## D-045: PR #146（CI にアプリ（mobile/）の検査を加える）の監査上書き（Issue #139）
+- 日付: 2026-12-16
+- 状態: 承認（所有者が 2026-12-16 のセッション内で決定。ラベルの付与とマージは所有者が行う）。番号は、未マージの PR #148（D-040）・#149（D-041）・#151（D-042）と重ならないよう D-045 とした
+- 種別: 監査の例外承認（`audit:human-override`）
+- 承認の証跡: セッション内の所有者の回答（「それでお願いします／ラベルもつけました」。PR #146 の選択肢 D＝`audit:human-override` での通過への回答）。ラベル `audit:human-override` は所有者が 2026-12-16 08:05 UTC に PR #146 へ付与
+- 内容: PR #146 は main の取り込みのたびに再監査が必要になり、Codex への監査依頼が COST_POLICY の上限（1 PR あたり 4 回）を超えて 5 回になった。5 回の監査はすべて指摘なし（最後は 1184927。ただし最後の要約の `codex-review-state` が `has_any_findings`・`has_unresolved_findings` とも null で、`scripts/harness/audit-gate.mjs` が null を未解決の指摘として扱うため Audit Gate が失敗した。受領コメントは「指摘なし」、指摘のスレッドは 0 件）。その後の head は main（PR #115 まで）の取り込みと本記録の追加のみで、PR の内容（`.github/workflows/ci.yml`・`scripts/harness/` の 2 ファイル・`tests/harness/` の 2 ファイル・CLAUDE.md・`.claude/skills/_shared/ohuro-brief.md`・TEST_PLAN.md・ARCHITECTURE.md・COST_POLICY.md）は変わっていない。ローカルで `npm run verify` と `npm --prefix mobile run verify` が成功
+- 影響する文書・コード: DECISIONS.md（PR #146 の変更は上記のとおり）
+- 保留:
+  - Codex の要約が null を返したときの Audit Gate の扱いの見直し（別 Issue）
+  - main の取り込みだけで再監査が必要になり、監査依頼の上限に達しやすい問題（PR #142・#147・#115・#146 で発生）の扱い
