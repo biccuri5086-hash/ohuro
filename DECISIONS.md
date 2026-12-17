@@ -735,5 +735,6 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 保留:
   - 項目 2（4.5 の条件）を採用するか。採用しない場合は 4.7 の 1 番の最後の一文を削除する
   - 効果の測り直し（#127 と同じ方法）。効果は未計測
-  - **ルールセット `main-protection` の「マージ前にブランチを最新にする」（strict）を外すか**（所有者の GitHub 設定。TOKEN_USAGE.md 7 章の案 A・B・C）
+  - ルールセット `main-protection` の「マージ前にブランチを最新にする」（strict）: **所有者が 2026-12-17 に外した（案 A）**。API で `strict: false`・必須チェック 4 つ（quality・dependency-audit・guard・audit-gate / independent-audit）が残っていることを確認済み。効果（再監査の回数の減少）は未計測。承認の証跡: セッション内の所有者の回答（「外す」「外しました」）
+  - Issue #160（案 B: 監査の引き継ぎ）は、案 A の効果を見てから要否を判断する
   - コネクタの整理（TOKEN_USAGE.md 6 章）、スキルの説明文の短縮
