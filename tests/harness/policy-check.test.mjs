@@ -44,6 +44,8 @@ describe("policy-check", () => {
     expect(checkSource(`${dot("only")}("x", () => {});`, "tests/a.test.ts")).toHaveLength(1);
     expect(checkSource(`${dot("skip")}("x", () => {});`, "tests/a.test.ts")).toHaveLength(1);
     expect(checkSource(`${dot("skip")}("x", () => {}); // policy:allow-skip D-004`, "tests/a.test.ts")).toEqual([]);
+    expect(checkSource(`${dot("skip")}("x", () => {}); // policy:allow-skip D-7-1`, "tests/a.test.ts")).toEqual([]);
+    expect(checkSource(`${dot("skip")}("x", () => {}); // policy:allow-skip D-123-0`, "tests/a.test.ts")).toHaveLength(1);
   });
   it("testRulesOnly ではテスト規則のみ適用する", () => {
     const src = `"${aiHost}"\n${dot("only")}("x", () => {});`;
