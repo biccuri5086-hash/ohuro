@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { checkDeletedFiles, checkPackageJson, checkSource, isMobileFile } from "../../scripts/harness/policy-check.mjs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  changedDecisionIds,
+  checkDecisionEntries,
+  checkDeletedFiles,
+  checkPackageJson,
+  checkSource,
+  isMobileFile,
+} from "../../scripts/harness/policy-check.mjs";
 
 const USE_CLIENT = '"use client";\n';
 // 検出対象の書き方をそのまま書くとこのファイル自体が違反になるため、実行時に組み立てる
@@ -88,5 +99,79 @@ describe("policy-check", () => {
     const deleted = ["tests/harness/a.test.mjs", "src/lib/x.spec.ts", "docs/old.md"];
     expect(checkDeletedFiles(deleted, false)).toHaveLength(2);
     expect(checkDeletedFiles(deleted, true)).toEqual([]);
+  });
+});
+
+describe("DECISIONS.md の承認の証跡（Issue #72）", () => {
+  const entry = (id, state, evidence) => [`## ${id}: 例`, "- 日付: 2026-12-03", `- 状態: ${state}`, `- 承認の証跡: ${evidence}`, "- 変更内容: 例", ""].join("\n");
+  const url = "https://github.com/biccuri5086-hash/ohuro/pull/70#issuecomment-7383343762";
+
+  it("「承認」なのに GitHub のコメントの URL がなければ検出する", () => {
+    const errors = checkDecisionEntries(entry("D-100", "承認", "セッション内の所有者の回答"));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("D-100");
+  });
+
+  it("「決定」も承認と同じに扱い、URL がなければ検出する", () => {
+    expect(checkDecisionEntries(entry("D-101", "決定（所有者がセッション内で選択）", "Issue #38"))).toHaveLength(1);
+  });
+
+  it("承認コメント・レビューコメントの URL があれば通す", () => {
+    expect(checkDecisionEntries(entry("D-102", "承認", `所有者の承認コメント ${url}`))).toEqual([]);
+    const review = "https://github.com/o/r/pull/1#discussion_r4787105455";
+    expect(checkDecisionEntries(entry("D-103", "承認", review))).toEqual([]);
+  });
+
+  it("PR や Issue そのものの URL だけでは承認の証跡にならない", () => {
+    expect(checkDecisionEntries(entry("D-104", "承認", "https://github.com/o/r/pull/70"))).toHaveLength(1);
+  });
+
+  it("「提案」は URL がなくても通す", () => {
+    expect(checkDecisionEntries(entry("D-105", "提案（承認コメント待ち）", "未承認"))).toEqual([]);
+  });
+
+  it("ID を渡すと、その記録だけを検査する（過去の記録は書き換えない）", () => {
+    const text = [entry("D-001", "承認", "相談役が記録"), entry("D-106", "承認", "なし")].join("\n");
+    const errors = checkDecisionEntries(text, new Set(["D-106"]));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("D-106");
+    expect(checkDecisionEntries(text, new Set())).toEqual([]);
+    expect(checkDecisionEntries(text, new Set(["D-001"]))[0]).toContain("D-001");
+  });
+
+  describe("変更された記録の見つけ方（記録ごとに中身を比べる。Codex 指摘 PR #74）", () => {
+    const base = [entry("D-001", "承認", "相談役が記録"), entry("D-107", "承認", url)].join("\n");
+
+    it("変更がなければ空。新しい記録は変更として扱う", () => {
+      expect([...changedDecisionIds(base, base)]).toEqual([]);
+      expect([...changedDecisionIds(base, `${base}\n${entry("D-108", "提案", "未承認")}`)]).toEqual(["D-108"]);
+      expect([...changedDecisionIds("", base)]).toEqual(["D-001", "D-107"]);
+    });
+
+    it("証跡の行を消すと、その記録の変更として検査する（1 件目）", () => {
+      const after = base.replace(`- 承認の証跡: ${url}\n`, "");
+      const ids = changedDecisionIds(base, after);
+      expect([...ids]).toEqual(["D-107"]);
+      expect(checkDecisionEntries(after, ids)[0]).toContain("D-107");
+    });
+
+    it("証跡の行を空行に置き換えても、その記録の変更として検査する（3 件目）", () => {
+      const after = base.replace(`- 承認の証跡: ${url}`, "");
+      expect(after).not.toBe(base);
+      const ids = changedDecisionIds(base, after);
+      expect([...ids]).toEqual(["D-107"]);
+      expect(checkDecisionEntries(after, ids)[0]).toContain("D-107");
+    });
+
+    it("空行・区切り線・行末の空白だけの変更は、記録の変更とみなさない（2 件目）", () => {
+      expect([...changedDecisionIds(base, base.replace("\n\n## D-107", "\n## D-107"))]).toEqual([]);
+      expect([...changedDecisionIds(base, base.replace("\n## D-107", "\n---\n\n## D-107"))]).toEqual([]);
+      expect([...changedDecisionIds(base, base.replace("- 変更内容: 例", "- 変更内容: 例   "))]).toEqual([]);
+    });
+
+    it("中身の変更は、行の並びがずれていても正しい記録に結びつける", () => {
+      const after = `${entry("D-000", "提案", "未承認")}\n${base.replace("相談役が記録", "書き換え")}`;
+      expect([...changedDecisionIds(base, after)].sort()).toEqual(["D-000", "D-001"]);
+    });
   });
 });

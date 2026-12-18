@@ -137,6 +137,78 @@ test.describe("写真チェックの試作（G1-2）", () => {
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
   });
 
+  test("判定の間違いの報告（#87）: 押さなくても進め、押すと判定結果だけを端末に残し、消せる", async ({ page }) => {
+    const origin = new URL(E2E.baseUrl).origin;
+    const requests: { url: string; method: string; body: number }[] = [];
+    page.on("request", (r) => requests.push({ url: r.url(), method: r.method(), body: r.postDataBuffer()?.length ?? 0 }));
+
+    await page.goto("/lab/photo-check");
+    const first = await drawPattern(page, 0);
+    const second = await drawPattern(page, 1);
+    const before = requests.length;
+
+    await page.getByTestId("before-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: first });
+    const result = page.getByTestId("photo-result").first();
+    await expect(result).toBeVisible({ timeout: 45_000 });
+    // 押さなくても 2 枚目に進める（報告は任意）
+    await page.getByTestId("after-file").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: second });
+    await expect(page.getByTestId("compare-result")).toBeVisible({ timeout: 45_000 });
+    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+    await expect(page.getByTestId("misjudge-log")).toHaveCount(0);
+
+    // 1 枚目の結果で知らせる（判定に応じたボタンが 1 つだけ出る）
+    const button = result.getByTestId("misjudge-report");
+    await expect(button).toHaveText(/タオルなのに通らなかった|タオルではないのに通った/);
+    const label = await button.textContent();
+    await button.click();
+    await expect(result.getByTestId("misjudge-thanks")).toBeVisible();
+    await expect(result.getByTestId("misjudge-report")).toHaveCount(0);
+    await expect(page.getByTestId(label === "タオルなのに通らなかった" ? "misjudge-missed" : "misjudge-false-pass")).toHaveText("1 回");
+
+    // 残したのは決まったキーの、決まった項目だけ（画像・特徴なし）
+    const raw = await page.evaluate(() => ({ keys: Object.keys(localStorage), value: localStorage.getItem("ohuro_lab_misjudge_log") ?? "" }));
+    expect(raw.keys).toEqual(["ohuro_lab_misjudge_log"]);
+    expect(raw.value).not.toMatch(/data:|base64|image\//i);
+    const log = JSON.parse(raw.value);
+    expect(log).toHaveLength(1);
+    expect(Object.keys(log[0]).sort()).toEqual(["at", "bathTowelScore", "kind", "model", "verdict"]);
+
+    // 再読み込みしても件数が残る
+    await page.reload();
+    await expect(page.getByTestId("misjudge-log")).toBeVisible();
+
+    // 通信は自分のオリジンからの読み込み（GET・本文なし）だけ
+    for (const r of requests.slice(before)) {
+      expect(new URL(r.url).origin, r.url).toBe(origin);
+      expect(r.method, r.url).toBe("GET");
+      expect(r.body, r.url).toBe(0);
+    }
+
+    // 「記録を消す」で消える
+    await page.getByTestId("misjudge-clear").click();
+    await expect(page.getByTestId("misjudge-log")).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  });
+
+  test("判定の間違いの報告（#87）: 保存できないときは知らせ、未報告のまま残す", async ({ page }) => {
+    await page.goto("/lab/photo-check");
+    const first = await drawPattern(page, 0);
+    await page.getByTestId("before-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: first });
+    const result = page.getByTestId("photo-result").first();
+    await expect(result).toBeVisible({ timeout: 45_000 });
+    // 保存できる量の上限に達した状態を再現する
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("full", "QuotaExceededError");
+      };
+    });
+    await result.getByTestId("misjudge-report").click();
+    await expect(page.getByRole("alert").filter({ hasText: "記録を残せませんでした" })).toBeVisible();
+    await expect(result.getByTestId("misjudge-report")).toBeVisible();
+    await expect(result.getByTestId("misjudge-thanks")).toHaveCount(0);
+    await expect(page.getByTestId("misjudge-log")).toHaveCount(0);
+  });
+
   test("外部への通信は CSP で止まる（MediaPipe の利用状況の送信を想定）", async ({ page }) => {
     await page.goto("/lab/photo-check");
     const outcome = await page.evaluate(async () => {
