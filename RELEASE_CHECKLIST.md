@@ -1,6 +1,6 @@
 # RELEASE_CHECKLIST.md — 公開・Gate 通過・ハーネス初期設定のチェックリスト
 
-すべての項目は **人間が確認・承認** する。AI は確認結果の下書きまで。
+すべての項目は **相談役が確認・承認** する。AI は確認結果の下書きまで。
 
 ## A. ハーネス初期設定（所有者が GitHub 設定画面で実施）
 
@@ -40,13 +40,13 @@
 ### A-4. ラベル作成（Issues → Labels）
 | ラベル | 付与者 | 意味 |
 |---|---|---|
-| `status:approved` | 人間 | Claude Code が着手してよい Issue |
-| `approved:harness-change` | 人間 | ハーネス・CI・権限の変更を承認 |
-| `approved:test-removal` | 人間 | テスト削除を承認（DECISIONS.md 記録） |
-| `audit:medium-accepted` | 人間 | Medium 指摘への対応判断済み（DECISIONS.md 記録） |
-| `audit:human-override` | 人間 | 監査ゲートの上書き（例外。DECISIONS.md 記録必須） |
-| `human:continue-fix-loop` | 人間 | 修正ループ上限後の継続を許可 |
-| `gate:0`〜`gate:5` | 人間 / AI | 対象 Gate の分類 |
+| `status:approved` | 相談役 | Claude Code が着手してよい Issue |
+| `approved:harness-change` | 相談役 | ハーネス・CI・権限の変更を承認 |
+| `approved:test-removal` | 相談役 | テスト削除を承認（DECISIONS.md 記録） |
+| `audit:medium-accepted` | 相談役 | Medium 指摘への対応判断済み（DECISIONS.md 記録） |
+| `audit:human-override` | 相談役 | 監査ゲートの上書き（例外。DECISIONS.md 記録必須） |
+| `human:continue-fix-loop` | 相談役 | 修正ループ上限後の継続を許可 |
+| `gate:0`〜`gate:5` | 相談役 / AI | 対象 Gate の分類 |
 
 ### A-5. Codex 連携（所有者の Codex 設定画面で実施）
 - [ ] Codex の GitHub 連携でこのリポジトリへのアクセスを許可し、コードレビューを有効化
@@ -76,7 +76,7 @@
 - [ ] 未解決問題が一覧化されている
 - [ ] 発生した費用が記録されている
 - [ ] 次の Gate に進む条件が満たされている
-- [ ] 人間の承認が DECISIONS.md に記録されている（AI だけで通過を決めない）
+- [ ] 相談役の承認が DECISIONS.md に記録されている（AI だけで通過を決めない）
 
 ## C. 本番公開チェック
 
