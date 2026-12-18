@@ -822,6 +822,10 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
   - D-039（PR #147）の「Codex の PR は Antigravity が監査」と、当初の依頼の「Codex 実装 → Claude 優先、Gemini 予備」が食い違っていた。所有者の判断（2026-12-16、PR #147 のセッション内。原文「担当の決め方は自動で codex の監査は Antigravity でお願いします／監査ゲートは 147 の方でこんな感じにお願いします／あとは 148 でお願いします」）により、担当の決め方は本記録の自動選定、Codex の PR の監査は Antigravity、監査ゲートは D-039 の実装とする。D-039 で Claude Code は `codex/` の PR に `ohuro-audit` を投稿しないため、Claude は Codex 実装の予備監査にもしない
   - Audit Gate は D-039 の実装（`branchAuditors`）をそのまま使い、本記録では変えない。予備の監査担当（Claude 実装の予備 Gemini、Gemini 実装の予備 Claude）の結果は Audit Gate が信頼しないため、使ったときは所有者が結果を確かめて `audit:human-override` で判断する
   - 最初の実装担当とブランチの接頭辞（`claude/`・`codex/`・`antigravity/`）を合わせ、合わなければ開始しない。`codex/` ブランチでは Antigravity 以外を監査に選ばない（`auditor.branchRules`）。Audit Gate の信頼境界がブランチ名で決まるため（Antigravity の監査 2026-12-16 の H3 への対応）
+- 監査の経過と Medium の扱い（所有者の判断 2026-12-18）:
+  - Codex の監査 2 回（33313a0・659e907）は指摘なし。3 回目は Codex の利用上限で中断。Antigravity の監査（932b719）で High 3 件などの指摘 → 修正 1 回目（415f0c0）→ 再監査（Antigravity 上の Claude Sonnet 5.5。Gemini の週間の残量が 0% のため。実装担当と同じ系統で独立性は限定的）で pass（Critical 0・High 0・Medium 1・Low 5）
+  - Medium（N-M1: Windows での CLI の起動）と Low 5 件は、所有者の判断（原文「Medium を別 Issue に」）により本 PR では直さず Issue #189 で扱う。残量の取得は失敗すると不明として扱うため、担当を誤って選ぶことはない
+  - Audit Gate は `claude/` ブランチで Antigravity の結果を信頼しないため、通過には所有者の `audit:medium-accepted` と `audit:human-override` が必要。再監査の後の head は main の取り込みと本記録だけ
 - 影響する文書・コード: CLAUDE.md（1 章・4.6）、AGENTS.md、GEMINI.md（新規）、ARCHITECTURE.md（3 章）、`docs/harness/AGENT_ROUTING.md`、
   `scripts/harness/agent-router.mjs`・`agent-quota.mjs`、`.github/agent-routing.json`、`.gitignore`
 - 保留:
