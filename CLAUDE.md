@@ -25,6 +25,7 @@
 | `COST_POLICY.md` | 予算・実行上限・停止ルール |
 | `RELEASE_CHECKLIST.md` | 公開・Gate通過の確認項目 |
 | `DECISIONS.md` | 決定・仕様変更・例外承認の記録（追記のみ） |
+| `docs/art/` | 2D アート規格・素材の制作と検査・画面比較の手順（案と承認済み方針を区別） |
 | `AGENTS.md` | 独立監査（Codex）の手順と報告書式 |
 | `CLAUDE.md` | Claude Code の作業手順と禁止事項（本書） |
 
