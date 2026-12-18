@@ -155,7 +155,7 @@ jobs:
       - name: npm audit 本番依存（high 以上で失敗）
         run: npm audit --omit=dev --audit-level=high
       # D-006: 開発依存を含む全体は結果を表示するが、マージは止めない。
-      # 修正版が未公開の脆弱性で全 PR が止まることを避けるため。結果は人間が確認し、対応を判断する。
+      # 修正版が未公開の脆弱性で全 PR が止まることを避けるため。結果は相談役が確認し、対応を判断する。
       - name: npm audit 全依存（報告のみ）
         continue-on-error: true
         run: |
