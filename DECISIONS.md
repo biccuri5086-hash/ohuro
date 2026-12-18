@@ -789,9 +789,23 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
   - Codex の要約が null を返したときの Audit Gate の扱いの見直し（別 Issue）
   - main の取り込みだけで再監査が必要になり、監査依頼の上限に達しやすい問題（PR #142・#147・#115・#146 で発生）の扱い
 
-## D-049: PR #151（事前登録特典の広告 v2）の監査上書き（Issue #150）
+## D-049: PR #76（Gate 0 の集計レポートの 7 日間判断指標・Issue #60）の監査上書き
+
+- 日付: 2026-12-18
+- 状態: 承認（所有者が 2026-12-18 のセッション内で「上書き承認で通す」と決定。`audit:human-override` の付与と、マージは所有者が行う）。番号は、未マージの PR #172（D-046）・#168（D-047）・#175（D-048）と重ならないよう D-049 とした
+- 種別: 監査の例外承認（`audit:human-override`）
+- 承認の証跡: セッション内の所有者の回答（「上書き承認で通す」）。PR #76 への `audit:human-override` の付与は所有者が行う
+- 内容: PR #76（Issue #60・G0-15 集計レポート）は、監査依頼が COST_POLICY の上限（1 PR あたり 4 回）を超えた。`@codex review` の依頼は 8 回以上。最後に Codex が指摘なしで通ったのはヘッド `5ae943d`。その後のヘッド `f74e67e` は main の取り込みと `docs/gates/gate0_ad_metrics.csv` の衝突の解消で、新しい指摘は出ていない。CI（`quality`・`db-test`・`e2e`・`mobile`・`dependency-audit`・`guard`）はヘッド `f74e67e` で成功。ローカルでの `npm run verify` は PR 本文の記録のとおり成功
+- 変更理由: 7 日間テストの判断指標（Gate 0 の判断材料）を、監査の上限のために止めないため
+- 影響する文書・コード: DECISIONS.md（本記録）。コードは PR #76 の差分（`scripts/report/gate0-report.mjs`・`scripts/report/gate0-criteria.mjs`・`tests/unit/gate0-7day.test.mjs`・EXPERIMENT_PLAN.md・COST_POLICY.md・`docs/gates/gate0_ad_metrics.csv`）
+- 結果の読み方への影響: 判断指標は「観察・判断保留の候補」の段階で、最終基準（D-013）の判定は変えない（PR #76 の本文のとおり）
+- 保留:
+  - 実際の DB に対する `npm run report:gate0` は未実施（PR #76 の本文に記載）。マージ後、所有者が実データで確かめる
+  - 監査の上限に達しやすい問題（PR #76・#115・#146 などで発生）の扱い（別の Issue）
+
+## D-051: PR #151（事前登録特典の広告 v2）の監査上書き（Issue #150）
 - 日付: 2026-12-17
-- 状態: 承認（所有者が 2026-12-17 のセッション内で決定。ラベルの付与とマージは所有者が行う）。番号は、未マージの PR・ブランチで使われている D-046〜D-048 と重ならないよう D-049 とした
+- 状態: 承認（所有者が 2026-12-17 のセッション内で決定。ラベルの付与とマージは所有者が行う）。番号は、未マージの PR・ブランチで使われている D-046〜D-050 と重ならないよう D-051 とした
 - 種別: 監査の例外承認（`audit:human-override`）
 - 承認の証跡: セッション内の所有者の回答（「上書きを承認する」。私が示した選択肢＝所有者が `audit:human-override` を付ける方法への回答）。ラベルは、この記録の時点では未付与
 - 内容: PR #151 は main の取り込みのたびに再監査が必要になり、Codex への監査依頼が COST_POLICY の上限（1 PR あたり 4 回）を大きく超えた（`@codex review` のコメントは 19 件）。その後、Codex の利用枠が尽きて head 9e1af5d の監査が「失敗」（`codex-review-state` が `has_any_findings`・`has_unresolved_findings` とも true、status は failed。指摘のスレッドの内容ではなく、レビューを完了できなかったため）となり、Audit Gate が通らなくなった。直近で完了した監査（0b23df0・78191e2）は指摘なし。その後の head は、競合の解消・main の取り込み・A2 に家具の場面を戻した変更（6d089fb。監査済み）・本記録の追加のみで、広告の素材・文言・テストの内容は変えていない。ローカルで `npm run verify` が成功（head 52abf44 で 31 ファイル・514 テスト）
