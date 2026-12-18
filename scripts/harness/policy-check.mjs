@@ -10,7 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { checkDecisionIndex, INDEX_FILE, splitDecisionEntries } from "./decision-index.mjs";
+import { checkDecisionIndex, checkNewDecisionIds, INDEX_FILE, splitDecisionEntries } from "./decision-index.mjs";
 import { fileURLToPath } from "node:url";
 import { checkHandoffChanges, checkHandoffTree, HANDOFF_DIR, parseNameStatus } from "./handoff-check.mjs";
 
@@ -241,7 +241,9 @@ export function runPolicyCheck({ base, allowTestRemoval } = {}) {
     if (existsSync(INDEX_FILE)) errors.push(...checkDecisionIndex(head, readFileSync(INDEX_FILE, "utf8")));
     else errors.push(`${INDEX_FILE} がありません。npm run decisions:index で生成してください`);
     if (base) {
-      const changed = changedDecisionIds(decisionsAtMergeBase(base), head);
+      const baseText = decisionsAtMergeBase(base);
+      errors.push(...checkNewDecisionIds(baseText, head));
+      const changed = changedDecisionIds(baseText, head);
       if (changed.size > 0) errors.push(...checkDecisionEntries(head, changed));
     }
   }

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 export const INDEX_FILE = "docs/state/DECISIONS_INDEX.md";
 const ID = "D-(?:[1-9]\\d*-[1-9]\\d*|\\d{3,})";
+const ID_FULL = new RegExp(`^${ID}$`);
 const HEAD = new RegExp(`^## (${ID}):\\s*(.+)$`);
 const IDS = new RegExp(`${ID}(?![\\d-])`, "g");
 
@@ -31,6 +32,24 @@ function ids(text) {
   return text.match(IDS) ?? [];
 }
 
+/** 新しい記録だけは Issue 固有の番号を必須にする。旧番号の既存記録は保持する。 */
+export function checkNewDecisionIds(baseText, headText) {
+  const existing = new Set(splitDecisionEntries(baseText).map((entry) => entry.id));
+  return splitDecisionEntries(headText)
+    .filter((entry) => !existing.has(entry.id) && !/^D-[1-9]\d*-[1-9]\d*$/.test(entry.id))
+    .map((entry) => `${entry.id}: 新しい決定番号は D-<Issue番号>-<連番> 形式にしてください`);
+}
+
+function explicitTargets(entry, name, byId) {
+  const value = field(entry, name);
+  if (!value) return [];
+  const targets = value.split(/[、,・\s]+/).filter(Boolean);
+  if (!targets.length || targets.some((target) => !ID_FULL.test(target) || !byId.has(target) || target === entry.id)) {
+    throw new Error(`${entry.id}: ${name}に有効な別の決定番号を指定してください（${value}）`);
+  }
+  return targets;
+}
+
 function readEntries(text) {
   const entries = splitDecisionEntries(text);
   const seen = new Set();
@@ -43,7 +62,7 @@ function readEntries(text) {
     entry.date = field(entry, "日付").match(/^\d{4}-\d{2}-\d{2}/)?.[0];
     entry.state = field(entry, "状態");
     if (!entry.date || !entry.state) throw new Error(`${entry.id}: 日付または状態がありません`);
-    entry.replacedBy = new Set(/^置換/.test(entry.state) ? ids(entry.state) : []);
+    entry.replacedBy = new Set();
     entry.partialBy = new Set();
   }
   return entries;
@@ -63,10 +82,14 @@ export function nextDecisionId(text, issue) {
 function linkReplacements(entries) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   for (const entry of entries) {
+    const full = explicitTargets(entry, "置換対象", byId);
+    const partial = explicitTargets(entry, "一部変更対象", byId);
+    const replaced = entry.state.match(/^置換[（(]\s*→\s*([^）)]+)[）)]/);
+    for (const target of ids(replaced?.[1] ?? "")) {
+      if (target !== entry.id && byId.has(target)) entry.replacedBy.add(target);
+    }
     // 提案だけで既存判断を無効にしない。旧記録の部分変更は全体の置換と区別する。
     if (!/^(承認|決定)/.test(entry.state)) continue;
-    const full = ids(field(entry, "置換対象"));
-    const partial = ids(field(entry, "一部変更対象"));
     for (const line of entry.lines) {
       const plain = line.replaceAll("**", "");
       const direct = plain.match(new RegExp(`^(?:- 変更内容:|\\s*(?:[-*]|\\d+\\.))\\s*(${ID})\\s*を置き換える[。.]?\\s*$`));
