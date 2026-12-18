@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkHandoffChanges, checkHandoffTree, HANDOFF_DIR, parseNameStatus } from "./handoff-check.mjs";
 
 const CODE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 const SCAN_ROOTS = ["src", "supabase/functions", "public"];
@@ -130,6 +131,82 @@ export function checkDeletedFiles(deleted, allowTestRemoval) {
     .map((f) => `${f}: テストファイルの削除には人間の承認（ラベル approved:test-removal）が必要です`);
 }
 
+// DECISIONS.md: AI は「提案」までしか記録できない。「承認」（または「決定」）と書くなら、
+// 承認の証跡に所有者の GitHub コメントの URL が要る（DECISIONS.md 冒頭の規則・Issue #72）
+const APPROVED_STATE_RE = /^-\s*状態:\s*(?:承認|決定)/;
+const APPROVAL_URL_RE =
+  /https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/(?:pull|issues)\/\d+#(?:issuecomment-|discussion_r|pullrequestreview-)\d+/;
+
+/** DECISIONS.md を `## ` の見出しごとに分ける。D-xxx 以外の見出し（前書きなど）は id が null */
+function splitDecisionEntries(text) {
+  const entries = [];
+  for (const line of text.split(/\r?\n/)) {
+    const head = line.match(/^## (D-\d{3,})/);
+    if (head) entries.push({ id: head[1], lines: [line] });
+    else if (/^## /.test(line)) entries.push({ id: null, lines: [line] });
+    else entries.at(-1)?.lines.push(line);
+  }
+  return entries.filter((e) => e.id);
+}
+
+/** 比べるときは、空行・区切り線（--- など）と行末の空白を除く（整形だけの変更は記録の変更とみなさない） */
+function normalizeEntry(lines) {
+  return lines
+    .map((l) => l.trimEnd())
+    .filter((l) => !/^\s*(?:-{3,}|\*{3,}|_{3,})?\s*$/.test(l))
+    .join("\n");
+}
+
+/**
+ * base と HEAD の DECISIONS.md を記録（## D-xxx）ごとに比べ、追加・変更された記録の ID を返す。
+ * 行番号ではなく記録の中身で比べるので、行の削除・空行への置き換え・整形のどれでも判定がぶれない（Codex 指摘 PR #74）
+ */
+export function changedDecisionIds(baseText, headText) {
+  const byId = (text) => {
+    const map = new Map();
+    for (const e of splitDecisionEntries(text)) {
+      map.set(e.id, [map.get(e.id), normalizeEntry(e.lines)].filter((v) => v !== undefined).join("\n\n"));
+    }
+    return map;
+  };
+  const before = byId(baseText);
+  const ids = new Set();
+  for (const [id, body] of byId(headText)) {
+    if (before.get(id) !== body) ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * DECISIONS.md の本文から、承認の証跡のない「承認」の記録を見つける。
+ * changedIds（記録の ID の集合）を渡すと、その記録だけを検査する。省くと、すべての記録を検査する
+ */
+export function checkDecisionEntries(text, changedIds) {
+  const errors = [];
+  for (const e of splitDecisionEntries(text)) {
+    if (changedIds && !changedIds.has(e.id)) continue;
+    const body = e.lines.slice(1);
+    if (!body.some((l) => APPROVED_STATE_RE.test(l.trim()))) continue;
+    const evidence = body.find((l) => /^-\s*承認の証跡:/.test(l.trim())) ?? "";
+    if (!APPROVAL_URL_RE.test(evidence)) {
+      errors.push(
+        `DECISIONS.md ${e.id}: 状態を「承認」にするには、承認の証跡に所有者の GitHub コメントの URL（…#issuecomment-…）が必要です。URL が付くまでは「提案」にしてください`,
+      );
+    }
+  }
+  return errors;
+}
+
+/** base と HEAD の分岐点にあった DECISIONS.md の本文（なければ空） */
+function decisionsAtMergeBase(base) {
+  try {
+    const mb = execFileSync("git", ["merge-base", base, "HEAD"], { encoding: "utf8" }).trim();
+    return execFileSync("git", ["show", `${mb}:DECISIONS.md`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    return "";
+  }
+}
+
 /** skipDirs は dir の直下にだけ適用する（生成物のフォルダー名と同じ名前の深い階層は検査する） */
 function walk(dir, out = [], skipDirs = new Set()) {
   if (!existsSync(dir)) return out;
@@ -170,7 +247,33 @@ export function runPolicyCheck({ base, allowTestRemoval } = {}) {
     if (existsSync(pkgFile)) errors.push(...checkPackageJson(JSON.parse(readFileSync(pkgFile, "utf8")), pkgFile));
   }
   if (base) errors.push(...checkDeletedFiles(deletedSince(base), allowTestRemoval));
+  if (base && existsSync("DECISIONS.md")) {
+    const head = readFileSync("DECISIONS.md", "utf8");
+    const changed = changedDecisionIds(decisionsAtMergeBase(base), head);
+    if (changed.size > 0) errors.push(...checkDecisionEntries(head, changed));
+  }
+  // 引き継ぎファイル（Issue #122）
+  errors.push(...checkHandoffTree());
+  if (base) errors.push(...checkHandoffChanges(handoffChangesSince(base), currentBranch()));
   return errors;
+}
+
+function handoffChangesSince(base) {
+  const out = execFileSync("git", ["diff", "--name-status", "-z", `${base}...HEAD`, "--", HANDOFF_DIR], {
+    encoding: "utf8",
+  });
+  return parseNameStatus(out);
+}
+
+/** PR のブランチ名。CI（pull_request）では GITHUB_HEAD_REF、手元では現在のブランチ */
+function currentBranch() {
+  if (process.env.GITHUB_HEAD_REF) return process.env.GITHUB_HEAD_REF;
+  try {
+    const b = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
+    return b === "HEAD" ? "" : b;
+  } catch {
+    return "";
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
