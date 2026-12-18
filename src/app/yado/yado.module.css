@@ -1,29 +1,21 @@
-/* 新LP（/yado）v2。デザイン計画
-   色: 夜の藍 #20365e・深い夜 #131c36・灯りの琥珀 #f4a73b・湯の青緑 #5cc2b5・タイルの白 #f3f8f6（クリーム＋テラコッタの定番配色は使わない）
-   書体: 見出し・拍の言葉 = Dela Gothic One（太い見出し専用）／本文 = Zen Maru Gothic（丸ゴシック）。どちらも自前配信（外部への通信なし）
-   構成: 湯宿を上から歩くように、場面ごとに背景を変える。カードの積み重ねにしない。
-   一番目立たせるのは「4拍」の帯。そのほかは静かにする。 */
+/* 新LP（/yado）v3。所有者が ChatGPT で作った背景・小物（art/lp2.json）に合わせた構成
+   色: 夜の紺紫 #151a4a・#262c78、灯りの琥珀 #f4a73b、和室の木と漆喰（絵の色をそのまま使う）。ベタ塗りの帯と模様はやめ、絵の背景を敷く
+   書体: 見出し・拍の言葉 = Dela Gothic One／本文 = Zen Maru Gothic（自前配信）。 */
 
 .page {
-  --yoru: #131c36;
-  --ai: #20365e;
+  --yoru: #141a45;
+  --ai: #262c78;
   --ai-soft: #3a5a8c;
   --amber: #f4a73b;
   --amber-deep: #b9741a;
   --aqua: #5cc2b5;
-  --tile: #f3f8f6;
+  --tile: #fbf6f0;
   --wood: #c98f54;
   --sakura: #f4b6c2;
   --text: #22283a;
   --muted: #56607a;
   --disp: "Dela Gothic One", "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
   --body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
-  --sg-yoru: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%23192544%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%23131c36%27%20stroke=%27%230f1730%27%20stroke-width=%271%27/%3E%3C/svg%3E");
-  --sg-ai: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%23273f6c%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%2320365e%27%20stroke=%27%231a2d50%27%20stroke-width=%271%27/%3E%3C/svg%3E");
-  --sg-amber: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%23f7b44f%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%23f4a73b%27%20stroke=%27%23e69a2e%27%20stroke-width=%271%27/%3E%3C/svg%3E");
-  --sg-aqua: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%236ccabd%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%235cc2b5%27%20stroke=%27%234fb3a6%27%20stroke-width=%271%27/%3E%3C/svg%3E");
-  --sg-sakura: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2720%27%20viewBox=%270%200%2040%2020%27%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%27-10%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%270%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%270%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2710%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%270%27%20cy=%2720%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2740%27%20cy=%2720%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2720%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%2714%27%20fill=%27%23f7c1cc%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3Ccircle%20cx=%2720%27%20cy=%2730%27%20r=%278%27%20fill=%27%23f4b6c2%27%20stroke=%27%23eba7b5%27%20stroke-width=%271%27/%3E%3C/svg%3E");
-  --bath-tile: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2744%27%20height=%2744%27%20viewBox=%270%200%2044%2044%27%3E%3Crect%20width=%2744%27%20height=%2744%27%20fill=%27%23bfdcd7%27/%3E%3Crect%20x=%272%27%20y=%272%27%20width=%2740%27%20height=%2740%27%20rx=%275%27%20fill=%27%23e8f5f2%27/%3E%3Cpath%20d=%27M7%209%20Q7%207%209%207%20H22%27%20fill=%27none%27%20stroke=%27%23ffffff%27%20stroke-width=%272.2%27%20stroke-linecap=%27round%27%20opacity=%27.9%27/%3E%3Cpath%20d=%27M6%2040%20H38%27%20stroke=%27%23d3e8e4%27%20stroke-width=%272%27%20opacity=%27.8%27/%3E%3C/svg%3E");
 
   font-family: var(--body);
   font-weight: 500;
@@ -38,7 +30,7 @@
   word-break: auto-phrase;
   overflow-wrap: anywhere;
   text-wrap: pretty;
-  padding-bottom: 96px;
+  padding-bottom: 0;
   overflow-x: clip;
 }
 
@@ -102,23 +94,27 @@
   color: #fff;
 }
 
-/* ---------- 1. 玄関 ---------- */
-.hero {
+/* ---------- 共通：絵の背景 ---------- */
+.fill {
+  object-fit: cover;
+  z-index: 0;
+}
+
+.hero,
+.talk,
+.beat,
+.key,
+.signup {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 86% 9%, rgba(255, 233, 160, 0.28) 0%, rgba(255, 233, 160, 0) 34%),
-    linear-gradient(180deg, var(--yoru) 0%, var(--ai) 100%);
+  isolation: isolate;
+}
+
+/* ---------- 1. 玄関 ---------- */
+.hero {
+  background: linear-gradient(180deg, #0f1440 0%, #1a2058 100%);
   color: #fff;
   padding: 14px 0 34px;
-}
-
-.hero .inner {
-  z-index: 1;
-}
-
-.key .note {
-  color: var(--ai);
 }
 
 .topbar {
@@ -141,7 +137,7 @@
 }
 
 .heroTitle {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   font-size: clamp(26px, 7.8vw, 34px);
   line-height: 1.38;
   letter-spacing: 0.03em;
@@ -149,101 +145,28 @@
 
 .gate {
   position: relative;
-  aspect-ratio: 1 / 0.98;
+  aspect-ratio: 1 / 1.12;
   margin: 0 -20px;
   overflow: hidden;
-  background: #0d1428;
+  background: #0f1440;
 }
 
-.gate img {
-  position: absolute;
-  height: auto;
-}
-
-.gateWall {
+.gate::before {
+  content: "";
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 24% 72%, rgba(255, 190, 90, 0.55) 0%, rgba(255, 190, 90, 0) 46%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.045) 0 2px, transparent 2px 38px),
-    linear-gradient(180deg, #17203d 0%, #2a2f4d 100%);
-}
-
-.gateGlow {
-  position: absolute;
-  left: 4%;
-  bottom: 4%;
-  width: 52%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 205, 110, 0.7) 0%, rgba(255, 205, 110, 0) 66%);
-  animation: lamp 4.5s ease-in-out infinite;
-}
-
-.steamA,
-.steamB {
-  position: absolute;
-  height: auto;
-}
-
-.steamA {
-  left: 43%;
-  bottom: 22%;
-  width: 11%;
-}
-
-.steamB {
-  left: 52%;
-  bottom: 30%;
-  width: 8%;
-  opacity: 0.8;
-}
-
-.gateRod {
-  left: 0;
-  top: 0;
-  width: 100%;
-  z-index: 3;
-}
-
-.gateNorenL {
-  left: 1%;
-  top: 7%;
-  width: 41%;
-  z-index: 2;
-}
-
-.gateNorenR {
-  right: 1%;
-  top: 7%;
-  width: 41%;
-  z-index: 2;
-}
-
-.gateAndon {
-  left: 7%;
-  bottom: 12%;
-  width: 22%;
-  z-index: 2;
+  z-index: 1;
+  background: linear-gradient(180deg, #0f1440 0%, rgba(15, 20, 64, 0) 22%);
 }
 
 .gateFox {
-  right: -2%;
-  bottom: 6%;
-  width: 58%;
-  z-index: 2;
-}
-
-.gateFloor {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 13%;
-  background: var(--sg-yoru);
-  background-size: 40px 20px;
-  border-top: 3px solid #5a3f33;
-  z-index: 3;
+  right: 2%;
+  bottom: 1%;
+  z-index: 2;
+  width: 44%;
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(20, 10, 40, 0.45));
 }
 
 .heroLead {
@@ -303,7 +226,7 @@
 .talk {
   background: var(--ai);
   color: #fff;
-  padding: 6px 0 40px;
+  padding: 36px 0 44px;
 }
 
 .talk .inner {
@@ -345,111 +268,89 @@
 }
 
 .bubbleYou {
-  background: var(--aqua);
+  background: #ffd98a;
   color: var(--yoru);
   border-bottom-right-radius: 5px;
 }
 
-/* ---------- 3. 4拍 ---------- */
+/* ---------- 3. 5拍：めんどい → パシャッ → カギ → バトル → にぎやか ---------- */
 .beats {
   position: relative;
 }
 
 .beat {
-  position: relative;
-  padding: 30px 0;
-  isolation: isolate;
-}
-
-/* 青海波：同じ色の濃淡だけで、うっすら見せる */
-.beat {
-  background-size: 56px 28px;
-}
-
-.beat1 {
-  background-color: var(--yoru);
-  background-image: var(--sg-yoru);
+  min-height: 220px;
+  background: var(--ai);
   color: #fff;
 }
 
-.beat2 {
-  background-color: var(--amber);
-  background-image: var(--sg-amber);
-  color: var(--yoru);
-}
-
-.beat3 {
-  background-color: var(--aqua);
-  background-image: var(--sg-aqua);
-  color: var(--yoru);
-}
-
-.beat4 {
-  background-color: var(--sakura);
-  background-image: var(--sg-sakura);
-  color: var(--yoru);
-  padding-bottom: 30px;
+.beat .inner {
+  position: static;
+  padding-top: 26px;
 }
 
 .beatWord {
+  position: relative;
+  z-index: 2;
   font-family: var(--disp);
   font-size: clamp(30px, 9.6vw, 42px);
   line-height: 1.25;
-  letter-spacing: 0.01em;
-  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
-}
-
-.beat1 .beatWord,
-.beat4 .beatWord {
-  text-shadow: 3px 3px 0 rgba(255, 255, 255, 0.28);
-}
-
-.beat1 .beatWord {
-  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
-}
-
-.beat .inner {
-  display: grid;
-  grid-template-columns: 1fr;
-  row-gap: 0;
-}
-
-.beatWord {
-  grid-column: 1;
+  letter-spacing: 0.02em;
   white-space: nowrap;
-}
-
-.beatSub {
-  grid-column: 1;
-  margin-top: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.7;
+  text-shadow:
+    0 2px 0 rgba(20, 26, 74, 0.55),
+    0 0 18px rgba(20, 26, 74, 0.55);
 }
 
 .beatArt {
-  position: relative;
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: end;
-  width: 150px;
-  height: 104px;
-  margin-top: 2px;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.beatArt img,
+.beatArt svg {
+  position: absolute;
+  height: auto;
+}
+
+.beat1 {
+  min-height: 230px;
+}
+
+.beat2 {
+  min-height: 240px;
+}
+
+.beat2 .beatWord {
+  color: #5a2d12;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+
+.beat3 {
+  min-height: 340px;
+}
+
+.beat4 {
+  min-height: 330px;
+}
+
+.beat5 {
+  min-height: 270px;
 }
 
 .b1Phone {
-  position: absolute;
-  right: 10px;
-  bottom: 14px;
-  width: 64px;
-  height: auto;
-  filter: drop-shadow(0 0 14px rgba(150, 190, 255, 0.7));
+  right: 28px;
+  bottom: 22px;
+  width: 78px;
+  filter: drop-shadow(0 0 16px rgba(160, 190, 255, 0.75));
 }
 
 .b1Zzz {
   position: absolute;
-  right: 66px;
-  bottom: 62px;
+  right: 120px;
+  bottom: 84px;
   padding: 3px 10px;
   border-radius: 14px;
   background: #fff;
@@ -459,62 +360,75 @@
   white-space: nowrap;
 }
 
-.b2Phone {
-  position: absolute;
-  right: 6px;
-  bottom: 12px;
-  width: 66px;
-  height: auto;
+.b2Towel {
+  right: 110px;
+  bottom: 18px;
+  width: 124px;
+  filter: drop-shadow(0 6px 6px rgba(90, 45, 18, 0.3));
 }
 
-.b2Towel {
-  position: absolute;
-  right: 66px;
-  bottom: 6px;
-  width: 54px;
-  height: auto;
+.b2Phone {
+  right: 28px;
+  bottom: 24px;
+  width: 72px;
+  filter: drop-shadow(0 6px 6px rgba(90, 45, 18, 0.3));
 }
 
 .b2Flash {
-  position: absolute;
-  right: -2px;
-  bottom: 50px;
-  width: 50px;
-  height: auto;
+  right: 20px;
+  bottom: 112px;
+  width: 52px;
 }
 
 .b3Key {
-  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  width: 168px;
+  transform: translateX(-50%) rotate(-10deg);
+  filter: drop-shadow(0 8px 10px rgba(30, 20, 60, 0.5));
+}
+
+.b4Enemy {
   right: 4px;
-  bottom: 6px;
-  width: 118px;
-  height: auto;
-  transform: rotate(-14deg);
-  filter: drop-shadow(0 5px 0 rgba(19, 28, 54, 0.25));
+  bottom: 40px;
+  width: 196px;
+  filter: drop-shadow(0 8px 10px rgba(20, 10, 40, 0.5));
 }
 
-.b4Table {
-  position: absolute;
-  right: 0;
-  bottom: 6px;
+.b4EnemyS {
+  right: 178px;
+  bottom: 24px;
+  width: 84px;
+}
+
+.b4Hero1 {
+  left: 8px;
+  bottom: 22px;
   width: 104px;
-  height: auto;
 }
 
-.b4Lamp {
-  position: absolute;
-  right: 98px;
-  bottom: 10px;
-  width: 40px;
-  height: auto;
+.b4Hero2 {
+  left: 92px;
+  bottom: 86px;
+  width: 100px;
 }
 
-.b4Pet {
-  position: absolute;
-  right: 24px;
-  bottom: 30px;
-  width: 78px;
-  height: auto;
+.b5Table {
+  right: 22px;
+  bottom: 20px;
+  width: 156px;
+}
+
+.b5Lamp {
+  right: 168px;
+  bottom: 22px;
+  width: 58px;
+}
+
+.b5Pet {
+  right: 70px;
+  bottom: 84px;
+  width: 100px;
 }
 
 .noteLight {
@@ -532,9 +446,8 @@
 /* ---------- 4. タオル＝カギ ---------- */
 .key {
   padding: 54px 0 48px;
-  background-color: #bfdcd7;
-  background-image: var(--bath-tile);
-  background-size: 44px 44px;
+  background: var(--yoru);
+  color: #fff;
 }
 
 .title {
@@ -547,27 +460,26 @@
   color: #fff;
 }
 
-.lead {
-  margin: 12px 0 24px;
-  font-weight: 700;
-  color: var(--muted);
+.key .title {
+  color: #fff;
 }
 
 .strip {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
+  margin-top: 22px;
   padding: 4px;
-  background: var(--ai);
-  border-radius: 8px;
+  background: #fff;
+  border-radius: 10px;
 }
 
 .panel {
   display: grid;
   grid-template-rows: 1fr auto;
   overflow: hidden;
-  border-radius: 4px;
-  background: #fff8e3;
+  border-radius: 6px;
+  background: #fff8ee;
 }
 
 .panelArt {
@@ -587,47 +499,51 @@
 }
 
 .pPhone {
-  width: 44%;
+  position: absolute;
+  right: 10%;
+  top: 14%;
+  width: 34%;
   height: auto;
 }
 
 .pTowel {
   position: absolute;
-  left: 8%;
-  bottom: 12%;
-  width: 40%;
+  left: 6%;
+  bottom: 14%;
+  width: 56%;
   height: auto;
 }
 
 .pFlash {
   position: absolute;
   right: 2%;
-  top: 6%;
-  width: 36%;
+  bottom: 12%;
+  width: 34%;
   height: auto;
 }
 
 .pKey {
-  width: 76%;
+  width: 90%;
   height: auto;
-  transform: rotate(-10deg);
+  transform: rotate(-8deg);
 }
 
 .pDoor {
-  width: 68%;
+  width: 88%;
   height: auto;
 }
 
 .reassure {
-  margin: 28px 0 0;
+  margin: 22px 0 0;
   padding: 4px 16px;
   border-radius: 16px;
   background: #fff;
+  color: var(--text);
 }
 
 .reassureRow {
   padding: 14px 0;
-  border-bottom: 1.5px solid rgba(32, 54, 94, 0.15);
+  border-bottom: 1.5px solid rgba(38, 44, 120, 0.15);
 }
 
 .reassureRow:last-child {
@@ -653,6 +569,11 @@
   color: var(--muted);
 }
 
+.key .note {
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(20, 26, 69, 0.95);
+}
+
 /* ---------- 5. 湯宿の広がり ---------- */
 .yado {
   padding: 54px 0 56px;
@@ -665,74 +586,57 @@
   overflow: hidden;
 }
 
-.room img {
+.room img:not(.fill) {
   position: absolute;
   height: auto;
 }
 
-.roomWall {
-  position: absolute;
-  inset: 0 0 26% 0;
-  background:
-    repeating-linear-gradient(90deg, rgba(32, 54, 94, 0.05) 0 2px, transparent 2px 46px),
-    #dfe8dc;
-}
-
-.roomFloor {
-  position: absolute;
-  inset: 74% 0 0 0;
-  background:
-    repeating-linear-gradient(90deg, rgba(60, 35, 15, 0.18) 0 2px, transparent 2px 64px),
-    linear-gradient(180deg, #d79d62 0%, var(--wood) 100%);
-  border-top: 3px solid #8a5a2e;
-}
-
 .rMarumado {
   left: 38%;
-  top: 4%;
+  top: 3%;
   width: 24%;
 }
 
 .rHana {
-  left: 72%;
-  top: 9%;
+  left: 74%;
+  top: 8%;
   width: 9%;
 }
 
 .rShelf {
   left: 3%;
-  bottom: 24%;
+  bottom: 30%;
   width: 32%;
 }
 
 .rLamp {
   left: 35%;
-  bottom: 24%;
+  bottom: 30%;
   width: 11%;
 }
 
 .rTable {
   left: 44%;
-  bottom: 5%;
+  bottom: 7%;
   width: 31%;
 }
 
 .rChair {
   right: 2%;
-  bottom: 12%;
+  bottom: 16%;
   width: 26%;
 }
 
 .rPetA {
   left: 52%;
-  bottom: 21%;
+  bottom: 27%;
   width: 17%;
   z-index: 2;
 }
 
 .rPetB {
   left: 8%;
-  bottom: 3%;
+  bottom: 5%;
   width: 22%;
   z-index: 2;
 }
@@ -750,7 +654,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1.5px solid rgba(32, 54, 94, 0.25);
+  border-bottom: 1.5px solid rgba(38, 44, 120, 0.2);
 }
 
 .cutNum {
@@ -766,14 +670,6 @@
   font-size: 18px;
   line-height: 1.4;
   color: var(--ai);
-}
-
-.cuts p {
-  margin-top: 3px;
-  font-size: 13.5px;
-  line-height: 1.7;
-  color: var(--muted);
-  text-wrap: balance;
 }
 
 .cutThumbs {
@@ -803,16 +699,10 @@
   text-align: center;
 }
 
-.midCta p {
-  font-weight: 700;
-  color: var(--ai);
-}
-
 /* ---------- 6. 特典＋登録 ---------- */
 .signup {
   padding: 54px 0 48px;
-  background: var(--ai) var(--sg-ai);
-  background-size: 56px 28px;
+  background: var(--ai);
   color: #fff;
 }
 
@@ -838,14 +728,14 @@
   display: block;
   font-size: 11.5px;
   font-weight: 500;
-  color: #c9d3ea;
+  color: #d3d9ff;
 }
 
 .rewardImg {
   width: 124px;
   height: 124px;
   object-fit: contain;
-  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.25));
+  filter: drop-shadow(0 6px 8px rgba(10, 8, 40, 0.5));
 }
 
 .rewardPlus {
@@ -856,7 +746,7 @@
 
 .signup .noteLight {
   margin-top: 16px;
-  color: #c9d3ea;
+  color: #d3d9ff;
 }
 
 .formBox {
@@ -897,7 +787,7 @@
 }
 
 .faqItem {
-  border-bottom: 1.5px solid rgba(32, 54, 94, 0.25);
+  border-bottom: 1.5px solid rgba(38, 44, 120, 0.2);
 }
 
 .faqQ {
@@ -938,7 +828,7 @@
 
 .footer {
   margin-top: 40px;
-  padding: 22px 0 8px;
+  padding: 22px 0 104px;
   background: var(--yoru);
   color: #c9d3ea;
   font-size: 12.5px;
@@ -947,26 +837,6 @@
 
 .footer a {
   color: #fff;
-}
-
-/* ---------- 動き ---------- */
-@keyframes lamp {
-  0%,
-  100% {
-    opacity: 0.8;
-  }
-  45% {
-    opacity: 1;
-  }
-  60% {
-    opacity: 0.88;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gateGlow {
-    animation: none;
-  }
 }
 
 /* 少し広い画面（タブレット以上）でも、読みやすい幅の1カラムを保つ */

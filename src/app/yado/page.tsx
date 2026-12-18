@@ -7,16 +7,13 @@ import "@fontsource/zen-maru-gothic/japanese-700.css";
 import "@fontsource/zen-maru-gothic/latin-500.css";
 import "@fontsource/zen-maru-gothic/latin-700.css";
 import gacha from "@/assets/props/gacha.webp";
-import norenLeft from "@/assets/furniture/noren-left.webp";
-import norenRight from "@/assets/furniture/noren-right.webp";
-import norenRod from "@/assets/furniture/noren-rod.webp";
 import { CharacterImage } from "@/components/lp/Characters";
 import { FurnitureImage } from "@/components/lp/Furniture";
-import { PhoneIcon, TowelIcon } from "@/components/lp/Illustrations";
 import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
 import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
-import { DoorIllustration, FlashBurst, KeyIllustration, Steam } from "@/components/lp2/Scenes";
+import { BG, PROP } from "@/components/lp2/assets";
+import { FlashBurst } from "@/components/lp2/Scenes";
 import s from "./yado.module.css";
 
 export const metadata: Metadata = {
@@ -62,18 +59,10 @@ export default function YadoLp() {
           <div
             className={s.gate}
             role="img"
-            aria-label="夜の湯宿の入口。大きなのれんと行灯のそばで、ゆげきつねが「そろそろ、おふろ？」と声をかけているイメージ（開発中のコンセプト）"
+            aria-label="夜の湯宿の入口。のれんと提灯の前の石段で、ゆげきつねが待っているイメージ（開発中のコンセプト）"
           >
-            <span className={s.gateWall} aria-hidden="true" />
-            <span className={s.gateGlow} aria-hidden="true" />
-            <Steam className={s.steamA} />
-            <Steam className={s.steamB} />
-            <Image src={norenRod} alt="" className={s.gateRod} priority sizes="(min-width: 560px) 560px, 100vw" />
-            <Image src={norenLeft} alt="" className={s.gateNorenL} priority sizes="170px" />
-            <Image src={norenRight} alt="" className={s.gateNorenR} priority sizes="170px" />
-            <FurnitureImage id="andon" decorative priority sizes="120px" className={s.gateAndon} />
-            <CharacterImage id="yugekitsune" className={s.gateFox} priority sizes="240px" />
-            <span className={s.gateFloor} aria-hidden="true" />
+            <Image src={BG.gateNight} alt="" fill priority sizes="(min-width: 600px) 560px, 100vw" className={s.fill} style={{ objectPosition: "50% 36%" }} />
+            <CharacterImage id="yugekitsune" className={s.gateFox} priority sizes="220px" />
           </div>
 
           <p className={s.heroLead}>
@@ -112,6 +101,7 @@ export default function YadoLp() {
 
       {/* 2. 夜の会話：ゆげきつねとの掛け合い */}
       <section className={s.talk} aria-labelledby="talk-title">
+        <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 100%" }} />
         <div className={s.inner}>
           <h2 id="talk-title" className={s.srOnly}>
             めんどくさい夜の会話
@@ -133,46 +123,63 @@ export default function YadoLp() {
       {/* 3. 4拍：めんどい → パシャッ → カギ → にぎやか */}
       <section className={s.beats} aria-labelledby="beats-title">
         <h2 id="beats-title" className={s.srOnly}>
-          めんどくさい夜が、4拍で変わる
+          めんどくさい夜が、5拍で変わる
         </h2>
 
         <div className={`${s.beat} ${s.beat1}`}>
+          <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 92%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>めんどくさい夜。</p>
             <div className={s.beatArt} aria-hidden="true">
-              <PhoneIcon className={s.b1Phone} />
+              <Image src={PROP.phone} alt="" className={s.b1Phone} sizes="90px" />
               <span className={s.b1Zzz}>…あと5分</span>
             </div>
           </div>
         </div>
 
         <div className={`${s.beat} ${s.beat2}`}>
+          <Image src={BG.yadoRoom} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 70%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>パシャッ！</p>
             <div className={s.beatArt} aria-hidden="true">
-              <PhoneIcon className={s.b2Phone} />
-              <TowelIcon className={s.b2Towel} />
+              <Image src={PROP.towel} alt="" className={s.b2Towel} sizes="120px" />
+              <Image src={PROP.phone} alt="" className={s.b2Phone} sizes="80px" />
               <FlashBurst className={s.b2Flash} />
             </div>
           </div>
         </div>
 
         <div className={`${s.beat} ${s.beat3}`}>
+          <Image src={BG.dungeonB} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 6%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>カギが開く！</p>
             <div className={s.beatArt} aria-hidden="true">
-              <KeyIllustration className={s.b3Key} />
+              <Image src={PROP.key} alt="" className={s.b3Key} sizes="180px" />
             </div>
           </div>
         </div>
 
         <div className={`${s.beat} ${s.beat4}`}>
+          <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 14%" }} />
+          <div className={s.inner}>
+            <p className={s.beatWord}>バトル！</p>
+            <div className={s.beatArt} aria-hidden="true">
+              <CharacterImage id="rakkoru" className={s.b4Hero1} sizes="110px" />
+              <CharacterImage id="ryuusei" className={s.b4Hero2} sizes="110px" />
+              <Image src={PROP.enemyA} alt="" className={s.b4Enemy} sizes="190px" />
+              <Image src={PROP.enemyB} alt="" className={s.b4EnemyS} sizes="100px" />
+            </div>
+          </div>
+        </div>
+
+        <div className={`${s.beat} ${s.beat5}`}>
+          <Image src={BG.gateNight} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 96%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>湯宿がにぎやか！</p>
             <div className={s.beatArt} aria-hidden="true">
-              <FurnitureImage id="chabudai" decorative sizes="150px" className={s.b4Table} />
-              <FurnitureImage id="andon" decorative sizes="70px" className={s.b4Lamp} />
-              <CharacterImage id="yuzunyan" className={s.b4Pet} sizes="110px" />
+              <FurnitureImage id="chabudai" decorative sizes="170px" className={s.b5Table} />
+              <FurnitureImage id="andon" decorative sizes="80px" className={s.b5Lamp} />
+              <CharacterImage id="yuzunyan" className={s.b5Pet} sizes="110px" />
             </div>
           </div>
         </div>
@@ -184,8 +191,9 @@ export default function YadoLp() {
 
       {/* 4. タオル＝ダンジョンのカギ・安心の説明 */}
       <section className={s.key} id="key" aria-labelledby="key-title">
+        <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
         <div className={s.inner}>
-          <h2 id="key-title" className={s.title}>
+          <h2 id="key-title" className={`${s.title} ${s.titleLight}`}>
             <span className={s.nb}>パシャッで、</span>
             <span className={s.nb}>ダンジョンのカギ。</span>
           </h2>
@@ -193,21 +201,21 @@ export default function YadoLp() {
           <div className={s.strip} aria-hidden="true">
             <div className={s.panel}>
               <div className={s.panelArt}>
-                <PhoneIcon className={s.pPhone} />
-                <TowelIcon className={s.pTowel} />
+                <Image src={PROP.phone} alt="" className={s.pPhone} sizes="60px" />
+                <Image src={PROP.towel} alt="" className={s.pTowel} sizes="70px" />
                 <FlashBurst className={s.pFlash} />
               </div>
               <span className={s.panelCap}>パシャッ</span>
             </div>
             <div className={s.panel}>
               <div className={s.panelArt}>
-                <KeyIllustration className={s.pKey} />
+                <Image src={PROP.key} alt="" className={s.pKey} sizes="110px" />
               </div>
               <span className={s.panelCap}>カギになる</span>
             </div>
             <div className={s.panel}>
               <div className={s.panelArt}>
-                <DoorIllustration className={s.pDoor} />
+                <Image src={PROP.gate} alt="" className={s.pDoor} sizes="110px" />
               </div>
               <span className={s.panelCap}>扉が開く</span>
             </div>
@@ -239,8 +247,7 @@ export default function YadoLp() {
           role="img"
           aria-label="丸窓・本棚・行灯・ちゃぶ台・籐の椅子が並ぶ湯宿の部屋に、ゆずにゃんとゆずかぴがいるイメージ（開発中のコンセプト）"
         >
-          <span className={s.roomWall} aria-hidden="true" />
-          <span className={s.roomFloor} aria-hidden="true" />
+          <Image src={BG.yadoRoom} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 62%" }} />
           <FurnitureImage id="marumado" decorative sizes="140px" className={s.rMarumado} />
           <FurnitureImage id="hanakazari" decorative sizes="60px" className={s.rHana} />
           <FurnitureImage id="bookshelf" decorative sizes="170px" className={s.rShelf} />
@@ -302,6 +309,7 @@ export default function YadoLp() {
 
       {/* 6. 特典 ＋ 登録フォーム */}
       <section className={s.signup} id="bonus" aria-labelledby="signup-title">
+        <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 70%" }} />
         <div className={s.inner}>
           <h2 id="signup-title" className={`${s.title} ${s.titleLight}`}>
             <span className={s.nb}>事前登録で、</span>
