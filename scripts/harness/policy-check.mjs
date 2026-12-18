@@ -128,7 +128,7 @@ export function checkDeletedFiles(deleted, allowTestRemoval) {
   if (allowTestRemoval) return [];
   return deleted
     .filter((f) => TEST_FILE_RE.test(f))
-    .map((f) => `${f}: テストファイルの削除には人間の承認（ラベル approved:test-removal）が必要です`);
+    .map((f) => `${f}: テストファイルの削除には相談役の承認（ラベル approved:test-removal）が必要です`);
 }
 
 // DECISIONS.md: AI は「提案」までしか記録できない。「承認」（または「決定」）と書くなら、

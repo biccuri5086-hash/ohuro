@@ -12,7 +12,7 @@
 | Claude Code | 主開発（実装・テスト・PR作成・指摘修正） | [CLAUDE.md](CLAUDE.md) |
 | Codex | 独立監査（PR差分・要件・セキュリティ・不正対策） | [AGENTS.md](AGENTS.md) |
 | GitHub Actions | 機械的な品質検査 | [.github/workflows](.github/workflows) |
-| 人間（所有者） | 仕様・費用・公開・Gate 通過の最終承認 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) |
+| 相談役（所有者） | 仕様・費用・公開・Gate 通過の最終承認 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) |
 
 ## 文書
 
