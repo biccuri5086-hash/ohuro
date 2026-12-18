@@ -836,6 +836,20 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
   - 「ボスステージをチュートリアルをはさんで進める」形の位置づけ。入浴前に長い操作を求めない原則（BATTLE-4）と、製品の目的（入浴開始までの遅延の短縮）との整合を確かめてから、別の記録で決める。それまで LP では「例（仮）」としか書かない
   - 広告 v2（PR #151）の使い道、D-048 の保留（判定の範囲）
 
+## D-052: 承認・判断・操作をする人の呼び方を「人間」から「相談役」に変える（Issue #167）
+- 日付: 2026-12-17
+- 状態: 提案（所有者が 2026-12-17 のセッション内で指示した。所有者が Issue #167 に承認のコメントを書くと確定する。それまでは「提案」。Issue #167 への `status:approved` の付与は所有者の依頼により Claude Code が行ったが、これは承認の証跡ではない）。番号は、main に入った PR #74（D-047）・未マージの PR #159（D-046）・#170（D-048）などと重ならないよう D-052 とした
+- 種別: 表記の変更（製品仕様・Gate・禁止事項の中身は変えない）
+- 承認の証跡: 未記録（セッション内の所有者の指示は、GitHub のコメントではないため証跡にならない。所有者の GitHub コメントの URL が付いたら「承認」に改める）。指示の内容: 「人間という言い方はやめてください相談役という形でお願いします それをgithubにも登録しておいてください」「167を承認済みにして着手して」
+- 内容: 文書・コメント・エラー文・テスト名で、承認・判断・確認・操作をする人を指す「人間」を「相談役」に置き換えた（29 ファイル）。CLAUDE.md の「7. 報告の書き方」に呼び方の規則を 1 行追記した
+- 変えなかったもの:
+  - ラベル名・識別子（`audit:human-override`・`human:continue-fix-loop`・`human:*`）。ワークフロー・`scripts/harness/audit-gate.mjs`・テストが参照しているため
+  - `src/server/waitlist/service.ts` の「人間には見えない入力欄」（人と Bot の区別であり、承認する人の呼び方ではない）
+  - 本書の過去の記録（追記のみのため）
+- 影響する文書・コード: CLAUDE.md・AGENTS.md・ARCHITECTURE.md・COST_POLICY.md・EXPERIMENT_PLAN.md・PRODUCT_REQUIREMENTS.md・README.md・RELEASE_CHECKLIST.md・SECURITY.md・TEST_PLAN.md・docs/・`.github/`・`.claude/`・`scripts/`・`tests/harness/audit-gate.test.mjs`
+- 保留:
+  - PR #159（CLAUDE.md の 4.5・4.7 とスキルを変更）や他の未マージの PR が新しく加えた「人間」は、このPRでは置き換えていない。それらをマージした後に `git grep 人間` で残りを確認し、必要なら別 PR で直す
+
 ## D-123-1: 決定番号を Issue 番号と連番の組み合わせにする
 - 日付: 2026-12-18
 - 状態: 承認（所有者が PR #180 のコメントで承認）
@@ -849,3 +863,12 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
   3. 既存の決定全体を置き換える新しい記録には `- 置換対象: D-xxx`、一部変更なら `- 一部変更対象: D-xxx` を記載する。索引で全体の置換と一部変更を区別する。
 - 変更理由: 並行 PR で決定番号が重なることを避け、却下・置換済みの判断を正本の全文を読まずに確認するため。
 - 影響する文書・コード: DECISIONS.md、docs/state/DECISIONS_INDEX.md、scripts/harness/decision-index.mjs、scripts/harness/policy-check.mjs、scripts/harness/migration-check.mjs、.claude/skills/ops-decision-recorder/SKILL.md
+
+## D-123-2: PR #180 の監査上書きラベル付与の記録
+- 日付: 2026-12-18
+- 状態: 記録（相談役による `audit:human-override` 付与を確認）
+- 種別: 監査の例外承認の実行記録
+- 承認の証跡: [PR #180 のコメント](https://github.com/biccuri5086-hash/ohuro/pull/180#issuecomment-7848160914) に相談役のラベル付与済みと記載。GitHub PR のラベルおよび Audit Gate の監査上書きステータスを確認した。
+- 内容: Antigravity が head `b3cdce8` を独立監査し、Critical・High 0件、Medium 2件、Low 6件を報告した。その指摘を修正した head `0dd3e5c` では Linux CI・PR Guard が成功した。Antigravity の使用量が尽きたとされ、[参考の Codex 監査](https://github.com/biccuri5086-hash/ohuro/pull/180#issuecomment-7847837700) が依頼され、指摘なしと報告された。最新 head への Antigravity の独立再監査は未実施。
+- 変更理由: 相談役が付与した監査上書きラベルと、独立再監査が未実施であることの記録を残すため。main 取り込み後も最新の CI を確認し、マージ判断は相談役が行う。
+- 影響する文書・コード: DECISIONS.md、docs/state/DECISIONS_INDEX.md、PR #180

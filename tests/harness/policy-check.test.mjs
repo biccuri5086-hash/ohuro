@@ -133,7 +133,7 @@ describe("DECISIONS.md の承認の証跡（Issue #72）", () => {
   });
 
   it("ID を渡すと、その記録だけを検査する（過去の記録は書き換えない）", () => {
-    const text = [entry("D-001", "承認", "人間が記録"), entry("D-106", "承認", "なし")].join("\n");
+    const text = [entry("D-001", "承認", "相談役が記録"), entry("D-106", "承認", "なし")].join("\n");
     const errors = checkDecisionEntries(text, new Set(["D-106"]));
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain("D-106");
@@ -142,7 +142,7 @@ describe("DECISIONS.md の承認の証跡（Issue #72）", () => {
   });
 
   describe("変更された記録の見つけ方（記録ごとに中身を比べる。Codex 指摘 PR #74）", () => {
-    const base = [entry("D-001", "承認", "人間が記録"), entry("D-107", "承認", url)].join("\n");
+    const base = [entry("D-001", "承認", "相談役が記録"), entry("D-107", "承認", url)].join("\n");
 
     it("変更がなければ空。新しい記録は変更として扱う", () => {
       expect([...changedDecisionIds(base, base)]).toEqual([]);
@@ -172,7 +172,7 @@ describe("DECISIONS.md の承認の証跡（Issue #72）", () => {
     });
 
     it("中身の変更は、行の並びがずれていても正しい記録に結びつける", () => {
-      const after = `${entry("D-000", "提案", "未承認")}\n${base.replace("人間が記録", "書き換え")}`;
+      const after = `${entry("D-000", "提案", "未承認")}\n${base.replace("相談役が記録", "書き換え")}`;
       expect([...changedDecisionIds(base, after)].sort()).toEqual(["D-000", "D-001"]);
     });
   });
