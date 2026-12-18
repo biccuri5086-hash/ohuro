@@ -95,11 +95,12 @@ flowchart TD
 
 ## 運営・自動化部（部長 ミツル / `ohuro-ops-lead`）
 
-受け持ち: 現在地メモ・費用・Gate の下書き・決定の記録・お金の計算・事業の見直し・定期作業・Cowork・自動化のリスク
+受け持ち: 現在地メモ・引き継ぎ・費用・Gate の下書き・決定の記録・お金の計算・事業の見直し・定期作業・Cowork・自動化のリスク
 
 | 担当 | 名前 | スキル |
 |---|---|---|
 | 現在地メモ: Obsidian（Google ドライブ）の「現在地」「PR 一覧」「確認待ち」「作業まとめ」を最新にする | シオリ | `ops-status-reporter` |
+| 引き継ぎ: 作業ブランチの引き継ぎファイル（docs/state/handoff/）を書き、マージ前に決定・課題を正本へ移して保管する | ツナギ | `ops-handoff-writer` |
 | 費用の見張り: 予算・有料サービス・Actions の実行量を確認し、承認が要る支出を止めて報告する | タカラ | `ops-cost-watcher` |
 | Gate の確認の下書き: Gate 通過チェック（RELEASE_CHECKLIST.md B）の下書きを作る（通過の判断は所有者） | ゲン | `ops-gate-reviewer` |
 | 決定の記録: 所有者の決定・仕様変更・例外を DECISIONS.md に追記する下書きを作る（追記のみ） | キロク | `ops-decision-recorder` |
