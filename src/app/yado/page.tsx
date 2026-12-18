@@ -12,7 +12,7 @@ import { FurnitureImage } from "@/components/lp/Furniture";
 import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
 import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
-import { BG, PROP } from "@/components/lp2/assets";
+import { BG, PROP, LOGO } from "@/components/lp2/assets";
 import { FlashBurst } from "@/components/lp2/Scenes";
 import s from "./yado.module.css";
 
@@ -47,8 +47,14 @@ export default function YadoLp() {
       <header className={s.hero}>
         <div className={s.inner}>
           <div className={s.topbar}>
-            <span className={s.logo}>おふろクエスト</span>
-            <span className={s.devText}>開発中のアプリです・公開日未定</span>
+            <span className={s.lockup}>
+              <Image src={LOGO} alt="" width={78} height={86} priority className={s.logoImg} />
+              <span className={s.logo}>おふろクエスト</span>
+            </span>
+            <span className={s.devText}>
+              <span className={s.nb}>開発中のアプリです</span>
+              <span className={s.nb}>公開日未定</span>
+            </span>
           </div>
 
           <h1 className={s.heroTitle}>

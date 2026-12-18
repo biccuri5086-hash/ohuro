@@ -9,7 +9,9 @@ const sha = (p) => createHash("sha256").update(readFileSync(p)).digest("hex");
 
 describe("新LPの画像の台帳（art/lp2.json）", () => {
   it("置き場所の画像はすべて台帳に記録され、ハッシュが一致する", () => {
-    expect(files.sort()).toEqual(ledger.assets.map((a) => `${a.id}.webp`).sort());
+    // src/assets/lp2 の画像はすべて台帳にある（共有用の画像など、別の場所に置くものは下の存在・ハッシュの検査で見る）
+    const inLp2 = ledger.assets.filter((a) => a.file.startsWith("src/assets/lp2/"));
+    expect(files.sort()).toEqual(inLp2.map((a) => `${a.id}.webp`).sort());
     for (const a of ledger.assets) {
       expect(existsSync(a.file), a.id).toBe(true);
       expect(sha(a.file), a.id).toBe(a.sha256);

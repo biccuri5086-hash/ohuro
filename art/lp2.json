@@ -263,6 +263,46 @@
       "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
       "size": "640x618",
       "bytes": 148802
+    },
+    {
+      "id": "logo-yugekitsune-bath",
+      "nameJa": "ゆげきつねの入浴ロゴ（絵のみ）",
+      "file": "src/assets/lp2/logo-yugekitsune-bath.webp",
+      "sha256": "bb022243e4ce15dd3bc6628957d8b377d87d422d107b388be33ad53033a5ac8f",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "15.webp（チャットに添付）",
+        "originalSha256": "c8b6a97cd13c30775c75611907db9c3e42febaa3f1108b7fdd9d30b2770db2aa",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "背景の水色を透明にして余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換。湯気は白で残した",
+      "size": "511x560",
+      "bytes": 63750
+    },
+    {
+      "id": "ogp-yado",
+      "nameJa": "共有用の画像（SNS・LINEで貼ったときの表示）",
+      "file": "src/app/yado/opengraph-image.jpg",
+      "sha256": "cb19f61803c809596143cd34f72bea96cb6293178104696bb9d30c27a68dc1fd",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "14.webp（チャットに添付）",
+        "originalSha256": "b840823e7f97bb3b2a56154821e1ca9032a90b6c13f690fc997a67bd8316fcb8",
+        "originalSize": "1731x909",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "1200x630 に縮小し JPEG（品質 86）に変換。画像内の文言「お風呂が、ちょっと楽しみになる。」は生成物に含まれる",
+      "size": "1200x630",
+      "bytes": 173905
     }
   ]
 }

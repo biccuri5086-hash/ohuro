@@ -142,22 +142,40 @@
 
 .topbar {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 18px;
 }
 
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.logoImg {
+  width: 78px;
+  height: auto;
+  flex: none;
+  filter: drop-shadow(0 3px 0 rgb(59 31 74 / 0.55));
+}
+
 .logo {
   font-family: var(--disp);
-  font-size: 17px;
+  font-size: 21px;
   letter-spacing: 0.04em;
-  -webkit-text-stroke-width: 5px;
+  -webkit-text-stroke-width: 6px;
 }
 
 .devText {
-  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 11px;
+  line-height: 1.4;
   color: #c9d3ea;
+  text-align: right;
 }
 
 .heroTitle {

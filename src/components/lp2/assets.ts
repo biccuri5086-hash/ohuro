@@ -9,6 +9,7 @@ import bgYadoRoom from "@/assets/lp2/bg-yado-room.webp";
 import enemyA from "@/assets/lp2/enemy-kage-a.webp";
 import enemyB from "@/assets/lp2/enemy-kage-b.webp";
 import fxHit from "@/assets/lp2/fx-hit.webp";
+import logoBath from "@/assets/lp2/logo-yugekitsune-bath.webp";
 import propGate from "@/assets/lp2/prop-gate.webp";
 import propKey from "@/assets/lp2/prop-key.webp";
 import propPhone from "@/assets/lp2/prop-phone.webp";
@@ -32,3 +33,5 @@ export const PROP = {
   enemyB,
   fxHit,
 } as const;
+
+export const LOGO = logoBath;
