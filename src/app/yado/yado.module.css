@@ -14,7 +14,7 @@
   --sakura: #f4b6c2;
   --text: #22283a;
   --muted: #56607a;
-  --disp: "Dela Gothic One", "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --disp: "Mochiy Pop One", "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
   --body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
 
   font-family: var(--body);
@@ -39,8 +39,31 @@
 .page h3 {
   font-family: var(--disp);
   font-weight: 400;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   text-wrap: balance;
+}
+
+/* ふち文字：暖かい黄色の文字を、濃い紫茶の太い縁と段差の影で囲む（絵と同じ「やわらかい茶系の線」の考え方） */
+.heroTitle,
+.beatWord,
+.titleLight,
+.logo {
+  color: #ffe9a8;
+  -webkit-text-stroke: 7px #3b1f4a;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 #3b1f4a;
+}
+
+/* 夜の背景の見出し（.title の色指定より強くする） */
+.title.titleLight {
+  color: #ffe9a8;
+}
+
+/* 明るい背景の見出し：藍の文字を、白い縁と琥珀の影で囲む */
+.title:not(.titleLight) {
+  -webkit-text-stroke: 6px #fff;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 rgba(244, 167, 59, 0.9);
 }
 
 .page p,
@@ -127,8 +150,9 @@
 
 .logo {
   font-family: var(--disp);
-  font-size: 16px;
+  font-size: 17px;
   letter-spacing: 0.04em;
+  -webkit-text-stroke-width: 5px;
 }
 
 .devText {
@@ -138,9 +162,10 @@
 
 .heroTitle {
   margin: 0 0 16px;
-  font-size: clamp(26px, 7.8vw, 34px);
-  line-height: 1.38;
+  font-size: clamp(26px, 7.6vw, 33px);
+  line-height: 1.4;
   letter-spacing: 0.03em;
+  -webkit-text-stroke-width: 7px;
 }
 
 .gate {
@@ -297,9 +322,6 @@
   line-height: 1.25;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  text-shadow:
-    0 2px 0 rgba(20, 26, 74, 0.55),
-    0 0 18px rgba(20, 26, 74, 0.55);
 }
 
 .beatArt {
@@ -321,11 +343,6 @@
 
 .beat2 {
   min-height: 240px;
-}
-
-.beat2 .beatWord {
-  color: #5a2d12;
-  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
 }
 
 .beat3 {
@@ -395,6 +412,13 @@
   filter: drop-shadow(0 8px 10px rgba(20, 10, 40, 0.5));
 }
 
+.b4Fx {
+  left: 176px;
+  bottom: 104px;
+  width: 112px;
+  filter: drop-shadow(0 0 14px rgba(255, 220, 120, 0.7));
+}
+
 .b4EnemyS {
   right: 178px;
   bottom: 24px;
@@ -454,14 +478,6 @@
   font-size: clamp(25px, 7.4vw, 31px);
   line-height: 1.4;
   color: var(--ai);
-}
-
-.titleLight {
-  color: #fff;
-}
-
-.key .title {
-  color: #fff;
 }
 
 .strip {

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { Metadata } from "next";
-import "@fontsource/dela-gothic-one/japanese-400.css";
-import "@fontsource/dela-gothic-one/latin-400.css";
+import "@fontsource/mochiy-pop-one/japanese-400.css";
+import "@fontsource/mochiy-pop-one/latin-400.css";
 import "@fontsource/zen-maru-gothic/japanese-500.css";
 import "@fontsource/zen-maru-gothic/japanese-700.css";
 import "@fontsource/zen-maru-gothic/latin-500.css";
@@ -138,7 +138,7 @@ export default function YadoLp() {
         </div>
 
         <div className={`${s.beat} ${s.beat2}`}>
-          <Image src={BG.yadoRoom} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 70%" }} />
+          <Image src={BG.dressing} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 62%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>パシャッ！</p>
             <div className={s.beatArt} aria-hidden="true">
@@ -168,6 +168,7 @@ export default function YadoLp() {
               <CharacterImage id="ryuusei" className={s.b4Hero2} sizes="110px" />
               <Image src={PROP.enemyA} alt="" className={s.b4Enemy} sizes="190px" />
               <Image src={PROP.enemyB} alt="" className={s.b4EnemyS} sizes="100px" />
+              <Image src={PROP.fxHit} alt="" className={s.b4Fx} sizes="150px" />
             </div>
           </div>
         </div>

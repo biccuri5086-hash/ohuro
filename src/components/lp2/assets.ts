@@ -1,5 +1,6 @@
 // 新LP（/yado）で使う、所有者が ChatGPT で生成した背景・小物（台帳: art/lp2.json）。
 // すべて開発中のコンセプトイメージ。Gate 0 の LP・広告のコンセプト画像に限って使う（DECISIONS.md D-015・D-018 と同じ扱い）。
+import bgDressing from "@/assets/lp2/bg-dressing.webp";
 import bgDungeonA from "@/assets/lp2/bg-dungeon-door-a.webp";
 import bgDungeonB from "@/assets/lp2/bg-dungeon-door-b.webp";
 import bgGateNight from "@/assets/lp2/bg-gate-night.webp";
@@ -7,6 +8,7 @@ import bgNightSky from "@/assets/lp2/bg-night-sky.webp";
 import bgYadoRoom from "@/assets/lp2/bg-yado-room.webp";
 import enemyA from "@/assets/lp2/enemy-kage-a.webp";
 import enemyB from "@/assets/lp2/enemy-kage-b.webp";
+import fxHit from "@/assets/lp2/fx-hit.webp";
 import propGate from "@/assets/lp2/prop-gate.webp";
 import propKey from "@/assets/lp2/prop-key.webp";
 import propPhone from "@/assets/lp2/prop-phone.webp";
@@ -18,6 +20,7 @@ export const BG = {
   dungeonA: bgDungeonA,
   dungeonB: bgDungeonB,
   yadoRoom: bgYadoRoom,
+  dressing: bgDressing,
 } as const;
 
 export const PROP = {
@@ -27,4 +30,5 @@ export const PROP = {
   towel: propTowel,
   enemyA,
   enemyB,
+  fxHit,
 } as const;

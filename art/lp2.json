@@ -223,6 +223,46 @@
       "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
       "size": "544x640",
       "bytes": 53776
+    },
+    {
+      "id": "bg-dressing",
+      "nameJa": "脱衣所（背景）",
+      "file": "src/assets/lp2/bg-dressing.webp",
+      "sha256": "962b85e87e522f837e578b2be2b47bd42f6df7f04561edf70d4004ec9f5c48c3",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "チャットに添付（ファイル名なし）",
+        "originalSha256": "8cbf0df81e8ccbe3b273c5d5c9b7e67fbc957ba67f6a82508e0c3ba14c1ac4e9",
+        "originalSize": "941x1672",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "リサイズなしで WebP（品質 82）に再エンコード（941x1672）",
+      "size": "941x1672",
+      "bytes": 104976
+    },
+    {
+      "id": "fx-hit",
+      "nameJa": "衝撃エフェクト",
+      "file": "src/assets/lp2/fx-hit.webp",
+      "sha256": "164943ee0eb0333eb0d9581f746a197404ebb0fb761bf5acf34e8bbb6d2da9ec",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "チャットに添付（ファイル名なし）",
+        "originalSha256": "0c6320aa864cb1c3e363ff1da120f5ef8f4beebd462b49a8a0789bf1e1a39a6c",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
+      "size": "640x618",
+      "bytes": 148802
     }
   ]
 }
