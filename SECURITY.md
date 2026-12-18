@@ -53,6 +53,23 @@
 - 写真チェックの結果の列（`photo_check_*`）は自己申告と分け、利用者は書き込めない（写真チェックは未実装。将来はサーバーで書く）。
 - この記録には報酬（コイン）を付けていない。報酬を付けるときは、記録の改ざん・先延ばしで得をしないことを別の Issue で確かめる。
 
+### 3.3 アイテム・所持品・ペットの共通育成レベル（Issue #163・D-034）
+
+- テーブル `public.items`（マスタ）・`public.user_items`（所持品）・`public.pet_levels`（共通育成レベル）は RLS を有効にして強制する。
+  利用者に与える権限は読み取りだけ。マスタはログインした全員、所持品とレベルは本人だけが読める。anon には何も与えない。
+- 所持品とレベルの書き込みは、サーバー専用の関数（`grant_item`・`ensure_pet_level`。`SECURITY DEFINER`・`search_path` 固定）だけで、
+  実行権限は `service_role` だけに与える。利用者（authenticated）・anon は呼べない。クライアントだけで所持品・レベルを作れない（禁止事項 9・10 の土台）。
+- `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出す処理（コイン #162・ガチャ #164）は別 Issue。
+
+### 3.4 コイン台帳（Issue #162・D-034）
+
+- テーブル `public.coin_ledger` は RLS を有効にして強制する。利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
+- 付与はサーバー専用の関数 `award_coins`（`SECURITY DEFINER`・`search_path` 固定）だけで、実行権限は `service_role` だけ。利用者・anon は呼べない（禁止事項 9）。
+  付与量は呼び出す側（`src/server/game/coins.ts`。`import "server-only"`）が設定値【仮】から決め、クライアントからは受け取らない。
+- 二重付与の防止: (user_id, idempotency_key) と bath_record_id に一意制約をつけ、同じ利用者の付与は advisory lock で直列にする。
+- 入浴の記録に由来する付与は、本人の記録で、完了の自己申告（`finished_at`）があるものだけ。写真チェックの列は読まない（OPEN-1 は未確定）。
+- `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出し元（入浴完了のサーバー側の処理）は別 Issue。
+
 ## 4. 秘密情報の扱い
 
 - 秘密情報は GitHub Secrets / ホスティング側の環境変数で管理し、リポジトリ・ログ・PR本文・チャットに書かない。
@@ -87,12 +104,3 @@
 | R-6 | ブランチ保護の詳細設定を Claude Code から読み取れない | 所有者が設定（D-005 に記録） | 設定変更時は所有者が DECISIONS.md に記録 |
 | R-7 | 開発依存の脆弱性はマージを止めない（D-006）。2026-11-17 時点で picomatch の ReDoS（GHSA-fc5q-39xc-vjpf、修正版未公開）が開発ツール経由で存在 | 本番依存は引き続きマージ条件。CI のジョブサマリーに全体結果を表示、Dependabot alerts | 修正版の公開後に Dependabot で更新。開発依存の高リスク脆弱性は人間が個別に判断 |
 | R-8 | 写真チェックの試作で使う MediaPipe（D-020）には、利用状況を外部（odml.pa.googleapis.com）へ送る処理が含まれる。2026-12-03 にブラウザで約 60 秒ごとの送信の試みを確認 | 試作は `/lab` だけで動き、本番では 404（`src/proxy.ts`）。`/lab` は CSP の `connect-src 'self'`・`img-src 'self' data: blob:` で外部への通信を止める（E2E で確認） | アプリ本体で使う前に、送信を止める方法（CSP の全体適用など）を決める |
-
-
-### 3.3 アイテム・所持品・ペットの共通育成レベル（Issue #163・D-034）
-
-- テーブル `public.items`（マスタ）・`public.user_items`（所持品）・`public.pet_levels`（共通育成レベル）は RLS を有効にして強制する。
-  利用者に与える権限は読み取りだけ。マスタはログインした全員、所持品とレベルは本人だけが読める。anon には何も与えない。
-- 所持品とレベルの書き込みは、サーバー専用の関数（`grant_item`・`ensure_pet_level`。`SECURITY DEFINER`・`search_path` 固定）だけで、
-  実行権限は `service_role` だけに与える。利用者（authenticated）・anon は呼べない。クライアントだけで所持品・レベルを作れない（禁止事項 9・10 の土台）。
-- `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出す処理（コイン #162・ガチャ #164）は別 Issue。
