@@ -9,6 +9,7 @@ import "@fontsource/zen-maru-gothic/latin-700.css";
 import gacha from "@/assets/props/gacha.webp";
 import { CharacterImage } from "@/components/lp/Characters";
 import { FurnitureImage } from "@/components/lp/Furniture";
+import { RoomPlayground } from "@/components/lp2/RoomPlayground";
 import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
 import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
@@ -92,6 +93,9 @@ export default function YadoLp() {
 
           <div className={s.heroCta}>
             <HeroCta>無料で事前登録する</HeroCta>
+            <a href="#yado" className={s.tryYado}>
+              湯宿をいじってみる（体験版）
+            </a>
             <a href="#bonus" className={s.heroBonus}>
               <Image src={gacha} alt="" className={s.heroBonusImg} priority sizes="40px" />
               <CharacterImage id="asahigitsune" className={s.heroBonusImg} priority sizes="40px" />
@@ -249,21 +253,7 @@ export default function YadoLp() {
           </h2>
         </div>
 
-        <div
-          className={s.room}
-          role="img"
-          aria-label="丸窓・本棚・行灯・ちゃぶ台・籐の椅子が並ぶ湯宿の部屋に、ゆずにゃんとゆずかぴがいるイメージ（開発中のコンセプト）"
-        >
-          <Image src={BG.yadoRoom} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 62%" }} />
-          <FurnitureImage id="marumado" decorative sizes="140px" className={s.rMarumado} />
-          <FurnitureImage id="hanakazari" decorative sizes="60px" className={s.rHana} />
-          <FurnitureImage id="bookshelf" decorative sizes="170px" className={s.rShelf} />
-          <FurnitureImage id="andon" decorative sizes="70px" className={s.rLamp} />
-          <FurnitureImage id="chabudai" decorative sizes="170px" className={s.rTable} />
-          <FurnitureImage id="rattan-chair" decorative sizes="150px" className={s.rChair} />
-          <CharacterImage id="yuzunyan" className={s.rPetA} sizes="120px" />
-          <CharacterImage id="yuzukapi" className={s.rPetB} sizes="110px" />
-        </div>
+        <RoomPlayground />
 
         <div className={s.inner}>
           <ol className={s.cuts}>
@@ -347,7 +337,10 @@ export default function YadoLp() {
             <p className={s.formLead}>
               <strong>届いた確認リンクを開くと、登録完了です。</strong>
             </p>
-            <p className={s.formMail}>件名：【おふろクエスト】事前登録の確認をお願いします</p>
+            <p className={s.formMail}>
+              <span className={s.nb}>件名：</span>
+              <span className={s.nb}>【おふろクエスト】事前登録の確認をお願いします</span>
+            </p>
             <TrackedSignupForm />
           </div>
         </div>

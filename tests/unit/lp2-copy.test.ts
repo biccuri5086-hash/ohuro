@@ -63,4 +63,15 @@ describe("新LP（/yado）の文言", () => {
     expect(TRIAL_LINKS.yado === null || /^https:\/\//.test(TRIAL_LINKS.yado)).toBe(true);
     expect(TRIAL_LINKS.battle === null || /^https:\/\//.test(TRIAL_LINKS.battle)).toBe(true);
   });
+
+  it("体験版（家具の配置）は端末の画面の中だけで動き、通信・記録をせず、開発中のデモと分かる注記がある", () => {
+    const play = readFileSync("src/components/lp2/RoomPlayground.tsx", "utf8");
+    for (const bad of ["fetch(", "XMLHttpRequest", "sendBeacon", "localStorage", "sessionStorage", "indexedDB", "track(", "/api/"]) {
+      expect(play, bad).not.toContain(bad);
+    }
+    expect(play).toContain("※体験版（開発中のデモ・イメージ）です");
+    expect(play).toContain("変わる場合があります");
+    expect(page).toContain("<RoomPlayground />");
+    expect(page).toContain("湯宿をいじってみる（体験版）");
+  });
 });
