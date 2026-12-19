@@ -426,18 +426,7 @@
   filter: drop-shadow(0 6px 6px rgba(90, 45, 18, 0.3));
 }
 
-.b2Phone {
-  right: 28px;
-  bottom: 24px;
-  width: 72px;
-  filter: drop-shadow(0 6px 6px rgba(90, 45, 18, 0.3));
-}
 
-.b2Flash {
-  right: 20px;
-  bottom: 112px;
-  width: 52px;
-}
 
 .b3Key {
   left: 50%;
@@ -606,10 +595,13 @@
   height: auto;
 }
 
-.pKey {
-  width: 90%;
-  height: auto;
-  transform: rotate(-8deg);
+.pCoin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62px;
+  height: 62px;
+  transform: translate(-50%, -50%);
 }
 
 .pDoor {

@@ -26,12 +26,40 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("変更する場合があります");
   });
 
-  it("タオル撮影の3つの説明（いつ・撮り直し・写真の扱い）と、証明ではない旨がある", () => {
-    expect(page).toContain("各1回撮ると、新しいダンジョンが開きます");
-    expect(page).toContain("撮り直し不要です");
+  it("タオル撮影は任意で、撮らなくても冒険は同じ・お金で飛ばせない・写真は集めない（設計方針）・証明ではない旨がある", () => {
+    expect(page).toContain("撮らなくても？");
+    expect(page).toContain("冒険は同じように進みます");
+    expect(page).toContain("お金で撮影を飛ばすことはできません");
+    expect(page).toContain("写真は集めません");
     expect(page).toContain("端末の中だけで扱う設計方針");
     expect(page).toContain("入浴の証明ではありません");
+    // 撮影を条件にする旧文言は戻さない
+    expect(page).not.toContain("新しいダンジョンが開きます");
   });
+
+  it("データ収集を「一切」と言い切らない（メール・計測・入浴の自己申告は取り扱うため）", () => {
+    for (const bad of ["一切収集", "一切集めません", "データ収集は一切", "何も収集しません"]) {
+      expect(page, bad).not.toContain(bad);
+    }
+  });
+
+  it("公開時期は「予定」で、変わる場合がある旨と一緒に書く", () => {
+    expect(page).toContain("2027年春ごろ公開予定");
+    expect(page).toContain("2027年春ごろの公開を予定しています（変わる場合があります）");
+  });
+
+  it("課金は検討中として書き、有料ガチャを入れない旨と、コインの使い道（予定）を書く", () => {
+    expect(page).toContain("月間パス・限定キャラクター・家具の販売を検討中です（内容・価格は未定）");
+    expect(page).toContain("お金を払って引くガチャは、最初のバージョンには入れません");
+    expect(page).toContain("ガチャ、家具の購入、お湯わらしの成長に使う予定です");
+  });
+
+  it("人数に応じた追加特典はLPに書かない（条件が決まるまで）", () => {
+    for (const bad of ["人数に応じ", "人数達成", "追加チケット", "達成特典"]) {
+      expect(page, bad).not.toContain(bad);
+    }
+  });
+
 
   it("写真の外部送信・サーバー保存を示唆する表現がない", () => {
     for (const bad of ["アップロード", "サーバーに保存", "クラウドに保存", "写真を送信してください", "顔写真", "全身"]) {

@@ -15,6 +15,7 @@ import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm }
 import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
 import { BG, CHAR, PROP, LOGO } from "@/components/lp2/assets";
+import { CoinIcon } from "@/components/lp/Illustrations";
 import { FlashBurst } from "@/components/lp2/Scenes";
 import s from "./yado.module.css";
 
@@ -25,15 +26,16 @@ export const metadata: Metadata = {
 };
 
 const REASSURE = [
-  { head: "いつ？", text: "おふろの前後に各1回撮ると、新しいダンジョンが開きます。" },
-  { head: "撮り直し？", text: "解放ずみのダンジョンは、撮り直し不要です。" },
-  { head: "写真は？", text: "端末の中だけで扱う設計方針です（送信・保存しない前提で開発中）。人や身体は撮りません。" },
+  { head: "撮らなくても？", text: "遊べます。「おふろに入ったよ」の自己申告でも、冒険は同じように進みます。" },
+  { head: "撮ると？", text: "おふろに入る前に、タオルを1回（場所は自由）。その日のコインが少し多めです（1日1回まで・量は未定）。お金で撮影を飛ばすことはできません。" },
+  { head: "写真は？", text: "写真は集めません。端末の中だけで扱う設計方針です（送信・保存しない前提で開発中）。人や身体は撮りません。" },
 ] as const;
 
 const FAQ = [
-  { q: "無料ですか？", a: "基本無料の予定です。追加の有料要素は未定です。" },
-  { q: "写真は送られますか？", a: "端末の中だけで扱う設計方針です。撮影は入浴の証明ではありません。" },
-  { q: "いつ公開？ 対応機種は？", a: "未定です。iPhone・Android 向けに開発中で、決まったらメールでお知らせします。" },
+  { q: "無料ですか？", a: "基本無料の予定です。月間パス・限定キャラクター・家具の販売を検討中です（内容・価格は未定）。お金を払って引くガチャは、最初のバージョンには入れません。" },
+  { q: "コインは何に使う？", a: "ガチャ、家具の購入、お湯わらしの成長に使う予定です（開発中・変わる場合があります）。" },
+  { q: "写真は送られますか？", a: "写真は集めません。端末の中だけで扱う設計方針です。撮影は入浴の証明ではありません。" },
+  { q: "いつ公開？ 対応機種は？", a: "2027年春ごろの公開を予定しています（変わる場合があります）。iPhone・Android 向けに開発中で、決まったらメールでお知らせします。" },
   { q: "登録は解除できますか？", a: "はい。メールのリンクから、いつでも配信停止・削除ができます。" },
 ] as const;
 
@@ -55,7 +57,7 @@ export default function YadoLp() {
             </span>
             <span className={s.devText}>
               <span className={s.nb}>開発中のアプリです</span>
-              <span className={s.nb}>公開日未定</span>
+              <span className={s.nb}>2027年春ごろ公開予定</span>
             </span>
           </div>
 
@@ -156,11 +158,9 @@ export default function YadoLp() {
         <div className={`${s.beat} ${s.beat2}`}>
           <Image src={BG.dressing} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 62%" }} />
           <div className={s.inner}>
-            <p className={s.beatWord}>パシャッ！</p>
+            <p className={s.beatWord}>おふろへ！</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.towel} alt="" className={s.b2Towel} sizes="120px" />
-              <Image src={PROP.phone} alt="" className={s.b2Phone} sizes="80px" />
-              <FlashBurst className={s.b2Flash} />
             </div>
           </div>
         </div>
@@ -168,7 +168,7 @@ export default function YadoLp() {
         <div className={`${s.beat} ${s.beat3}`}>
           <Image src={BG.dungeonB} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 6%" }} />
           <div className={s.inner}>
-            <p className={s.beatWord}>カギが開く！</p>
+            <p className={s.beatWord}>冒険スタート！</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.key} alt="" className={s.b3Key} sizes="180px" />
             </div>
@@ -223,8 +223,8 @@ export default function YadoLp() {
         <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
         <div className={s.inner}>
           <h2 id="key-title" className={`${s.title} ${s.titleLight}`}>
-            <span className={s.nb}>パシャッで、</span>
-            <span className={s.nb}>ダンジョンのカギ。</span>
+            <span className={s.nb}>撮らなくてもOK。</span>
+            <span className={s.nb}>撮ると、コイン多め。</span>
           </h2>
 
           <div className={s.strip} aria-hidden="true">
@@ -238,15 +238,15 @@ export default function YadoLp() {
             </div>
             <div className={s.panel}>
               <div className={s.panelArt}>
-                <Image src={PROP.key} alt="" className={s.pKey} sizes="110px" />
+                <CoinIcon className={s.pCoin} />
               </div>
-              <span className={s.panelCap}>カギになる</span>
+              <span className={s.panelCap}>コインが少し多め</span>
             </div>
             <div className={s.panel}>
               <div className={s.panelArt}>
                 <Image src={PROP.gate} alt="" className={s.pDoor} sizes="110px" />
               </div>
-              <span className={s.panelCap}>扉が開く</span>
+              <span className={s.panelCap}>冒険は同じ</span>
             </div>
           </div>
 
@@ -258,7 +258,7 @@ export default function YadoLp() {
               </div>
             ))}
           </dl>
-          <p className={s.note}>※開発中の企画です。撮影は入浴の証明ではありません。</p>
+          <p className={s.note}>※開発中の企画です。コインの量は未定です。撮影は入浴の証明ではありません。</p>
         </div>
       </section>
 
