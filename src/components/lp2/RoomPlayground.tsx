@@ -105,7 +105,7 @@ export function RoomPlayground() {
 
   return (
     <div className={s.wrap}>
-      <div className={s.stage} ref={stage} onPointerDown={(e) => e.target === e.currentTarget && setSel(null)}>
+      <div className={s.stage} data-play="stage" ref={stage} onPointerDown={(e) => e.target === e.currentTarget && setSel(null)}>
         <Image src={BG.yadoRoom} alt="" fill sizes="(min-width: 600px) 560px, 100vw" className={s.bg} style={{ objectPosition: "50% 62%" }} />
         {items.map((it) => {
           const k = spec(it.kind);
@@ -114,6 +114,7 @@ export function RoomPlayground() {
             <button
               key={it.uid}
               type="button"
+              data-play="item"
               className={`${s.item} ${sel === it.uid ? s.on : ""}`}
               style={{ left: `${it.x}%`, bottom: `${it.b}%`, width: `${k.w}%`, zIndex: 100 - Math.round(it.b) }}
               aria-label={`${f.name}。ドラッグか矢印キーで動かせます`}
@@ -139,7 +140,7 @@ export function RoomPlayground() {
       <ul className={s.tray} aria-label="置ける家具（イメージ）">
         {KINDS.map((k) => (
           <li key={k.id}>
-            <button type="button" className={s.pick} onClick={() => add(k.id)}>
+            <button type="button" data-play="pick" className={s.pick} onClick={() => add(k.id)}>
               <Image src={FURNITURE[k.id].src} alt="" sizes="56px" className={s.pickImg} />
               <span>{FURNITURE[k.id].name}</span>
             </button>
@@ -148,11 +149,12 @@ export function RoomPlayground() {
       </ul>
 
       <div className={s.actions}>
-        <button type="button" className={s.sub} onClick={remove} disabled={sel === null}>
+        <button type="button" data-play="remove" className={s.sub} onClick={remove} disabled={sel === null}>
           しまう
         </button>
         <button
           type="button"
+          data-play="reset"
           className={s.sub}
           onClick={() => {
             setItems(START);
