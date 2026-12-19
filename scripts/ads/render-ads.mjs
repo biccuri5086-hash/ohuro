@@ -8,7 +8,7 @@
 // src/assets/props/gacha.webp（台帳 art/props.json、Issue #97）、それ以外は本スクリプト内のオリジナル SVG。フォントは IPA ゴシック（art/ASSETS.json に記録）。
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { ADS, AUDIO, FORMATS, landingUrl, thumbnailFile, VIDEO, videoFile, VOICE } from "./ads.config.mjs";
@@ -88,17 +88,30 @@ const ART = {
     <rect x="196" y="${192 + i * 110}" width="${[260, 220, 180][i]}" height="32" rx="16" fill="#f1e4d6"/>`,
       )
       .join("")}</svg>`,
+  // 事前登録特典（Issue #150）: 限定お湯わらし「あさひぎつね」（台帳 art/characters.json。生成元は所有者の申告）と、無料の 10 連ガチャを 1 枚に並べて見せる
+  bonus: `<svg viewBox="0 0 600 520">
+    <ellipse cx="170" cy="440" rx="150" ry="13" fill="#e8d8c4"/><ellipse cx="445" cy="470" rx="125" ry="12" fill="#e8d8c4"/>
+    ${character("asahigitsune", -10, 60, 360)}
+    ${prop("gacha", 300, 90, 290, 380)}
+    ${coin(318, 430, 24)}
+    <g transform="translate(550 98)"><circle r="52" fill="#ffd35c" stroke="${L}" stroke-width="6"/><circle r="40" fill="none" stroke="#e3a92a" stroke-width="4"/>
+    <text y="13" text-anchor="middle" font-size="38" font-weight="bold" fill="#3b2a22">10連</text></g>
+    <path d="M40 60l8 18 20 2-14 14 3 19-17-9-17 9 3-19-14-14 20-2z" fill="#ffd35c" stroke="${L}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="30" y="414" width="280" height="62" rx="31" fill="#fff4e4" stroke="${L}" stroke-width="6"/>
+    <text x="170" y="457" text-anchor="middle" font-size="38" font-weight="bold" fill="#3b2a22">あさひぎつね</text></svg>`,
+  "cta-bonus": `<svg viewBox="0 0 600 480">${character("asahigitsune", 0, 10, 360)}${character("mizuhane", 300, 80, 290)}</svg>`,
   cta: `<svg viewBox="0 0 600 480">${character("yuzukapi", 20, 20, 300)}${character("mizuhane", 280, 0, 310)}</svg>`,
 };
 
-// 場面の HTML。縦並び（9:16・4:5）は上から「表示・絵・文字」、横並び（16:9、layout.side）は左に絵・右に文字
+// 場面の HTML（note: 文字の下の小さな注記。foot: 最後の場面の下の注記。ads.config.mjs の scenes）。縦並び（9:16・4:5）は上から「表示・絵・文字」、横並び（16:9、layout.side）は左に絵・右に文字
 function sceneHtml(scene, format) {
-  const isCta = scene.art === "cta";
+  const isCta = scene.art.startsWith("cta");
   const p = format.layout;
+  const lineSize = (base) => (!isCta && scene.lines.length >= 4 ? Math.round(base * 0.82) : base); // 4 行の場面は文字を小さくして枠に収める
   const place = p.side
     ? `.art { top: ${p.artTop}px; left: ${p.artLeft}px; }
   .text { top: ${p.textTop}px; bottom: ${p.textBottom}px; left: ${p.textLeft}px; right: ${p.textRight}px; display: flex; flex-direction: column; justify-content: center; }
-  .line { font-size: ${isCta ? 104 : p.lineSize}px; }
+  .line { font-size: ${isCta ? 104 : lineSize(p.lineSize)}px; }
   .foot { bottom: ${p.footBottom}px; }`
     : `.art { top: ${p.artTop}px; left: 50%; transform: translateX(-50%); }
   .text { top: ${p.textTop}px; left: 80px; right: 80px; }
@@ -112,19 +125,23 @@ function sceneHtml(scene, format) {
   .art { position: absolute; width: ${p.artWidth}px; height: ${p.artHeight}px; display: flex; align-items: center; justify-content: center; }
   .art svg { width: 100%; height: 100%; }
   .text { position: absolute; text-align: center; }
-  .line { font-size: ${isCta ? 104 : 88}px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
+  .line { font-size: ${isCta ? 104 : lineSize(88)}px; font-weight: bold; line-height: 1.3; white-space: nowrap; }
   .sub { margin-top: 32px; font-size: 46px; font-weight: bold; }
+  .note { margin-top: 24px; font-size: 34px; color: #6a5448; }
   .cta-button { margin: 40px auto 0; width: 760px; padding: 30px 0; border: 8px solid ${L}; border-radius: 28px; background: #2b7bb9; color: #fff; font-size: 56px; font-weight: bold; box-shadow: 0 10px 0 #1d5a88; }
   .foot { position: absolute; left: 80px; right: 80px; text-align: center; font-size: 34px; color: #6a5448; }
   ${place}
+  ${scene.art === "bonus" && !p.side ? ".line { font-size: 62px; } .note { margin-top: 12px; }" : ""}
+  ${scene.art === "cta-bonus" && !p.side ? ".line { font-size: 86px; } .sub { margin-top: 12px; font-size: 38px; } .cta-button { margin-top: 16px; padding: 12px 0; } .foot { top: auto; bottom: 60px; }" : ""}
   </style></head><body>
   <div class="frame"></div>
   <div class="badge">開発中のアプリ・コンセプトイメージ</div>
   <div class="art">${ART[scene.art]}</div>
   <div class="text">${scene.lines.map((l) => `<div class="line">${l}</div>`).join("")}
   ${scene.sub ? `<div class="sub">${scene.sub}</div>` : ""}
+  ${scene.note ? `<div class="note">${scene.note}</div>` : ""}
   ${isCta ? `<div class="cta-button">無料で事前登録</div>` : ""}</div>
-  ${isCta ? `<div class="foot">iPhone・Android 向けに開発中（PWA 予定）</div>` : ""}
+  ${scene.foot || isCta ? `<div class="foot">${scene.foot ?? "iPhone・Android 向けに開発中"}</div>` : ""}
   </body></html>`;
 }
 
@@ -136,15 +153,17 @@ async function assertFits(page, label) {
     const out = [];
     const rect = (el) => el.getBoundingClientRect();
     const inside = (r, m) => r.left >= m && r.top >= m && r.right <= W - m && r.bottom <= H - m;
-    for (const sel of [".badge", ".art", ".line", ".sub", ".cta-button", ".foot"]) {
+    for (const sel of [".badge", ".art", ".line", ".sub", ".note", ".cta-button", ".foot"]) {
       for (const el of document.querySelectorAll(sel)) if (!inside(rect(el), 46)) out.push(`${sel} が枠の外に出ている`);
     }
     const text = document.querySelector(".text");
     if (text.scrollWidth > text.clientWidth + 1) out.push("文字が横にはみ出している");
     const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-    const lines = [...document.querySelectorAll(".line, .sub, .cta-button")].map(rect);
-    for (const sel of [".art", ".badge"]) {
-      const r = rect(document.querySelector(sel));
+    const lines = [...document.querySelectorAll(".line, .sub, .note, .cta-button")].map(rect);
+    for (const sel of [".art", ".badge", ".foot"]) {
+      const element = document.querySelector(sel);
+      if (!element) continue;
+      const r = rect(element);
       if (lines.some((l) => overlap(l, r))) out.push(`文字が ${sel} と重なっている`);
     }
     return out;
@@ -223,11 +242,16 @@ function checkVoices() {
   }
 }
 
+// 一部の広告だけ作り直す（例: --only=ad_a_v2,ad_b_v2）。配信中の素材（v1）のファイルを作り直さないために使う
+const onlyArg = process.argv.find((a) => a.startsWith("--only="));
+const only = onlyArg ? onlyArg.slice("--only=".length).split(",") : null;
+
 async function main() {
   checkVoices();
+  if (only) for (const id of only) if (!ADS.some((a) => a.id === id)) throw new Error(`--only に指定した広告がありません: ${id}`);
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
-  for (const ad of ADS) {
+  for (const ad of ADS.filter((a) => !only || only.includes(a.id))) {
     const dir = join(OUT, ad.id);
     const tmp = join(dir, ".frames");
     rmSync(dir, { recursive: true, force: true });
@@ -249,7 +273,7 @@ async function main() {
       await page.close();
       framesByFormat[format.id] = frames;
       // サムネイル（掲載用）= 最初のシーン
-      execFileSync("cp", [frames[0], join(dir, "upload", thumbnailFile(format))]);
+      copyFileSync(frames[0], join(dir, "upload", thumbnailFile(format)));
     }
     // 声: 前後の無音を削り、長さを測る。場面の長さを声に合わせて決める
     const voices = ad.scenes.map((_, i) => {

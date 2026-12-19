@@ -21,22 +21,6 @@
   ],
   "characters": [
     {
-      "id": "asahigitsune",
-      "nameJa": "あさひぎつね",
-      "file": "src/assets/characters/asahigitsune.webp",
-      "sha256": "ca3af287dc66bd0db8bb5b32db9814b083803c567f98212f75c2dd566d588f39",
-      "source": {
-        "service": "OpenAI（ChatGPT 画像生成と推定）",
-        "generatedAt": "2026-12-13",
-        "generatedBy": "所有者提供（生成者未確認）",
-        "promptTemplate": "art/prompts/character-template.md",
-        "note": "日付は元PNGのメタデータに基づく。テンプレートは参考資料で、実際の生成指示は未確認。",
-        "originalSha256": "8b6702ae1898ce7a58867ff7d12a550bed847648fe4912c23d9a7b8544abfa6b",
-        "originalSize": "1086x1448 PNG"
-      },
-      "processing": "透明な余白を除き、189x200 WebP（品質88）に変換"
-    },
-    {
       "id": "furopen",
       "nameJa": "ふろペン",
       "file": "src/assets/characters/furopen.webp",
@@ -155,6 +139,22 @@
         "originalSize": "1024x1024 PNG"
       },
       "processing": "四隅からつながる白い背景を透明化し、512x512 の WebP（品質 85）に変換（Claude Code）"
+    },
+    {
+      "id": "asahigitsune",
+      "nameJa": "あさひぎつね",
+      "file": "src/assets/characters/asahigitsune.webp",
+      "sha256": "905aa3f481a700d8510ba74baaab37e763d7dab299a77192370a7d317cd4dd0c",
+      "source": {
+        "service": "ChatGPT（画像生成）。所有者の申告（2026-12-13）",
+        "unverified": true,
+        "providedAt": "2026-12-13",
+        "providedBy": "所有者",
+        "note": "事前登録特典の限定お湯わらし（Issue #150）。生成したサービスは所有者の申告による。生成日とプロンプトは未記録（unverified）。商用利用は、ChatGPT について所有者が確認した範囲（termsCheck、2026-11-25）として扱う。なお PR #153（LP への登録）では、元の PNG（1086x1448。sha256 8b6702ae1898ce7a58867ff7d12a550bed847648fe4912c23d9a7b8544abfa6b）のメタデータをもとに「OpenAI（ChatGPT 画像生成と推定）・生成日 2026-12-13」と記録された。同じ id の台帳の項目は 1 つにまとめ、画像は本ファイル（512x512）を使う。生成日の確認は未完了",
+        "originalSha256": "e620a400b8f5bde261d91301e6bc24a054fcbbf708934c5ea9bf3359d33072b9",
+        "originalSize": "1086x1448 WebP（透明背景）"
+      },
+      "processing": "透明部分の外接矩形で切り出し、4% の余白をつけて正方形の透明キャンバスの中央に置き、512x512 の WebP（品質 85）に変換（Claude Code）"
     }
   ]
 }
