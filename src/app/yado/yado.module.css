@@ -243,12 +243,18 @@
   gap: 14px;
 }
 
-.tryYado {
+.tryRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.tryBtn {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  margin-top: 10px;
   border: 2.5px solid #ffd27a;
   border-radius: 999px;
   color: #ffe9a8;
@@ -498,6 +504,32 @@
 .beats .noteLight {
   margin: 0;
   padding: 18px 0 0;
+}
+
+/* ---------- 3.5 おためしバトル ---------- */
+.battle {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 46px 0 40px;
+  scroll-margin-top: 8px;
+}
+
+.battleVeil {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, rgb(20 26 69 / 0.7), rgb(20 26 69 / 0.84));
+}
+
+.battle > .inner,
+.battle > div:last-child {
+  position: relative;
+  z-index: 1;
+}
+
+.battle .title {
+  margin-bottom: 18px;
 }
 
 /* ---------- 4. タオル＝カギ ---------- */

@@ -10,6 +10,7 @@ import gacha from "@/assets/props/gacha.webp";
 import { CharacterImage } from "@/components/lp/Characters";
 import { FurnitureImage } from "@/components/lp/Furniture";
 import { RoomPlayground } from "@/components/lp2/RoomPlayground";
+import { BattleDemo } from "@/components/lp2/battle/Battle";
 import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
 import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
@@ -93,9 +94,14 @@ export default function YadoLp() {
 
           <div className={s.heroCta}>
             <HeroCta>無料で事前登録する</HeroCta>
-            <a href="#yado" className={s.tryYado}>
-              湯宿をいじってみる（体験版）
-            </a>
+            <div className={s.tryRow}>
+              <a href="#battle" className={s.tryBtn}>
+                おためしバトル
+              </a>
+              <a href="#yado" className={s.tryBtn}>
+                湯宿を試す
+              </a>
+            </div>
             <a href="#bonus" className={s.heroBonus}>
               <Image src={gacha} alt="" className={s.heroBonusImg} priority sizes="40px" />
               <CharacterImage id="asahigitsune" className={s.heroBonusImg} priority sizes="40px" />
@@ -125,7 +131,7 @@ export default function YadoLp() {
           </div>
           <div className={s.talkRow}>
             <CharacterImage id="yugekitsune" className={s.talkFace} sizes="64px" />
-            <p className={`${s.bubble} ${s.bubbleFox}`}>カギ、用意したよ。</p>
+            <p className={`${s.bubble} ${s.bubbleFox}`}>いっしょに冒険に行こう！</p>
           </div>
         </div>
       </section>
@@ -198,6 +204,18 @@ export default function YadoLp() {
         <div className={s.inner}>
           <p className={s.noteLight}>※開発中の企画・イメージです。</p>
         </div>
+      </section>
+
+      {/* 3.5 おためしバトル（登録も写真も不要。仕様は所有者の「LPおためしバトル仕様書」） */}
+      <section className={s.battle} id="battle" aria-labelledby="battle-title">
+        <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
+        <div className={s.battleVeil} />
+        <div className={s.inner}>
+          <h2 id="battle-title" className={`${s.title} ${s.titleLight}`}>
+            <span className={s.nb}>おためしバトル</span>
+          </h2>
+        </div>
+        <BattleDemo />
       </section>
 
       {/* 4. タオル＝ダンジョンのカギ・安心の説明 */}

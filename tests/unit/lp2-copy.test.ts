@@ -72,6 +72,8 @@ describe("新LP（/yado）の文言", () => {
     expect(play).toContain("※体験版（開発中のデモ・イメージ）です");
     expect(play).toContain("変わる場合があります");
     expect(page).toContain("<RoomPlayground />");
-    expect(page).toContain("湯宿をいじってみる（体験版）");
+    expect(page).toContain("湯宿を試す");
+    expect(page).toContain("おためしバトル");
+    expect(page).toContain("<BattleDemo />");
   });
 });

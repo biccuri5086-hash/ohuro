@@ -1,0 +1,356 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
+import gacha from "@/assets/props/gacha.webp";
+import { CHARACTERS } from "@/components/lp/Characters";
+import { InlineCta } from "@/components/lp2/Cta";
+import { Portrait } from "./art";
+import { isCapeUnlocked, unlockCape } from "./demoState";
+import {
+  ALLY_SPECS,
+  AUTO_MS,
+  BOSS_SPEC,
+  ELEMENT_LABEL,
+  SELECT_MS,
+  SKILLS,
+  SKILL_COST,
+  bossPlan,
+  canUseAnySkill,
+  newBattle,
+  playTurn,
+  skillTargets,
+  type Action,
+  type AllyId,
+  type Battle,
+} from "./engine";
+import s from "./battle.module.css";
+
+// LP「おためしバトル」の画面。計算は engine.ts、ここは見せ方と時間の進行だけ。
+// 登録も写真も不要。通信・保存・計測はしない（登録ボタンだけ、既存の cta_click に記録する）。
+
+type Phase = "intro" | "select" | "target" | "playing" | "over";
+type Pop = { key: number; target: AllyId | "boss"; text: string; kind: "dmg" | "heal" | "barrier" | "guard" };
+
+const nameOf = (id: AllyId | "boss") => (id === "boss" ? BOSS_SPEC.name : ALLY_SPECS.find((a) => a.id === id)!.name);
+
+export function BattleDemo() {
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [battle, setBattle] = useState<Battle>(newBattle); // ターン開始時の状態
+  const [view, setView] = useState<Battle>(battle); // 見せている状態（1コマずつ進む）
+  const [log, setLog] = useState<string[]>([]);
+  const [left, setLeft] = useState(SELECT_MS); // スキル選択の残り時間
+  const [skillUser, setSkillUser] = useState<AllyId | null>(null);
+  const [pop, setPop] = useState<Pop | null>(null);
+  const [firstWin, setFirstWin] = useState(false);
+
+  const busy = useRef(false); // 二重タップ・期限切れとの二重発動を防ぐ
+  const timers = useRef<number[]>([]);
+  const popKey = useRef(0);
+  const battleRef = useRef(battle);
+  useEffect(() => {
+    battleRef.current = battle;
+  }, [battle]);
+
+  const clearTimers = () => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  };
+  useEffect(() => clearTimers, []);
+
+  const advance = useCallback((action: Action) => {
+    if (busy.current) return;
+    busy.current = true;
+    setPhase("playing");
+    setSkillUser(null);
+    const { steps, end } = playTurn(battleRef.current, action);
+    let t = 0;
+    steps.forEach((st) => {
+      timers.current.push(
+        window.setTimeout(() => {
+          setView(st.after);
+          setLog((l) => [...l.slice(-3), st.text]);
+          if (st.fx) {
+            const fx = st.fx;
+            setPop({ key: ++popKey.current, target: fx.target, kind: fx.kind, text: fx.kind === "heal" ? `+${fx.n}` : fx.kind === "barrier" ? "バリア" : `-${fx.n}` });
+          }
+        }, t),
+      );
+      t += st.ms;
+    });
+    timers.current.push(
+      window.setTimeout(() => {
+        setPop(null);
+        setBattle(end);
+        setView(end);
+        busy.current = false;
+        if (end.result) {
+          if (end.result === "win") {
+            setFirstWin(!isCapeUnlocked());
+            unlockCape();
+          }
+          setPhase("over");
+        } else {
+          setLeft(SELECT_MS);
+          setPhase("select");
+        }
+      }, t + 250),
+    );
+  }, []);
+
+  // スキルを選ぶ時間（8秒）。対象選択を開いている間は止まる。使えるスキルが無いターンは 1.65 秒で自動で進む。
+  const canSkill = phase === "select" || phase === "target" ? canUseAnySkill(battle) : true;
+  useEffect(() => {
+    if (phase !== "select") return;
+    if (!canSkill) {
+      const id = window.setTimeout(() => advance({ type: "normal" }), AUTO_MS);
+      return () => window.clearTimeout(id);
+    }
+    const id = window.setInterval(() => {
+      setLeft((v) => {
+        const nv = v - 100;
+        if (nv <= 0) {
+          window.setTimeout(() => advance({ type: "normal" }), 0);
+          return 0;
+        }
+        return nv;
+      });
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [phase, canSkill, advance, battle.turn]);
+
+  const start = () => {
+    clearTimers();
+    busy.current = false;
+    const fresh = newBattle();
+    setBattle(fresh);
+    setView(fresh);
+    setLog([]);
+    setLeft(SELECT_MS);
+    setSkillUser(null);
+    setPop(null);
+    setPhase("select");
+  };
+
+  const plan = bossPlan(battle);
+  const targets = skillUser ? skillTargets(battle, skillUser) : [];
+  const selecting = phase === "select" || phase === "target";
+  const pct = (v: number, m: number) => `${Math.max(0, Math.min(100, (v / m) * 100))}%`;
+
+  const reason = (id: AllyId): string => {
+    const a = battle.allies.find((x) => x.id === id)!;
+    if (a.hp <= 0) return "戦闘不能";
+    if (a.usesLeft <= 0) return "使いきった";
+    if (a.mp < SKILL_COST) return "MPがたりない";
+    if (skillTargets(battle, id).length === 0) return id === "mizuhane" ? "回復する相手がいない" : "対象がいない";
+    return "";
+  };
+
+  return (
+    <div className={s.wrap} id="battle-demo">
+      {phase === "intro" ? (
+        <div className={s.intro}>
+          <p className={s.introTitle}>
+            <span className={s.nb}>湯けむりの洞窟の</span>
+            <span className={s.nb}>番人に挑もう！</span>
+          </p>
+          <p className={s.introSub}>登録も写真もいりません</p>
+          <button type="button" className={s.start} onClick={start}>
+            バトル開始
+          </button>
+          <p className={s.note}>※おためし用の仮の数値です。正式版は開発中で、変わる場合があります。</p>
+        </div>
+      ) : (
+        <>
+          {/* 番人 */}
+          <section className={s.boss} aria-label="洞窟の番人">
+            <div className={s.turn}>ターン {view.turn}</div>
+            <div className={s.bossRow}>
+              <Portrait id="boss" element="water" label="番" className={`${s.bossArt} ${pop?.target === "boss" ? s.hit : ""}`} />
+              <div className={s.bossInfo}>
+                <div className={s.nameRow}>
+                  <b>{BOSS_SPEC.name}</b>
+                  <span className={s.elem}>{ELEMENT_LABEL.water}</span>
+                </div>
+                <div className={s.bar} role="progressbar" aria-label="番人のHP" aria-valuemin={0} aria-valuemax={BOSS_SPEC.maxHp} aria-valuenow={view.boss.hp}>
+                  <i style={{ width: pct(view.boss.hp, BOSS_SPEC.maxHp) }} />
+                </div>
+                <div className={s.num}>
+                  {view.boss.hp} / {BOSS_SPEC.maxHp}
+                </div>
+                {view.boss.weakened && <div className={s.weak}>次の攻撃 −25%</div>}
+              </div>
+              {pop?.target === "boss" && (
+                <span key={pop.key} className={`${s.pop} ${s.popBoss}`}>
+                  {pop.text}
+                </span>
+              )}
+            </div>
+            {phase !== "over" && (
+              <p className={`${s.next} ${plan.big ? s.big : ""}`} aria-live="polite">
+                <span>次の攻撃</span>
+                <b>
+                  {plan.name} → {plan.target === "all" ? "みんな" : nameOf(plan.target)}
+                </b>
+              </p>
+            )}
+          </section>
+
+          {/* ログ */}
+          <ul className={s.log} aria-live="polite" aria-label="戦闘のようす">
+            {log.length === 0 ? <li>作戦を立てよう。</li> : log.map((t, i) => <li key={`${i}-${t}`}>{t}</li>)}
+          </ul>
+
+          {/* 味方 */}
+          <ul className={s.allies}>
+            {view.allies.map((a) => {
+              const dead = a.hp <= 0;
+              const aimed = phase !== "over" && !dead && (plan.target === "all" || plan.target === a.id);
+              const pickable = phase === "target" && targets.includes(a.id);
+              return (
+                <li key={a.id} className={`${s.ally} ${dead ? s.dead : ""} ${aimed && plan.big ? s.aimedBig : aimed ? s.aimed : ""} ${pickable ? s.pickable : ""}`}>
+                  <Portrait id={a.id} element={a.element} label={a.name} className={`${s.allyArt} ${pop?.target === a.id ? s.hit : ""}`} />
+                  <div className={s.nameRow}>
+                    <b>{a.name}</b>
+                    <span className={s.elem}>{ELEMENT_LABEL[a.element]}</span>
+                  </div>
+                  <div className={s.bar} role="progressbar" aria-label={`${a.name}のHP`} aria-valuemin={0} aria-valuemax={a.maxHp} aria-valuenow={a.hp}>
+                    <i style={{ width: pct(a.hp, a.maxHp) }} />
+                  </div>
+                  <div className={s.num}>
+                    {a.hp}/{a.maxHp}
+                  </div>
+                  <div className={s.mp} aria-label={`MP ${a.mp}`}>
+                    {Array.from({ length: a.maxMp }, (_, i) => (
+                      <em key={i} className={i < a.mp ? s.on : ""} />
+                    ))}
+                  </div>
+                  {a.barrier > 0 && <div className={s.barrier}>バリア {a.barrier}</div>}
+                  {a.guard && <div className={s.barrier}>軽減中</div>}
+                  {dead && <div className={s.deadTag}>戦闘不能</div>}
+                  {pop?.target === a.id && (
+                    <span key={pop.key} className={`${s.pop} ${pop.kind === "heal" ? s.popHeal : pop.kind === "barrier" ? s.popBarrier : ""}`}>
+                      {pop.text}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* 操作 */}
+          {phase !== "over" && (
+            <div className={s.controls}>
+              {phase === "target" && skillUser ? (
+                <div className={s.targetSheet}>
+                  <p>
+                    <b>{SKILLS[skillUser].name}</b>
+                    <span>だれに使う？</span>
+                  </p>
+                  <div className={s.targetBtns}>
+                    {targets.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        className={s.target}
+                        onClick={() => advance({ type: "skill", user: skillUser, target: t })}
+                      >
+                        {nameOf(t)}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" className={s.close} onClick={() => setPhase("select")}>
+                    閉じる
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className={s.timer} aria-hidden="true">
+                    <i style={{ width: canSkill ? pct(left, SELECT_MS) : "100%" }} className={canSkill ? "" : s.auto} />
+                  </div>
+                  {!canSkill && selecting && <p className={s.autoText}>使えるスキルがないので、自動で進みます</p>}
+                  <div className={s.skills}>
+                    {ALLY_SPECS.map((a) => {
+                      const why = reason(a.id);
+                      const live = battle.allies.find((x) => x.id === a.id)!;
+                      return (
+                        <button
+                          key={a.id}
+                          type="button"
+                          className={s.skill}
+                          disabled={!selecting || why !== ""}
+                          onClick={() => {
+                            setSkillUser(a.id);
+                            setPhase("target");
+                          }}
+                        >
+                          <b>{SKILLS[a.id].name}</b>
+                          <span>
+                            {a.name}・MP{SKILL_COST}・のこり{live.usesLeft}回
+                          </span>
+                          {why && selecting && <small>{why}</small>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button type="button" className={s.normal} disabled={!selecting} onClick={() => advance({ type: "normal" })}>
+                    通常攻撃で進める
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* 結果 */}
+          {phase === "over" && (
+            <div className={`${s.result} ${battle.result === "win" ? s.win : s.lose}`} role="status">
+              {battle.result === "win" ? (
+                <>
+                  <p className={s.resultTitle}>洞窟の番人に勝利！</p>
+                  <p className={s.reward}>
+                    {firstWin ? (
+                      <>
+                        初勝利の報酬
+                        <br />
+                        <b>『湯上がりケープ』</b>
+                        <span>湯宿で着用イメージが見られます</span>
+                      </>
+                    ) : (
+                      <span>湯上がりケープは解放ずみです</span>
+                    )}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className={s.resultTitle}>今日の冒険はここまで</p>
+                  <p className={s.reward}>
+                    <span>ヒント：3ターン目の大技に合わせて「あわのまゆ」を使ってみよう</span>
+                  </p>
+                </>
+              )}
+              <div className={s.resultBtns}>
+                <a href="#yado" className={s.ghost}>
+                  湯宿に帰る
+                </a>
+                <button type="button" className={s.ghost} onClick={start}>
+                  もう一度おためし
+                </button>
+              </div>
+              <InlineCta className={s.regist}>無料で事前登録する</InlineCta>
+              <div className={s.give}>
+                <Image src={gacha} alt="" sizes="44px" className={s.giveImg} />
+                <Image src={CHARACTERS.asahigitsune.src} alt="" sizes="44px" className={s.giveImg} />
+                <p>
+                  <b>無料10連ガチャ ＋ あさひぎつね</b>（プレゼント予定）
+                  <br />
+                  登録に写真はいりません。確認メールのリンクを開くと登録完了です。
+                </p>
+              </div>
+            </div>
+          )}
+          <p className={s.note}>※おためし用の仮の数値です。正式版は開発中で、変わる場合があります。</p>
+        </>
+      )}
+    </div>
+  );
+}

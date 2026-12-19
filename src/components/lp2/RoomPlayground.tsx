@@ -6,6 +6,8 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { FURNITURE, type FurnitureId } from "@/components/lp/Furniture";
 import { BG } from "@/components/lp2/assets";
 import { CharacterImage } from "@/components/lp/Characters";
+import { BATTLE_ART } from "@/components/lp2/battle/art";
+import { useCapeUnlocked } from "@/components/lp2/battle/demoState";
 import s from "./playground.module.css";
 
 // 「湯宿を試す」体験版（開発中のデモ）。家具を置いて動かすだけで、通信も記録もしない（端末の画面の中だけで動く）。
@@ -48,6 +50,7 @@ export function RoomPlayground() {
   const nextUid = useRef(100);
   const [items, setItems] = useState<Item[]>(START);
   const [sel, setSel] = useState<number | null>(null);
+  const cape = useCapeUnlocked(); // おためしバトルの初勝利（このページを開いている間だけ）
 
   const move = (uid: number, x: number, b: number) =>
     setItems((cur) =>
@@ -104,7 +107,16 @@ export function RoomPlayground() {
   };
 
   return (
-    <div className={s.wrap}>
+    <div className={s.wrap} id="room-playground">
+      {cape && (
+        <div className={s.cape} role="status">
+          {BATTLE_ART.wearing ? <Image src={BATTLE_ART.wearing} alt="湯上がりケープを着た姿のイメージ（開発中のデモ）" sizes="72px" className={s.capeImg} /> : <span className={s.capeImg} aria-hidden="true" />}
+          <p>
+            <b>初勝利の報酬『湯上がりケープ』</b>
+            <span>デモの着用イメージです</span>
+          </p>
+        </div>
+      )}
       <div className={s.stage} data-play="stage" ref={stage} onPointerDown={(e) => e.target === e.currentTarget && setSel(null)}>
         <Image src={BG.yadoRoom} alt="" fill sizes="(min-width: 600px) 560px, 100vw" className={s.bg} style={{ objectPosition: "50% 62%" }} />
         {items.map((it) => {
