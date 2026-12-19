@@ -10,6 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { checkDecisionIndex, checkNewDecisionIds, INDEX_FILE, splitDecisionEntries } from "./decision-index.mjs";
 import { fileURLToPath } from "node:url";
 import { checkHandoffChanges, checkHandoffTree, HANDOFF_DIR, parseNameStatus } from "./handoff-check.mjs";
 
@@ -103,7 +104,7 @@ function checkTestRules(text, file) {
       if (/\b(?:it|test|describe)\.only\s*\(/.test(line)) {
         errors.push(`${file}:${i + 1}: .only はコミットできません`);
       }
-      if (/\b(?:it|test|describe)\.(?:skip|todo)\s*\(/.test(line) && !/policy:allow-skip\s+D-\d{3,}/.test(line)) {
+      if (/\b(?:it|test|describe)\.(?:skip|todo)\s*\(/.test(line) && !/policy:allow-skip\s+D-(?:[1-9]\d*-[1-9]\d*|\d{3,})(?![\w-])/.test(line)) {
         errors.push(`${file}:${i + 1}: テストの skip には DECISIONS.md の承認番号 (policy:allow-skip D-xxx) が必要です`);
       }
     });
@@ -128,7 +129,7 @@ export function checkDeletedFiles(deleted, allowTestRemoval) {
   if (allowTestRemoval) return [];
   return deleted
     .filter((f) => TEST_FILE_RE.test(f))
-    .map((f) => `${f}: テストファイルの削除には人間の承認（ラベル approved:test-removal）が必要です`);
+    .map((f) => `${f}: テストファイルの削除には相談役の承認（ラベル approved:test-removal）が必要です`);
 }
 
 // DECISIONS.md: AI は「提案」までしか記録できない。「承認」（または「決定」）と書くなら、
@@ -136,18 +137,6 @@ export function checkDeletedFiles(deleted, allowTestRemoval) {
 const APPROVED_STATE_RE = /^-\s*状態:\s*(?:承認|決定)/;
 const APPROVAL_URL_RE =
   /https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/(?:pull|issues)\/\d+#(?:issuecomment-|discussion_r|pullrequestreview-)\d+/;
-
-/** DECISIONS.md を `## ` の見出しごとに分ける。D-xxx 以外の見出し（前書きなど）は id が null */
-function splitDecisionEntries(text) {
-  const entries = [];
-  for (const line of text.split(/\r?\n/)) {
-    const head = line.match(/^## (D-\d{3,})/);
-    if (head) entries.push({ id: head[1], lines: [line] });
-    else if (/^## /.test(line)) entries.push({ id: null, lines: [line] });
-    else entries.at(-1)?.lines.push(line);
-  }
-  return entries.filter((e) => e.id);
-}
 
 /** 比べるときは、空行・区切り線（--- など）と行末の空白を除く（整形だけの変更は記録の変更とみなさない） */
 function normalizeEntry(lines) {
@@ -247,10 +236,16 @@ export function runPolicyCheck({ base, allowTestRemoval } = {}) {
     if (existsSync(pkgFile)) errors.push(...checkPackageJson(JSON.parse(readFileSync(pkgFile, "utf8")), pkgFile));
   }
   if (base) errors.push(...checkDeletedFiles(deletedSince(base), allowTestRemoval));
-  if (base && existsSync("DECISIONS.md")) {
+  if (existsSync("DECISIONS.md")) {
     const head = readFileSync("DECISIONS.md", "utf8");
-    const changed = changedDecisionIds(decisionsAtMergeBase(base), head);
-    if (changed.size > 0) errors.push(...checkDecisionEntries(head, changed));
+    if (existsSync(INDEX_FILE)) errors.push(...checkDecisionIndex(head, readFileSync(INDEX_FILE, "utf8")));
+    else errors.push(`${INDEX_FILE} がありません。npm run decisions:index で生成してください`);
+    if (base) {
+      const baseText = decisionsAtMergeBase(base);
+      errors.push(...checkNewDecisionIds(baseText, head));
+      const changed = changedDecisionIds(baseText, head);
+      if (changed.size > 0) errors.push(...checkDecisionEntries(head, changed));
+    }
   }
   // 引き継ぎファイル（Issue #122）
   errors.push(...checkHandoffTree());
