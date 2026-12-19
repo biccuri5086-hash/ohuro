@@ -110,10 +110,10 @@ export function RoomPlayground() {
     <div className={s.wrap} id="room-playground">
       {cape && (
         <div className={s.cape} role="status">
-          {BATTLE_ART.wearing ? <Image src={BATTLE_ART.wearing} alt="湯上がりケープを着た姿のイメージ（開発中のデモ）" sizes="72px" className={s.capeImg} /> : <span className={s.capeImg} aria-hidden="true" />}
+          {BATTLE_ART.wearing && <Image src={BATTLE_ART.wearing} alt="湯上がりケープを着た姿のイメージ（開発中のデモ）" sizes="72px" className={s.capeImg} />}
           <p>
             <b>初勝利の報酬『湯上がりケープ』</b>
-            <span>デモの着用イメージです</span>
+            <span>{BATTLE_ART.wearing ? "デモの着用イメージです" : "着用イメージは準備中です（開発中のデモ）"}</span>
           </p>
         </div>
       )}
