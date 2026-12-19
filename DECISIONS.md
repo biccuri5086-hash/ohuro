@@ -906,3 +906,21 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 内容: Antigravity が head `b3cdce8` を独立監査し、Critical・High 0件、Medium 2件、Low 6件を報告した。その指摘を修正した head `0dd3e5c` では Linux CI・PR Guard が成功した。Antigravity の使用量が尽きたとされ、[参考の Codex 監査](https://github.com/biccuri5086-hash/ohuro/pull/180#issuecomment-7847837700) が依頼され、指摘なしと報告された。最新 head への Antigravity の独立再監査は未実施。
 - 変更理由: 相談役が付与した監査上書きラベルと、独立再監査が未実施であることの記録を残すため。main 取り込み後も最新の CI を確認し、マージ判断は相談役が行う。
 - 影響する文書・コード: DECISIONS.md、docs/state/DECISIONS_INDEX.md、PR #180
+
+## D-169-1: Claude Code の PR の監査に Antigravity を加える。マージ条件は「別の AI の監査が 1 回」（D-039 の補足。Issue #169）
+- 日付: 2026-12-17
+- 状態: 提案（所有者が 2026-12-17 のセッション内で決定し、Issue #169 に `status:approved` を付けて着手するよう依頼した。所有者が Issue #169 または PR #170 に承認のコメントを書くと確定する。それまでは「提案」。`status:approved` の付与は所有者の依頼により Claude Code が行ったが、これは承認の証跡ではない。マージは所有者が行う）。番号は、D-123-1 の規則（新しい決定番号は `D-<Issue番号>-<連番>`）に従い、Issue #169 の 1 番目として D-169-1 とした（最初は D-048、次に D-054 としたが、並行 PR と番号が重なったため付け替えた）
+- 種別: 運用の補足（Audit Gate の仕組み・信頼する投稿元は変えない）
+- 承認の証跡: 未記録（セッション内の所有者の回答は、GitHub のコメントではないため証跡にならない。所有者の GitHub コメントの URL が付いたら「承認」に改める）。回答の内容: 「マージ条件は一回監査を別のAIに監査してもらうことにしてそれ以外はAで行きたいです」「別の AI の監査が 1 回」「承認を付けて着手」。A は「Audit Gate は変えず、運用（AGENTS.md・本書）に追加する」
+- 内容: マージ条件を「実装した AI とは別の AI による監査が 1 回通ること」と明記した。`claude/` の PR の監査は、これまでどおり Codex が担当する。Codex が使えないときは、Antigravity が `ohuro-audit` の書式で監査してよい。その場合、Audit Gate は信頼しないため、相談役が既存のラベル `audit:human-override` で通し、本書に記録する。Antigravity は自分の PR（`antigravity/`）を監査しない（Codex が使えないときの `antigravity/` の PR は、実装者以外の AI を相談役が決める）
+- override の前提と記録: override は、現在の head に対する `verdict: pass` の監査があるときに、相談役だけが付ける（監査した head が今の head と一致すること）。本書には、対象の PR・head の SHA・監査コメントの URL・使ったモデルを記録する
+- override の運用上の注意（Codex の監査 PR #170 head `d9bfa79` の H1・M1 への対応）: Audit Gate は `audit:human-override` ラベルがあると、head も重大度も見ずに成功を返す（`scripts/harness/audit-gate.mjs`）。そのため、(1) Medium が残る監査は、修正するか `audit:medium-accepted` と本書の記録で対応判断をしてから override を付ける。(2) override の後に head が変わったら、Claude Code は相談役に報告し、相談役が旧ラベルを取り消して、最新 head の監査と CI を確認してから付け直す。マージの直前にも、本書に記録した head と PR の現在の head が一致することを照合する。ラベルを head ごとに無効にする Gate の変更は、ハーネスのコード変更になるため、この決定の範囲外（別 Issue・別の決定で扱う）
+- 変えないもの:
+  - `.github/audit-gate.json`・`scripts/harness/audit-gate.mjs`・ワークフロー（Audit Gate の仕組み・信頼する投稿元）
+  - `auditors` に相談役のアカウントを足さない。Claude Code も同じアカウントで操作するため、Claude Code が監査を偽装できてしまう（SECURITY.md R-1）。必要なら別の決定で、設計の見直しとして扱う
+  - D-039 の担当と監査の対応表（Claude Code・Antigravity は Codex、Codex は Antigravity）
+- 影響する文書・コード: AGENTS.md「実装の担当（D-039）」、DECISIONS.md
+- 保留:
+  - Antigravity の監査を Audit Gate で自動的に信頼する仕組み（投稿元をどう分けるかの設計。別 Issue・別の決定）
+  - Codex が使えないときの判断を、利用量の記録（D-040・PR #148）とどう結びつけるか
+
