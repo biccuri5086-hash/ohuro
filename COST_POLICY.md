@@ -31,7 +31,7 @@
 | 同時実行 | 同一PR・同一ブランチの CI は最新1件（古い実行は取消） | `concurrency` + `cancel-in-progress` |
 | 再試行 | 自動再試行なし。CI の手動再実行は原因修正後のみ | CLAUDE.md |
 | 同一問題の修正試行 | 2回 | CLAUDE.md / Audit Gate（監査3回で停止） |
-| 監査依頼 | 1PRあたり3回（D-046）、月60回 | CLAUDE.md / Cost Report で集計 |
+| 監査依頼 | 1PRあたり3回（D-171-1）、月60回 | CLAUDE.md / Cost Report で集計 |
 | Actions 実行時間 | 月1,500分で警告、2,500分で停止 | Cost Report（失敗で所有者に通知） |
 | Dependabot PR | npm 3件 / Actions 2件まで同時オープン | `.github/dependabot.yml` |
 | ログ・成果物の保持 | 成果物は作らない。ログ保持期間は GitHub 設定で30日を推奨 | 所有者がリポジトリ設定で変更 |
