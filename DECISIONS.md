@@ -883,3 +883,26 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
   - Codex App Server・`agy usage` の実機での確認（所有者の PC。項目名・書式が想定と違えば不明扱いになるだけで、誤って選ぶことはない）
   - Codex・Gemini の CLI の自動起動（非対話の起動方法と、そのときの課金の扱いを確かめてから決める）
   - Claude・Gemini の監査結果を Audit Gate に反映する方法（専用アカウントか GitHub App。D-039 の保留と同じ）
+
+## D-123-1: 決定番号を Issue 番号と連番の組み合わせにする
+- 日付: 2026-12-18
+- 状態: 承認（所有者が PR #180 のコメントで承認）
+- 種別: ハーネス変更
+- 提案者: Codex（Issue #123 の実装担当）
+- 承認者: 所有者
+- 承認の証跡: [Issue #123](https://github.com/biccuri5086-hash/ohuro/issues/123) に所有者の 2026-12-11 の決定と実施計画が記載されている。承認コメント: https://github.com/biccuri5086-hash/ohuro/pull/180#issuecomment-7846587785 （「D-123-1を承認します」）。
+- 変更内容:
+  1. 新しい決定番号は `D-<Issue番号>-<連番>` とし、連番は同一 Issue 内で 1 から順に増やす。既存の決定番号と記録は変えない。
+  2. `npm run decisions:index -- --next <Issue番号>` で番号を得る。索引を `npm run decisions:index` で生成し、CI で正本との一致を検査する。
+  3. 既存の決定全体を置き換える新しい記録には `- 置換対象: D-xxx`、一部変更なら `- 一部変更対象: D-xxx` を記載する。索引で全体の置換と一部変更を区別する。
+- 変更理由: 並行 PR で決定番号が重なることを避け、却下・置換済みの判断を正本の全文を読まずに確認するため。
+- 影響する文書・コード: DECISIONS.md、docs/state/DECISIONS_INDEX.md、scripts/harness/decision-index.mjs、scripts/harness/policy-check.mjs、scripts/harness/migration-check.mjs、.claude/skills/ops-decision-recorder/SKILL.md
+
+## D-123-2: PR #180 の監査上書きラベル付与の記録
+- 日付: 2026-12-18
+- 状態: 記録（相談役による `audit:human-override` 付与を確認）
+- 種別: 監査の例外承認の実行記録
+- 承認の証跡: [PR #180 のコメント](https://github.com/biccuri5086-hash/ohuro/pull/180#issuecomment-7848160914) に相談役のラベル付与済みと記載。GitHub PR のラベルおよび Audit Gate の監査上書きステータスを確認した。
+- 内容: Antigravity が head `b3cdce8` を独立監査し、Critical・High 0件、Medium 2件、Low 6件を報告した。その指摘を修正した head `0dd3e5c` では Linux CI・PR Guard が成功した。Antigravity の使用量が尽きたとされ、[参考の Codex 監査](https://github.com/biccuri5086-hash/ohuro/pull/180#issuecomment-7847837700) が依頼され、指摘なしと報告された。最新 head への Antigravity の独立再監査は未実施。
+- 変更理由: 相談役が付与した監査上書きラベルと、独立再監査が未実施であることの記録を残すため。main 取り込み後も最新の CI を確認し、マージ判断は相談役が行う。
+- 影響する文書・コード: DECISIONS.md、docs/state/DECISIONS_INDEX.md、PR #180
