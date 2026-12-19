@@ -65,4 +65,4 @@
 2. Issue #24（パイプライン）・#25（スクリーンショット検証）・#26（Skill と Codex 監査項目）
 3. Issue #27: デザイン案（画像）を提示 → **所有者が承認** → 実装 → 変更前後の比較 → Codex 監査
 
-`docs/art/` は CLAUDE.md の文書体系の表にまだない。追加は CLAUDE.md の変更（`approved:harness-change`）になるため、Issue #26 で扱う。
+`docs/art/` の責務は CLAUDE.md の文書体系に記録する（Issue #26）。アートディレクターの手順は `.claude/skills/ohuro-2d-art-director/SKILL.md`、素材の監査観点は `AGENTS.md` を参照する。
