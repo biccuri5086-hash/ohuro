@@ -850,6 +850,40 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 保留:
   - PR #159（CLAUDE.md の 4.5・4.7 とスキルを変更）や他の未マージの PR が新しく加えた「人間」は、このPRでは置き換えていない。それらをマージした後に `git grep 人間` で残りを確認し、必要なら別 PR で直す
 
+## D-040: AI の担当（実装・監査）を残量から自動で選び、利用上限で引き継ぐ（提案）
+- 日付: 2026-12-12
+- 状態: **提案**（所有者のセッション内の依頼による。本記録を含む PR のマージで確定。しきい値・上限はすべて仮）。番号は、PR #132（D-035・D-036）・#142（D-038）・#147（D-039）と重ならないよう D-040 とした（#142・#147 は後にマージ済み）
+- 種別: ハーネスの変更（`approved:harness-change` が必要）
+- 提案者: 所有者（依頼の内容）、Claude Code（仕組みの設計）
+- 承認者: 未承認（所有者）
+- 承認の証跡: 2026-12-12 のセッション内の所有者の依頼（「Claude Code優先のAI自動担当切り替え機構を構築してください」）、本記録を含む PR
+- 変更内容:
+  1. 実装担当: Claude Code → Codex → Gemini（Antigravity CLI）の順に、残量 30% 以上と確認できた最初の AI。全員が不足なら新規実装を待機する
+  2. 監査担当: Claude 実装 → Codex（予備 Gemini）、Codex 実装 → **Antigravity（Gemini）のみ**（予備なし。不足なら監査待ち。D-039 に合わせる）、Gemini 実装 → Codex（予備 Claude）。最低残量 10%。
+     実装・修正に関わった AI は監査しない。1 回の監査につき 1 つの AI
+  3. 複数の利用枠は、対象モデルに適用される最も少ない残量で判断する。不明・古い（60 分超・リセット時刻経過）残量は推測せず不明として扱い、確認できた候補を優先する
+  4. 残量は各サービスの公式の手段（Claude のセッションの残量イベント・ステータスライン、Codex App Server、`agy usage`）だけで取得する。認証情報の抽出・非公開 API は使わない
+  5. 利用上限で止まるときは、目的・完了・未完了・変更ファイル・テスト結果・次の作業だけを引き継ぎファイル（Issue #122 の書式）に残して交代する
+  6. 重大な指摘（Critical・High）は実装担当へ戻し、自動修正は最大 2 回。解決しなければ所有者に報告する。監査担当がいなければ監査待ち
+  7. 従量課金の鍵がある AI は選ばない。追加クレジットの購入・本番反映・破壊的操作は今までどおり所有者の承認が必要
+  8. 設定の正本は `.github/agent-routing.json`、運用は `docs/harness/AGENT_ROUTING.md`
+- 変更理由: 利用制限による開発の停止時間を減らし、契約済みの AI の利用枠を使い切るため（所有者の目的）。担当の選定を AI ではなく通常のプログラムで行い、トークンを節約する
+- ほかの決定・PR との関係（所有者の判断が必要）:
+  - D-036（PR #132）の監査役の自動選定を含み、置き換える（同じ候補順。閾値は 20% → 監査 10%・実装 30%。不明の扱いを「確認できた候補を優先」に変更）。#132 の `select-auditor.mjs` の判定と残量の読み取りを本仕組みに移した
+  - D-039（PR #147）の「Codex の PR は Antigravity が監査」と、当初の依頼の「Codex 実装 → Claude 優先、Gemini 予備」が食い違っていた。所有者の判断（2026-12-16、PR #147 のセッション内。原文「担当の決め方は自動で codex の監査は Antigravity でお願いします／監査ゲートは 147 の方でこんな感じにお願いします／あとは 148 でお願いします」）により、担当の決め方は本記録の自動選定、Codex の PR の監査は Antigravity、監査ゲートは D-039 の実装とする。D-039 で Claude Code は `codex/` の PR に `ohuro-audit` を投稿しないため、Claude は Codex 実装の予備監査にもしない
+  - Audit Gate は D-039 の実装（`branchAuditors`）をそのまま使い、本記録では変えない。予備の監査担当（Claude 実装の予備 Gemini、Gemini 実装の予備 Claude）の結果は Audit Gate が信頼しないため、使ったときは所有者が結果を確かめて `audit:human-override` で判断する
+  - 最初の実装担当とブランチの接頭辞（`claude/`・`codex/`・`antigravity/`）を合わせ、合わなければ開始しない。`codex/` ブランチでは Antigravity 以外を監査に選ばない（`auditor.branchRules`）。Audit Gate の信頼境界がブランチ名で決まるため（Antigravity の監査 2026-12-16 の H3 への対応）
+- 監査の経過と Medium の扱い（所有者の判断 2026-12-18）:
+  - Codex の監査 2 回（33313a0・659e907）は指摘なし。3 回目は Codex の利用上限で中断。Antigravity の監査（932b719）で High 3 件などの指摘 → 修正 1 回目（415f0c0）→ 再監査（Antigravity 上の Claude Sonnet 5.5。Gemini の週間の残量が 0% のため。実装担当と同じ系統で独立性は限定的）で pass（Critical 0・High 0・Medium 1・Low 5）
+  - Medium（N-M1: Windows での CLI の起動）と Low 5 件は、所有者の判断（原文「Medium を別 Issue に」）により本 PR では直さず Issue #189 で扱う。残量の取得は失敗すると不明として扱うため、担当を誤って選ぶことはない
+  - Audit Gate は `claude/` ブランチで Antigravity の結果を信頼しないため、通過には所有者の `audit:medium-accepted` と `audit:human-override` が必要。再監査の後の head は main の取り込みと本記録だけ
+- 影響する文書・コード: CLAUDE.md（1 章・4.6）、AGENTS.md、GEMINI.md（新規）、ARCHITECTURE.md（3 章）、`docs/harness/AGENT_ROUTING.md`、
+  `scripts/harness/agent-router.mjs`・`agent-quota.mjs`、`.github/agent-routing.json`、`.gitignore`
+- 保留:
+  - Codex App Server・`agy usage` の実機での確認（所有者の PC。項目名・書式が想定と違えば不明扱いになるだけで、誤って選ぶことはない）
+  - Codex・Gemini の CLI の自動起動（非対話の起動方法と、そのときの課金の扱いを確かめてから決める）
+  - Claude・Gemini の監査結果を Audit Gate に反映する方法（専用アカウントか GitHub App。D-039 の保留と同じ）
+
 ## D-123-1: 決定番号を Issue 番号と連番の組み合わせにする
 - 日付: 2026-12-18
 - 状態: 承認（所有者が PR #180 のコメントで承認）
