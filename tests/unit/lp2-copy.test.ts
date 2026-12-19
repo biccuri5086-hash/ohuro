@@ -56,6 +56,12 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("ガチャ、家具の購入、お湯わらしの成長に使う予定です");
   });
 
+  it("ガチャの品目は仲間と衣装だけ。家具はお店（ガチャから家具が出ると読める文言を戻さない）", () => {
+    expect(page).toContain("ガチャで仲間と衣装を");
+    expect(page).toContain("お店で家具を買って、飾る");
+    expect(page).not.toContain("家具や衣装をそろえる");
+  });
+
   it("人数に応じた追加特典はLPに書かない（条件が決まるまで）", () => {
     for (const bad of ["人数に応じ", "人数達成", "追加チケット", "達成特典"]) {
       expect(page, bad).not.toContain(bad);

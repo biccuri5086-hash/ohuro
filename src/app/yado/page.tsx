@@ -280,7 +280,7 @@ export default function YadoLp() {
                 1
               </span>
               <div>
-                <h3>冒険で素材を集める</h3>
+                <h3>冒険でコインを集める</h3>
               </div>
               <span className={s.cutThumbs} aria-hidden="true">
                 <CharacterImage id="rakkoru" className={s.cutThumb} sizes="52px" />
@@ -292,11 +292,11 @@ export default function YadoLp() {
                 2
               </span>
               <div>
-                <h3>家具や衣装をそろえる</h3>
+                <h3>ガチャで仲間と衣装を</h3>
               </div>
               <span className={s.cutThumbs} aria-hidden="true">
                 <Image src={gacha} alt="" className={s.cutThumb} sizes="52px" />
-                <FurnitureImage id="tansu" decorative className={s.cutThumb} sizes="52px" />
+                <CharacterImage id="yuzunyan" className={s.cutThumb} sizes="52px" />
               </span>
             </li>
             <li>
@@ -304,11 +304,11 @@ export default function YadoLp() {
                 3
               </span>
               <div>
-                <h3>飾って、着せ替え</h3>
+                <h3>お店で家具を買って、飾る</h3>
               </div>
               <span className={s.cutThumbs} aria-hidden="true">
                 <FurnitureImage id="hanakazari" decorative className={s.cutThumb} sizes="52px" />
-                <CharacterImage id="yuzunyan" className={s.cutThumb} sizes="52px" />
+                <FurnitureImage id="tansu" decorative className={s.cutThumb} sizes="52px" />
               </span>
             </li>
           </ol>
