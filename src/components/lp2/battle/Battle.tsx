@@ -220,10 +220,8 @@ export function BattleDemo() {
                   <div className={s.num}>
                     {a.hp}/{a.maxHp}
                   </div>
-                  <div className={s.mp} aria-label={`MP ${a.mp}`}>
-                    {Array.from({ length: a.maxMp }, (_, i) => (
-                      <em key={i} className={i < a.mp ? s.on : ""} />
-                    ))}
+                  <div className={s.mp} aria-label={`MP ${a.mp} / ${a.maxMp}`}>
+                    MP {a.mp}/{a.maxMp}
                   </div>
                   {a.barrier > 0 && <div className={s.barrier}>バリア {a.barrier}</div>}
                   {a.guard && <div className={s.barrier}>軽減中</div>}
