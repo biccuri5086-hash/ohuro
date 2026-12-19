@@ -77,7 +77,7 @@
 
 所有者が LP の登録率が低いため配信を止め、LP を作り直している。新しい LP ができたら、残りの予算で再開する（D-048）。
 値は 2026-12-17 18:30 ごろ（JST）に、Meta 広告の公式コネクタ（`ads_get_ad_entities`、期間 `maximum`、広告単位）と Supabase の集計ビュー（`waitlist.funnel_by_creative`・`waitlist.funnel_by_creative_daily`。読み取りのみ）で取得した。
-広告費は Meta の表示値（円。税の扱いは確かめていない）。日別の日付は集計ビューの `day`（日本時間の日付として定義されているかは確かめていない）。広告セットの予算 8,400 円・5,600 円は D-041 による。
+広告費は Meta の表示値（円。税の扱いは確かめていない）。日別の日付は集計ビューの `day`（マイグレーション `supabase/migrations/20261202090000_waitlist_engagement_events.sql` で `at time zone 'Asia/Tokyo'` の日本時間の日付として定義されている。本番に適用されたビューの定義そのものは確かめていない）。広告セットの予算 8,400 円・5,600 円は D-041 による。
 
 ### 広告（Meta。配信開始から停止まで）
 
