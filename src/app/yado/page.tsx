@@ -14,7 +14,7 @@ import { BattleDemo } from "@/components/lp2/battle/Battle";
 import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
 import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
-import { BG, PROP, LOGO } from "@/components/lp2/assets";
+import { BG, CHAR, PROP, LOGO } from "@/components/lp2/assets";
 import { FlashBurst } from "@/components/lp2/Scenes";
 import s from "./yado.module.css";
 
@@ -67,10 +67,10 @@ export default function YadoLp() {
           <div
             className={s.gate}
             role="img"
-            aria-label="夜の湯宿の入口。のれんと提灯の前の石段で、ゆげきつねが待っているイメージ（開発中のコンセプト）"
+            aria-label="夜の湯宿の入口。のれんと提灯の前の石段で、ゆのすけが待っているイメージ（開発中のコンセプト）"
           >
             <Image src={BG.gateNight} alt="" fill priority sizes="(min-width: 600px) 560px, 100vw" className={s.fill} style={{ objectPosition: "50% 36%" }} />
-            <CharacterImage id="yugekitsune" className={s.gateFox} priority sizes="220px" />
+            <Image src={CHAR.yuno} alt="ゆのすけ（お湯わらしのイメージ・開発中のコンセプト）" className={s.gateFox} priority sizes="220px" />
           </div>
 
           <p className={s.heroLead}>
@@ -115,7 +115,7 @@ export default function YadoLp() {
         </div>
       </header>
 
-      {/* 2. 夜の会話：ゆげきつねとの掛け合い */}
+      {/* 2. 夜の会話：ゆのすけとの掛け合い */}
       <section className={s.talk} aria-labelledby="talk-title">
         <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 100%" }} />
         <div className={s.inner}>
@@ -123,14 +123,14 @@ export default function YadoLp() {
             めんどくさい夜の会話
           </h2>
           <div className={s.talkRow}>
-            <CharacterImage id="yugekitsune" className={s.talkFace} sizes="64px" />
+            <Image src={CHAR.yuno} alt="ゆのすけ" className={s.talkFace} sizes="64px" />
             <p className={`${s.bubble} ${s.bubbleFox}`}>そろそろ、おふろの時間かも？</p>
           </div>
           <div className={`${s.talkRow} ${s.talkYou}`}>
             <p className={`${s.bubble} ${s.bubbleYou}`}>あと1本だけ…</p>
           </div>
           <div className={s.talkRow}>
-            <CharacterImage id="yugekitsune" className={s.talkFace} sizes="64px" />
+            <Image src={CHAR.yuno} alt="ゆのすけ" className={s.talkFace} sizes="64px" />
             <p className={`${s.bubble} ${s.bubbleFox}`}>いっしょに冒険に行こう！</p>
           </div>
         </div>

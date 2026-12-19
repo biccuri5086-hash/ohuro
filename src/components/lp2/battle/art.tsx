@@ -1,19 +1,17 @@
 import Image from "next/image";
 import type { StaticImageData } from "next/image";
 import { CHARACTERS } from "@/components/lp/Characters";
+import { CHAR } from "@/components/lp2/assets";
 import type { Element } from "./engine";
 
 // バトルに使う絵。所有者の素材（quest-lp-demo/lp-preview-assets/）のうち、リポジトリに無いものは null のまま。
-// 届いたら src/assets/lp2/battle/ に置いて、ここで読み込むだけで差し替わる（null の間は色つきの仮の丸を出す）。
-//   yuno    ← fox.webp（仕様書の「ゆげきつね」＝ゆのすけ）
-//   awamoko ← awamoko.png
-//   boss    ← boss.webp
-//   wearing ← wearing.webp（湯上がりケープの着用イメージ）
+// 届いたものは src/assets/lp2/ に置き（台帳 art/lp2.json）、assets.ts の CHAR から読み込む。null の間は色つきの仮の丸を出す。
+//   wearing ← wearing.webp（湯上がりケープの着用イメージ）… 未着
 export const BATTLE_ART: Record<"yuno" | "awamoko" | "mizuhane" | "boss" | "wearing", StaticImageData | null> = {
-  yuno: null,
-  awamoko: null,
+  yuno: CHAR.yuno,
+  awamoko: CHAR.awamoko,
   mizuhane: CHARACTERS.mizuhane.src,
-  boss: null,
+  boss: CHAR.boss,
   wearing: null,
 };
 

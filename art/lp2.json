@@ -303,6 +303,66 @@
       "processing": "1200x630 に縮小し JPEG（品質 86）に変換。画像内の文言「お風呂が、ちょっと楽しみになる。」は生成物に含まれる",
       "size": "1200x630",
       "bytes": 173905
+    },
+    {
+      "id": "char-yuno",
+      "nameJa": "ゆのすけ（旧称ゆげきつね。タオルをのせた狐）",
+      "file": "src/assets/lp2/char-yuno.webp",
+      "sha256": "ebb9bf7565094d28a7b2737f040172ca3ad4aa0edb2dcf0414150971077f9f37",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-19",
+        "originalFile": "20.webp（チャットに添付）",
+        "originalSha256": "d2a7f98ca6cfed2f9d0053ce7095087970b8ecd9462739d416478197c0579fab",
+        "originalSize": "1199x1312",
+        "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明な余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換",
+      "size": "455x560",
+      "bytes": 56586
+    },
+    {
+      "id": "enemy-boss",
+      "nameJa": "洞窟の番人",
+      "file": "src/assets/lp2/enemy-boss.webp",
+      "sha256": "3163480c31d7ce0d4d3ea78795019d70d526281388624f157da35f659b767360",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-19",
+        "originalFile": "21.webp（チャットに添付）",
+        "originalSha256": "7a9679b593ba99f4ef108bbdb852024c77c8f1a4d205a437fba955e0d81e4af1",
+        "originalSize": "1254x1254",
+        "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明な余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換",
+      "size": "560x433",
+      "bytes": 56422
+    },
+    {
+      "id": "char-awamoko",
+      "nameJa": "あわもこ",
+      "file": "src/assets/lp2/char-awamoko.webp",
+      "sha256": "9448e41cd29037d6675aaca032d565f301305b392c011201d86d469fe9fbb818",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-19",
+        "originalFile": "22.webp（チャットに添付）",
+        "originalSha256": "c9a065b866072c9c27fd22ee7d167ff0919400e8c8eb955d3aa2ec0b66ed935d",
+        "originalSize": "1254x1254",
+        "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "白い背景（外側だけ）を透明にし、余白を切り詰めて、長辺 560px 以下の WebP（品質 88）に変換",
+      "size": "507x560",
+      "bytes": 68008
     }
   ]
 }

@@ -6,8 +6,11 @@ import bgDungeonB from "@/assets/lp2/bg-dungeon-door-b.webp";
 import bgGateNight from "@/assets/lp2/bg-gate-night.webp";
 import bgNightSky from "@/assets/lp2/bg-night-sky.webp";
 import bgYadoRoom from "@/assets/lp2/bg-yado-room.webp";
+import charAwamoko from "@/assets/lp2/char-awamoko.webp";
+import charYuno from "@/assets/lp2/char-yuno.webp";
 import enemyA from "@/assets/lp2/enemy-kage-a.webp";
 import enemyB from "@/assets/lp2/enemy-kage-b.webp";
+import enemyBoss from "@/assets/lp2/enemy-boss.webp";
 import fxHit from "@/assets/lp2/fx-hit.webp";
 import logoBath from "@/assets/lp2/logo-yugekitsune-bath.webp";
 import propGate from "@/assets/lp2/prop-gate.webp";
@@ -35,3 +38,6 @@ export const PROP = {
 } as const;
 
 export const LOGO = logoBath;
+
+// 所有者の素材。ゆのすけ（旧称ゆげきつね）・あわもこ・洞窟の番人。
+export const CHAR = { yuno: charYuno, awamoko: charAwamoko, boss: enemyBoss } as const;
