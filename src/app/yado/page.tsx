@@ -27,14 +27,14 @@ export const metadata: Metadata = {
 
 const REASSURE = [
   { head: "撮らなくても？", text: "遊べます。「おふろに入ったよ」の自己申告でも、冒険は同じように進みます。" },
-  { head: "撮ると？", text: "おふろに入る前に、タオルを1回（場所は自由）。その日のコインが少し多めです（1日1回まで・量は未定）。お金で撮影を飛ばすことはできません。" },
+  { head: "撮ると？", text: "入浴前にタオルを1回（場所は自由）。その日のコインが少し多め（1日1回・量は未定）。お金で撮影を飛ばせません。" },
   { head: "写真は？", text: "写真は集めません。端末の中だけで扱う設計方針です（送信・保存しない前提で開発中）。人や身体は撮りません。" },
 ] as const;
 
 const FAQ = [
   { q: "無料ですか？", a: "基本無料の予定です。月間パス・限定キャラクター・家具の販売を検討中です（内容・価格は未定）。月間パスで、コインの増え方が変わる可能性があります（検討中）。" },
-  { q: "コインは何に使う？", a: "ガチャ、家具の購入、お湯わらしの成長に使う予定です（開発中・変わる場合があります）。" },
   { q: "写真は送られますか？", a: "写真は集めません。端末の中だけで扱う設計方針です。撮影は入浴の証明ではありません。" },
+  { q: "コインは何に使う？", a: "ガチャ、家具の購入、お湯わらしの成長に使う予定です。おふろやバトルで、無料でためられる予定です（開発中・変わる場合があります）。" },
   { q: "いつ公開？ 対応機種は？", a: "2027年春ごろの公開を予定しています（変わる場合があります）。iPhone・Android 向けに開発中で、決まったらメールでお知らせします。" },
   { q: "登録は解除できますか？", a: "はい。メールのリンクから、いつでも配信停止・削除ができます。" },
 ] as const;
@@ -76,7 +76,10 @@ export default function YadoLp() {
           </div>
 
           <p className={s.heroLead}>
-            湯宿を育てる、ゆるゆる冒険RPG（開発中）
+            <span className={s.nb}>湯宿を育てる、ゆるゆる冒険RPG（開発中）</span>
+            <br />
+            <span className={s.nb}>2027年春ごろ公開予定。</span>
+            <span className={s.nb}>写真は、撮らなくてもOK。</span>
           </p>
 
           {hasTrial && (
@@ -274,6 +277,10 @@ export default function YadoLp() {
         <RoomPlayground />
 
         <div className={s.inner}>
+          <div className={s.midCta}>
+            <InlineCta className="button-primary button-block">遊んだら、無料で事前登録する</InlineCta>
+          </div>
+
           <ol className={s.cuts}>
             <li>
               <span className={s.cutNum} aria-hidden="true">
@@ -347,6 +354,7 @@ export default function YadoLp() {
               </figcaption>
             </figure>
           </div>
+          <p className={s.rewardNote}>ガチャで出るのは、お湯わらしと衣装です。</p>
           <p className={s.noteLight}>
             ※内容や条件は公開時にメールでお知らせします（変更する場合があります）。配信停止・登録データの削除をした方は受け取れません。
           </p>
@@ -359,6 +367,11 @@ export default function YadoLp() {
               <span className={s.nb}>件名：</span>
               <span className={s.nb}>【おふろクエスト】事前登録の確認をお願いします</span>
             </p>
+            <ul className={s.trust}>
+              <li>登録は、メールアドレスだけ。</li>
+              <li>写真は集めません（端末の中だけで扱う設計方針）。</li>
+              <li>解除は、メールのリンクからいつでも。</li>
+            </ul>
             <TrackedSignupForm />
           </div>
         </div>
@@ -371,8 +384,8 @@ export default function YadoLp() {
             よくある質問
           </h2>
           <div className={s.faq}>
-            {FAQ.map((item) => (
-              <details key={item.q} className={s.faqItem}>
+            {FAQ.map((item, i) => (
+              <details key={item.q} className={s.faqItem} open={i < 2}>
                 <summary className={s.faqQ}>{item.q}</summary>
                 <p className={s.faqA}>{item.a}</p>
               </details>
