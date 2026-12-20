@@ -112,4 +112,10 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("おためしバトル");
     expect(page).toContain("<BattleDemo />");
   });
+
+  it("通知・課金は未定のまま書き、頻度や価格を作らない", () => {
+    expect(page).toContain("通知の頻度や止め方は、まだ決まっていません");
+    expect(page).toContain("課金の内容・価格は未定です（基本無料の予定）");
+    expect(page).not.toMatch(/毎日.{0,6}通知|週\d回|月額\d|\d+円/);
+  });
 });
