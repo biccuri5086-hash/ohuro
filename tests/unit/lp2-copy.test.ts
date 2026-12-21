@@ -76,13 +76,14 @@ describe("新LP（/yado）の文言", () => {
     }
   });
 
-  it("開発中の企画・イメージの注記を、湯宿の広がり（未実装の要素）とフッターに置いている", () => {
+  it("開発中の企画・イメージの注記を、湯宿の広がり（未実装の要素）に置き、フッターにも開発中と書いている", () => {
     // 同じ注記を何か所にも並べると作りかけに見えるため、要件（未実装要素への明記）を満たす2か所に絞る
-    expect(page.match(/※開発中の企画/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    // 想定顧客の下見で「3か所まで」なら気にならないとの答えだったため、ページ全体の※注記は3つ以内に保つ
+    expect(page.match(/※/g)?.length ?? 0).toBeLessThanOrEqual(3);
     const yado = page.slice(page.indexOf('id="yado"'), page.indexOf('id="bonus"'));
     expect(yado).toContain("※開発中の企画・イメージです");
     const footer = page.slice(page.indexOf("<footer"));
-    expect(footer).toContain("※開発中の企画・イメージです");
+    expect(footer).toContain("開発中のアプリです");
   });
 
   it("登録欄に、確認リンクで登録完了になる旨と確認メールの件名を書いている", () => {
@@ -110,8 +111,8 @@ describe("新LP（/yado）の文言", () => {
     for (const bad of ["fetch(", "XMLHttpRequest", "sendBeacon", "localStorage", "sessionStorage", "indexedDB", "track(", "/api/"]) {
       expect(play, bad).not.toContain(bad);
     }
-    expect(play).toContain("※体験版（開発中のデモ・イメージ）です");
-    expect(play).toContain("変わる場合があります");
+    // 注記は湯宿の広がりの区切りに1つだけ置く（体験版と、作れる家具・衣装の両方に当てる）
+    expect(page).toContain("体験版の家具の種類や置ける場所、作れる家具・衣装は、変わる場合があります");
     expect(page).toContain("<RoomPlayground />");
     expect(page).toContain("湯宿を試す");
     expect(page).toContain("おためしバトル");

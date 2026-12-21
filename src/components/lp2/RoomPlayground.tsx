@@ -177,7 +177,6 @@ export function RoomPlayground() {
         </button>
       </div>
 
-      <p className={s.note}>※体験版（開発中のデモ・イメージ）です。家具の種類や置ける場所は、変わる場合があります。</p>
     </div>
   );
 }

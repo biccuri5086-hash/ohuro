@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 const REASSURE = [
   { head: "撮らなくても？", text: "遊べます。自己申告でも、冒険は同じように進みます。" },
   { head: "撮ると？", text: "入浴前にタオルを1回（場所は自由）。コインが少し多め（量は未定）。お金で撮影を飛ばせません。" },
-  { head: "写真は？", text: "写真は集めません。端末の外に出しません（送信も保存もしない作りで開発中）。人や身体は撮りません。撮影は入浴の証明ではありません。" },
+  { head: "送られる？", text: "写真は集めません。端末の外に出しません（送信も保存もしない作りで開発中）。人や身体は撮りません。撮影は入浴の証明ではありません。" },
 ] as const;
 
 const FAQ = [
@@ -290,7 +290,7 @@ export default function YadoLp() {
           </ol>
 
           <p className={s.calm}>基本無料でコツコツ集められる予定です。</p>
-          <p className={s.note}>※開発中の企画・イメージです。内容は変わる場合があります。</p>
+          <p className={s.note}>※開発中の企画・イメージです。体験版の家具の種類や置ける場所、作れる家具・衣装は、変わる場合があります。</p>
 
           <div className={s.midCta}>
             <InlineCta className="button-primary button-block">無料で事前登録する</InlineCta>
@@ -368,7 +368,6 @@ export default function YadoLp() {
         <div className={s.inner}>
           <p className={s.footLogo}>おふろクエスト</p>
           <p>2027年春ごろ公開予定の、開発中のアプリです。</p>
-          <p>※開発中の企画・イメージです。画像・内容は変わる場合があります。</p>
           <p>
             <a href="/privacy">プライバシーポリシー</a>
           </p>

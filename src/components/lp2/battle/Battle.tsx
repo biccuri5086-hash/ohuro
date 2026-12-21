@@ -158,7 +158,7 @@ export function BattleDemo() {
           <button type="button" className={s.start} onClick={start}>
             バトル開始
           </button>
-          <p className={s.note}>※おためし用の仮の数値です。正式版は開発中で、変わる場合があります。</p>
+          <p className={s.note}>※おためし用の仮の数値です（変わる場合があります）。</p>
         </div>
       ) : (
         <>
@@ -346,7 +346,7 @@ export function BattleDemo() {
               </div>
             </div>
           )}
-          <p className={s.note}>※おためし用の仮の数値です。正式版は開発中で、変わる場合があります。</p>
+          <p className={s.note}>※おためし用の仮の数値です（変わる場合があります）。</p>
         </>
       )}
     </div>

@@ -49,9 +49,9 @@
 .titleLight,
 .logo {
   color: #ffe9a8;
-  -webkit-text-stroke: 7px #3b1f4a;
+  -webkit-text-stroke: 5px #3b1f4a;
   paint-order: stroke fill;
-  text-shadow: 0 4px 0 #3b1f4a;
+  text-shadow: 0 3px 0 #3b1f4a;
 }
 
 /* 夜の背景の見出し（.title の色指定より強くする） */
@@ -61,7 +61,7 @@
 
 /* 明るい背景の見出し：藍の文字を、白い縁と琥珀の影で囲む */
 .title:not(.titleLight) {
-  -webkit-text-stroke: 6px #fff;
+  -webkit-text-stroke: 4px #fff;
   paint-order: stroke fill;
   text-shadow: 0 3px 0 rgba(244, 167, 59, 0.9);
 }
@@ -166,7 +166,7 @@
   white-space: nowrap;
   font-size: 19px;
   letter-spacing: 0.04em;
-  -webkit-text-stroke-width: 6px;
+  -webkit-text-stroke-width: 5px;
 }
 
 .devText {
@@ -186,7 +186,7 @@
   font-size: clamp(26px, 7.6vw, 33px);
   line-height: 1.4;
   letter-spacing: 0.03em;
-  -webkit-text-stroke-width: 7px;
+  -webkit-text-stroke-width: 5px;
 }
 
 .gate {
@@ -349,7 +349,7 @@
 }
 
 .beat {
-  min-height: 220px;
+  min-height: 190px;
   background: var(--ai);
   color: #fff;
 }
@@ -383,23 +383,23 @@
 }
 
 .beat1 {
-  min-height: 190px;
+  min-height: 165px;
 }
 
 .beat2 {
-  min-height: 200px;
+  min-height: 175px;
 }
 
 .beat3 {
-  min-height: 280px;
+  min-height: 240px;
 }
 
 .beat4 {
-  min-height: 270px;
+  min-height: 235px;
 }
 
 .beat5 {
-  min-height: 220px;
+  min-height: 190px;
 }
 
 .b1Phone {
@@ -491,7 +491,7 @@
 
 .noteLight {
   margin-top: 36px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -658,7 +658,7 @@
 
 .note {
   margin-top: 16px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -758,7 +758,7 @@
 
 .reward small {
   display: block;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: #d3d9ff;
 }
@@ -853,7 +853,7 @@
 .rewardNote {
   margin: 14px 0 0;
   text-align: center;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: #ffe9a8;
 }
@@ -861,7 +861,7 @@
 .trust {
   margin: 0 0 16px;
   padding: 0 0 0 1.2em;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.8;
   color: var(--text);
 }
@@ -925,10 +925,10 @@
 
 .footer {
   margin-top: 40px;
-  padding: 28px 0 80px;
+  padding: 24px 0 104px;
   background: var(--yoru);
   color: #c9d3ea;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.8;
 }
 
@@ -949,7 +949,7 @@
 .formBox :global(.form-note),
 .formBox :global(.check-text),
 .formBox :global(.form-error) {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
 }
 
