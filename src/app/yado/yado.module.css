@@ -175,7 +175,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: #c9d3ea;
   text-align: right;
@@ -273,7 +273,7 @@
   gap: 8px;
   color: #e6ecfa;
   text-decoration: none;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.55;
 }
 
@@ -417,7 +417,7 @@
   border-radius: 14px;
   background: #fff;
   color: var(--yoru);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -491,7 +491,7 @@
 
 .noteLight {
   margin-top: 36px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -534,6 +534,20 @@
   color: #fff;
 }
 
+.titleSub {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.62em;
+  -webkit-text-stroke-width: 5px;
+}
+
+.footLogo {
+  margin: 0 0 8px;
+  font-family: var(--disp);
+  font-size: 18px;
+  color: #ffe9a8;
+}
+
 .title {
   font-size: clamp(25px, 7.4vw, 31px);
   line-height: 1.4;
@@ -569,7 +583,7 @@
   padding: 5px 0 6px;
   background: var(--ai);
   color: #fff;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
   text-align: center;
 }
@@ -643,7 +657,7 @@
 
 .note {
   margin-top: 16px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -743,7 +757,7 @@
 
 .reward small {
   display: block;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 500;
   color: #d3d9ff;
 }
@@ -853,7 +867,7 @@
 
 .formMail {
   margin-bottom: 12px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -910,10 +924,10 @@
 
 .footer {
   margin-top: 40px;
-  padding: 22px 0 104px;
+  padding: 28px 0 112px;
   background: var(--yoru);
   color: #c9d3ea;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.8;
 }
 

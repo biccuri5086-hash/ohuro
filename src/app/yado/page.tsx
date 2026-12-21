@@ -228,7 +228,7 @@ export default function YadoLp() {
         <div className={s.inner}>
           <h2 id="key-title" className={`${s.title} ${s.titleLight}`}>
             <span className={s.nb}>撮らなくてもOK。</span>
-            <span className={s.nb}>撮ると、コイン多め。</span>
+            <span className={`${s.nb} ${s.titleSub}`}>撮ると、コイン多め。</span>
           </h2>
 
           <div className={s.strip} aria-hidden="true">
@@ -398,6 +398,8 @@ export default function YadoLp() {
 
       <footer className={s.footer}>
         <div className={s.inner}>
+          <p className={s.footLogo}>おふろクエスト</p>
+          <p>2027年春ごろ公開予定の、開発中のアプリです。</p>
           <p>画像は開発中のコンセプトイメージです。</p>
           <p>
             <a href="/privacy">プライバシーポリシー</a>
