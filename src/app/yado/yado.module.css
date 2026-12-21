@@ -175,7 +175,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: #c9d3ea;
   text-align: right;
@@ -403,16 +403,16 @@
 }
 
 .b1Phone {
-  right: 28px;
-  bottom: 22px;
-  width: 78px;
+  right: 14px;
+  bottom: 18px;
+  width: 64px;
   filter: drop-shadow(0 0 16px rgba(160, 190, 255, 0.75));
 }
 
 .b1Zzz {
   position: absolute;
   right: 120px;
-  bottom: 84px;
+  bottom: 30px;
   padding: 3px 10px;
   border-radius: 14px;
   background: #fff;
@@ -778,6 +778,7 @@
 
 .signup .noteLight {
   margin-top: 16px;
+  font-size: 16px;
   color: #d3d9ff;
 }
 
@@ -925,7 +926,7 @@
 
 .footer {
   margin-top: 40px;
-  padding: 24px 0 104px;
+  padding: 24px 0 116px;
   background: var(--yoru);
   color: #c9d3ea;
   font-size: 16px;
@@ -961,4 +962,9 @@
   color: var(--ai);
   -webkit-text-stroke: 0;
   text-shadow: none;
+}
+
+/* 画面下に固定する登録ボタンの一行は、疲れた夜でも読める大きさにする（このページの中だけ） */
+.page :global(.sticky-cta-caption) {
+  font-size: 15px;
 }

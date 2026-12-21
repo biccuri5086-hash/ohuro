@@ -325,7 +325,7 @@ export default function YadoLp() {
           </div>
           <p className={s.rewardNote}>ガチャで出るのは、お湯わらしと衣装です。</p>
           <p className={s.noteLight}>
-            ※内容や条件は公開時にメールでお知らせします（変更する場合があります）。配信停止・登録データの削除をした方は受け取れません。
+            内容や条件は、公開時にメールでお知らせします（変更する場合があります）。配信停止・登録データの削除をした方は受け取れません。
           </p>
 
           <div id="signup" className={s.formBox}>
