@@ -26,8 +26,8 @@ export const metadata: Metadata = {
 };
 
 const REASSURE = [
-  { head: "撮らなくても？", text: "遊べます。「おふろに入ったよ」の自己申告でも、冒険は同じように進みます。" },
-  { head: "撮ると？", text: "入浴前にタオルを1回（場所は自由）。その日のコインが少し多め（1日1回・量は未定）。お金で撮影を飛ばせません。" },
+  { head: "撮らなくても？", text: "遊べます。自己申告でも、冒険は同じように進みます。" },
+  { head: "撮ると？", text: "入浴前にタオルを1回（場所は自由）。コインが少し多め（量は未定）。お金で撮影を飛ばせません。" },
   { head: "写真は？", text: "写真は集めません。端末の中だけで扱う設計方針です（送信・保存しない前提で開発中）。人や身体は撮りません。" },
 ] as const;
 
@@ -387,7 +387,7 @@ export default function YadoLp() {
           </h2>
           <div className={s.faq}>
             {FAQ.map((item, i) => (
-              <details key={item.q} className={s.faqItem} open={i < 2}>
+              <details key={item.q} className={s.faqItem} open={i < 3}>
                 <summary className={s.faqQ}>{item.q}</summary>
                 <p className={s.faqA}>{item.a}</p>
               </details>
