@@ -167,6 +167,6 @@ describe("おためしバトルの画面（ソースの安全確認）", () => {
     expect(ui).toContain("初勝利の報酬");
     expect(ui).toContain("今日の冒険はここまで");
     expect(ui).toContain("あわのまゆ");
-    for (const t of ["湯宿に帰る", "もう一度おためし", "無料で事前登録する", "プレゼント予定", "登録に写真はいりません"]) expect(ui).toContain(t);
+    for (const t of ["湯宿に帰る", "もう一度おためし", "無料で事前登録する", "プレゼント予定", "登録はメールアドレスだけ", "写真はいりません"]) expect(ui).toContain(t);
   });
 });

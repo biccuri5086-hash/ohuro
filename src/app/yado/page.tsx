@@ -80,7 +80,7 @@ export default function YadoLp() {
             <span className={s.nb}>おふろでコインをためて、湯宿を育てる冒険RPG（開発中）</span>
             <br />
             <span className={s.nb}>2027年春ごろ公開予定。</span>
-            <span className={s.nb}>写真は、撮らなくてもOK。</span>
+            <span className={s.nb}>登録は、メールアドレスだけ。</span>
           </p>
 
           {hasTrial && (
@@ -120,6 +120,18 @@ export default function YadoLp() {
           </div>
         </div>
       </header>
+
+      {/* 3.5 おためしバトル（登録も写真も不要。仕様は所有者の「LPおためしバトル仕様書」） */}
+      <section className={s.battle} id="battle" aria-labelledby="battle-title">
+        <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
+        <div className={s.battleVeil} />
+        <div className={s.inner}>
+          <h2 id="battle-title" className={`${s.title} ${s.titleLight}`}>
+            <span className={s.nb}>おためしバトル</span>
+          </h2>
+        </div>
+        <BattleDemo />
+      </section>
 
       {/* 2. 夜の会話：ゆのすけとの掛け合い */}
       <section className={s.talk} aria-labelledby="talk-title">
@@ -208,18 +220,6 @@ export default function YadoLp() {
         <div className={s.inner}>
           <p className={s.noteLight}>※開発中の企画・イメージです。</p>
         </div>
-      </section>
-
-      {/* 3.5 おためしバトル（登録も写真も不要。仕様は所有者の「LPおためしバトル仕様書」） */}
-      <section className={s.battle} id="battle" aria-labelledby="battle-title">
-        <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
-        <div className={s.battleVeil} />
-        <div className={s.inner}>
-          <h2 id="battle-title" className={`${s.title} ${s.titleLight}`}>
-            <span className={s.nb}>おためしバトル</span>
-          </h2>
-        </div>
-        <BattleDemo />
       </section>
 
       {/* 4. タオル＝ダンジョンのカギ・安心の説明 */}
