@@ -968,3 +968,22 @@
 .page :global(.sticky-cta-caption) {
   font-size: 15px;
 }
+
+/* 特典のキャラクター紹介（短い1文＋属性） */
+.asahiProfile {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #fff;
+}
+
+.asahiProfile b {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--yoru);
+  font-size: 14px;
+}
