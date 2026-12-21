@@ -50,8 +50,7 @@ describe("新LP（/yado）の文言", () => {
   });
 
   it("課金は検討中として書き、パスでコインの増え方が変わる可能性と、コインの使い道（予定）を書く", () => {
-    expect(page).toContain("月間パス・限定キャラクター・家具の販売を検討中です（内容・価格は未定）");
-    expect(page).toContain("月間パスで、コインの増え方が変わる可能性があります（検討中）");
+    expect(page).toContain("月間パス（コイン・育成アイテム・限定アイテムの配布）・限定キャラクター・家具の販売を検討中です（内容・価格は未定）");
     // パスでコインが増える方針（検討中）と食い違う「有料のガチャは入れない」系の断定は載せない
     expect(page).not.toContain("お金を払って引くガチャは");
     expect(page).toContain("ガチャ、家具の購入、お湯わらしの成長に使う予定です");
@@ -120,9 +119,18 @@ describe("新LP（/yado）の文言", () => {
   });
 
   it("通知・課金は未定のまま書き、頻度や価格を作らない", () => {
-    expect(page).toContain("通知の頻度や止め方は、まだ決まっていません");
+    expect(page).toContain("先行公開（検討中）の約1週間前と、リリース日が決まったときです（変わる場合があります）");
+    expect(page).toContain("メールの配信停止リンクから、いつでも止められます");
     expect(page).toContain("課金の内容・価格は未定です（基本無料の予定）");
     expect(page).not.toMatch(/毎日.{0,6}通知|週\d回|月額\d|\d+円/);
+  });
+
+  it("運営者と連絡先は環境変数から表示し、名前やメールアドレスを書き込まない（未設定のあいだは出さない）", () => {
+    expect(page).toContain("process.env.OPERATOR_NAME");
+    expect(page).toContain("process.env.OPERATOR_CONTACT");
+    expect(page).toContain("運営：");
+    expect(page).toContain("お問い合わせ：");
+    expect(page).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
   });
 
   it("見出しは「冒険にするアプリ」で、効果を約束する「楽しみになる」を使わない", () => {
