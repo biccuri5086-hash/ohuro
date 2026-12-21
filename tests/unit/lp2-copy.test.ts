@@ -119,4 +119,10 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("課金の内容・価格は未定です（基本無料の予定）");
     expect(page).not.toMatch(/毎日.{0,6}通知|週\d回|月額\d|\d+円/);
   });
+
+  it("見出しは「冒険にするアプリ」で、効果を約束する「楽しみになる」を使わない", () => {
+    expect(page).toContain("冒険にするアプリ。");
+    expect(page).not.toContain("楽しみになる");
+    expect(page).not.toMatch(/入りたくなる|必ず入/);
+  });
 });
