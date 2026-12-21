@@ -26,12 +26,13 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("変更する場合があります");
   });
 
-  it("タオル撮影は任意で、撮らなくても冒険は同じ・お金で飛ばせない・写真は集めない（設計方針）・証明ではない旨がある", () => {
+  it("タオル撮影は任意で、撮らなくても冒険は同じ・お金で飛ばせない・写真は集めず端末の外に出さない・証明ではない旨がある", () => {
     expect(page).toContain("撮らなくても？");
     expect(page).toContain("冒険は同じように進みます");
     expect(page).toContain("お金で撮影を飛ばせません");
     expect(page).toContain("写真は集めません");
-    expect(page).toContain("端末の中だけで扱う設計方針");
+    expect(page).toContain("端末の外に出しません");
+    expect(page).toContain("送信も保存もしない作りで開発中");
     expect(page).toContain("入浴の証明ではありません");
     // 撮影を条件にする旧文言は戻さない
     expect(page).not.toContain("新しいダンジョンが開きます");
