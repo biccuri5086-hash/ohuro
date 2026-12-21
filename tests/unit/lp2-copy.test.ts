@@ -76,9 +76,13 @@ describe("新LP（/yado）の文言", () => {
     }
   });
 
-  it("開発中の企画・イメージの注記を、タオルのカギと湯宿の広がりの両方に置いている", () => {
-    expect(page.match(/※開発中の企画/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
-    expect(page).toContain("開発中の企画・イメージ");
+  it("開発中の企画・イメージの注記を、湯宿の広がり（未実装の要素）とフッターに置いている", () => {
+    // 同じ注記を何か所にも並べると作りかけに見えるため、要件（未実装要素への明記）を満たす2か所に絞る
+    expect(page.match(/※開発中の企画/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    const yado = page.slice(page.indexOf('id="yado"'), page.indexOf('id="bonus"'));
+    expect(yado).toContain("※開発中の企画・イメージです");
+    const footer = page.slice(page.indexOf("<footer"));
+    expect(footer).toContain("※開発中の企画・イメージです");
   });
 
   it("登録欄に、確認リンクで登録完了になる旨と確認メールの件名を書いている", () => {

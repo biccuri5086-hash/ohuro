@@ -529,9 +529,9 @@
 
 /* ---------- 4. タオル＝カギ ---------- */
 .key {
-  padding: 40px 0 36px;
-  background: var(--yoru);
-  color: #fff;
+  padding: 28px 0 24px;
+  background: var(--tile);
+  color: var(--text);
 }
 
 .titleSub {
@@ -627,8 +627,9 @@
 }
 
 .reassure {
-  margin: 22px 0 0;
+  margin: 14px 0 0;
   padding: 4px 16px;
+  border: 2px solid var(--ai);
   border-radius: 16px;
   background: #fff;
   color: var(--text);
@@ -957,7 +958,7 @@
   margin: 0 0 14px;
   font-size: 20px;
   line-height: 1.5;
-  color: #ffe9a8;
+  color: var(--ai);
   -webkit-text-stroke: 0;
   text-shadow: none;
 }

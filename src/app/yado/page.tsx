@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 const REASSURE = [
   { head: "撮らなくても？", text: "遊べます。自己申告でも、冒険は同じように進みます。" },
   { head: "撮ると？", text: "入浴前にタオルを1回（場所は自由）。コインが少し多め（量は未定）。お金で撮影を飛ばせません。" },
-  { head: "写真は？", text: "写真は集めません。端末の外に出しません（送信も保存もしない作りで開発中）。人や身体は撮りません。" },
+  { head: "写真は？", text: "写真は集めません。端末の外に出しません（送信も保存もしない作りで開発中）。人や身体は撮りません。撮影は入浴の証明ではありません。" },
 ] as const;
 
 const FAQ = [
@@ -214,15 +214,10 @@ export default function YadoLp() {
             </div>
           </div>
         </div>
-
-        <div className={s.inner}>
-          <p className={s.noteLight}>※開発中の企画・イメージです。</p>
-        </div>
       </section>
 
       {/* 4. タオル＝ダンジョンのカギ・安心の説明 */}
       <section className={s.key} id="key" aria-labelledby="key-title">
-        <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
         <div className={s.inner}>
           <h2 id="key-title" className={s.keyTitle}>
             <span className={s.nb}>写真は、撮らなくてもOK。</span>
@@ -236,7 +231,6 @@ export default function YadoLp() {
               </div>
             ))}
           </dl>
-          <p className={s.note}>※開発中の企画です。コインの量は未定です。撮影は入浴の証明ではありません。</p>
         </div>
       </section>
 
@@ -374,7 +368,7 @@ export default function YadoLp() {
         <div className={s.inner}>
           <p className={s.footLogo}>おふろクエスト</p>
           <p>2027年春ごろ公開予定の、開発中のアプリです。</p>
-          <p>画像は開発中のコンセプトイメージです。</p>
+          <p>※開発中の企画・イメージです。画像・内容は変わる場合があります。</p>
           <p>
             <a href="/privacy">プライバシーポリシー</a>
           </p>
