@@ -15,8 +15,6 @@ import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm }
 import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
 import { BG, CHAR, PROP, LOGO } from "@/components/lp2/assets";
-import { CoinIcon } from "@/components/lp/Illustrations";
-import { FlashBurst } from "@/components/lp2/Scenes";
 import s from "./yado.module.css";
 
 export const metadata: Metadata = {
@@ -227,32 +225,8 @@ export default function YadoLp() {
         <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
         <div className={s.inner}>
           <h2 id="key-title" className={`${s.title} ${s.titleLight}`}>
-            <span className={s.nb}>撮らなくてもOK。</span>
-            <span className={`${s.nb} ${s.titleSub}`}>撮ると、コイン多め。</span>
+            <span className={s.nb}>写真は、撮らなくてもOK。</span>
           </h2>
-
-          <div className={s.strip} aria-hidden="true">
-            <div className={s.panel}>
-              <div className={s.panelArt}>
-                <Image src={PROP.phone} alt="" className={s.pPhone} sizes="60px" />
-                <Image src={PROP.towel} alt="" className={s.pTowel} sizes="70px" />
-                <FlashBurst className={s.pFlash} />
-              </div>
-              <span className={s.panelCap}>パシャッ</span>
-            </div>
-            <div className={s.panel}>
-              <div className={s.panelArt}>
-                <CoinIcon className={s.pCoin} />
-              </div>
-              <span className={s.panelCap}>コインが少し多め</span>
-            </div>
-            <div className={s.panel}>
-              <div className={s.panelArt}>
-                <Image src={PROP.gate} alt="" className={s.pDoor} sizes="110px" />
-              </div>
-              <span className={s.panelCap}>冒険は同じ</span>
-            </div>
-          </div>
 
           <dl className={s.reassure} aria-label="タオル撮影の説明">
             {REASSURE.map((r) => (

@@ -273,7 +273,7 @@
   gap: 8px;
   color: #e6ecfa;
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -491,7 +491,7 @@
 
 .noteLight {
   margin-top: 36px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -529,7 +529,7 @@
 
 /* ---------- 4. タオル＝カギ ---------- */
 .key {
-  padding: 54px 0 48px;
+  padding: 40px 0 36px;
   background: var(--yoru);
   color: #fff;
 }
@@ -583,7 +583,7 @@
   padding: 5px 0 6px;
   background: var(--ai);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
   text-align: center;
 }
@@ -657,7 +657,7 @@
 
 .note {
   margin-top: 16px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -669,7 +669,7 @@
 
 /* ---------- 5. 湯宿の広がり ---------- */
 .yado {
-  padding: 54px 0 56px;
+  padding: 40px 0 48px;
 }
 
 .cuts {
@@ -757,7 +757,7 @@
 
 .reward small {
   display: block;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   color: #d3d9ff;
 }
@@ -867,7 +867,7 @@
 
 .formMail {
   margin-bottom: 12px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -917,17 +917,17 @@
 
 .faqA {
   padding: 0 0 16px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.85;
   color: var(--muted);
 }
 
 .footer {
   margin-top: 40px;
-  padding: 28px 0 112px;
+  padding: 28px 0 92px;
   background: var(--yoru);
   color: #c9d3ea;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.8;
 }
 
@@ -941,4 +941,13 @@
     margin: 0;
     border-radius: 24px;
   }
+}
+
+/* 登録欄の小さな説明は、疲れた夜でも読める大きさにする（このページの中だけ） */
+.formBox :global(.field-help),
+.formBox :global(.form-note),
+.formBox :global(.check-text),
+.formBox :global(.form-error) {
+  font-size: 14px;
+  line-height: 1.7;
 }
