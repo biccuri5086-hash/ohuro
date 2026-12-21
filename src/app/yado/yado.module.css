@@ -163,12 +163,15 @@
 
 .logo {
   font-family: var(--disp);
-  font-size: 21px;
+  white-space: nowrap;
+  font-size: 19px;
   letter-spacing: 0.04em;
   -webkit-text-stroke-width: 6px;
 }
 
 .devText {
+  flex-shrink: 0;
+  white-space: nowrap;
   display: flex;
   flex-direction: column;
   align-items: flex-end;

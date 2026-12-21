@@ -20,7 +20,7 @@ import { FlashBurst } from "@/components/lp2/Scenes";
 import s from "./yado.module.css";
 
 export const metadata: Metadata = {
-  title: "おふろクエスト（開発中）| おふろ、めんどい…を、ちょっとだけ冒険に。",
+  title: "おふろクエスト（開発中）| おふろ、めんどい…が、ちょっと楽しみになるアプリ。",
   description:
     "お風呂に入るきっかけを、ゆるい冒険にするアプリ（開発中）。湯宿をコーディネートして、お湯わらしと暮らそう。事前登録の特典は、無料10連ガチャと限定お湯わらし「あさひぎつね」をプレゼント予定です。",
 };
@@ -63,8 +63,9 @@ export default function YadoLp() {
           </div>
 
           <h1 className={s.heroTitle}>
-            <span className={s.nb}>おふろ、めんどい…を、</span>
-            <span className={s.nb}>ちょっとだけ冒険に。</span>
+            <span className={s.nb}>おふろ、めんどい…が、</span>
+            <span className={s.nb}>ちょっと楽しみに</span>
+            <span className={s.nb}>なるアプリ。</span>
           </h1>
 
           <div
