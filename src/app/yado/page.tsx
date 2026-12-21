@@ -224,7 +224,7 @@ export default function YadoLp() {
       <section className={s.key} id="key" aria-labelledby="key-title">
         <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
         <div className={s.inner}>
-          <h2 id="key-title" className={`${s.title} ${s.titleLight}`}>
+          <h2 id="key-title" className={s.keyTitle}>
             <span className={s.nb}>写真は、撮らなくてもOK。</span>
           </h2>
 

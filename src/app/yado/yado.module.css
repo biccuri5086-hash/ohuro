@@ -13,7 +13,7 @@
   --wood: #c98f54;
   --sakura: #f4b6c2;
   --text: #22283a;
-  --muted: #56607a;
+  --muted: #3f4862;
   --disp: "Mochiy Pop One", "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
   --body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
 
@@ -757,7 +757,7 @@
 
 .reward small {
   display: block;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   color: #d3d9ff;
 }
@@ -860,7 +860,7 @@
 .trust {
   margin: 0 0 16px;
   padding: 0 0 0 1.2em;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.8;
   color: var(--text);
 }
@@ -924,7 +924,7 @@
 
 .footer {
   margin-top: 40px;
-  padding: 28px 0 92px;
+  padding: 28px 0 80px;
   background: var(--yoru);
   color: #c9d3ea;
   font-size: 14px;
@@ -950,4 +950,14 @@
 .formBox :global(.form-error) {
   font-size: 14px;
   line-height: 1.7;
+}
+
+/* 写真の説明の見出しは、ほかの見出しより控えめにする（目立たせすぎて身構える人がいたため） */
+.keyTitle {
+  margin: 0 0 14px;
+  font-size: 20px;
+  line-height: 1.5;
+  color: #ffe9a8;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
 }
