@@ -15,6 +15,7 @@ import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm }
 import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
 import { BG, CHAR, PROP, LOGO } from "@/components/lp2/assets";
+import { Ph } from "@/components/lp2/Ph";
 import s from "./yado.module.css";
 
 export const metadata: Metadata = {
@@ -25,8 +26,9 @@ export const metadata: Metadata = {
 
 const REASSURE = [
   { head: "撮らなくても？", text: "遊べます。自己申告でも、冒険は同じように進みます。" },
-  { head: "撮ると？", text: "入浴前にタオルを1回（場所は自由）。コインが少し多め（量は未定）。お金で撮影を飛ばせません。" },
-  { head: "送られる？", text: "写真は集めません。端末の外に出しません（送信も保存もしない作りで開発中）。人や身体は撮りません。撮影は入浴の証明ではありません。" },
+  { head: "撮ると？", text: "入浴前にタオルを1回（場所は自由）。コインは25％アップ（1.25倍）で考えています（仮の値で、変わる場合があります）。お金で撮影を飛ばせません。" },
+  { head: "どこに送られる？", text: "写真は集めません。サーバーにも、外部のAIにも送りません。端末の外に出しません（送信も保存もしない作りで開発中）。人や身体は撮りません。" },
+  { head: "なぜボーナス？", text: "お風呂に入る動作をサポートできればという思いから、このボーナスを用意しています。撮影は入浴の証明ではありません。" },
 ] as const;
 
 const FAQ = [
@@ -58,8 +60,8 @@ export default function YadoLp() {
               <span className={s.logo}>おふろクエスト</span>
             </span>
             <span className={s.devText}>
-              <span className={s.nb}>開発中のアプリです</span>
-              <span className={s.nb}>2027年春ごろ公開予定</span>
+              <span className={s.nb}>開発中の</span>
+              <span className={s.nb}>アプリです</span>
             </span>
           </div>
 
@@ -78,10 +80,9 @@ export default function YadoLp() {
           </div>
 
           <p className={s.heroLead}>
-            <span className={s.nb}>おふろでコインをためて、湯宿を育てる冒険RPG（開発中）</span>
+            <Ph t="おふろでコインをためて、湯宿を育てる冒険RPG（開発中）" />
             <br />
-            <span className={s.nb}>2027年春ごろ公開予定。</span>
-            <span className={s.nb}>登録は、メールアドレスだけ。</span>
+            <Ph t="2027年春ごろ公開予定。登録は、メールアドレスだけ。" />
           </p>
 
           {hasTrial && (
@@ -230,7 +231,9 @@ export default function YadoLp() {
             {REASSURE.map((r) => (
               <div key={r.head} className={s.reassureRow}>
                 <dt>{r.head}</dt>
-                <dd>{r.text}</dd>
+                <dd>
+                  <Ph t={r.text} />
+                </dd>
               </div>
             ))}
           </dl>
@@ -292,8 +295,12 @@ export default function YadoLp() {
             </li>
           </ol>
 
-          <p className={s.calm}>基本無料でコツコツ集められる予定です。</p>
-          <p className={s.note}>※開発中の企画・イメージです。体験版の家具の種類や置ける場所、作れる家具・衣装は、変わる場合があります。</p>
+          <p className={s.calm}>
+            <Ph t="基本無料でコツコツ集められる予定です。" />
+          </p>
+          <p className={s.note}>
+            <Ph t="※開発中の企画・イメージです。体験版の家具の種類や置ける場所、作れる家具・衣装は、変わる場合があります。" />
+          </p>
 
           <div className={s.midCta}>
             <InlineCta className="button-primary button-block">無料で事前登録する</InlineCta>
@@ -332,8 +339,12 @@ export default function YadoLp() {
             <span className={s.nb}>ぽかぽかのんびり屋。</span>
             <b>お湯属性</b>
           </p>
-          <p className={s.rewardNote}>ガチャで出るのは、お湯わらしと衣装です。</p>
-          <p className={s.milestoneLead}>登録が増えると、おまけが増える予定です</p>
+          <p className={s.rewardNote}>
+            <Ph t="ガチャで出るのは、お湯わらしと衣装です。" />
+          </p>
+          <p className={s.milestoneLead}>
+            <Ph t="登録が増えると、おまけが増える予定です" />
+          </p>
           <ul className={s.milestones}>
             <li>
               <b>50人</b>
@@ -349,10 +360,10 @@ export default function YadoLp() {
             </li>
           </ul>
           <p className={s.noteLight}>
-            人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です（内容は変わる場合があります）。
+            <Ph t="人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です（内容は変わる場合があります）。" />
           </p>
           <p className={s.noteLight}>
-            内容や条件は、公開時にメールでお知らせします（変更する場合があります）。受け取りは、登録したメールアドレスで行う予定です。配信停止・登録データの削除をした方は受け取れません。
+            <Ph t="内容や条件は、公開時にメールでお知らせします（変更する場合があります）。受け取りは、登録したメールアドレスで行う予定です。配信停止・登録データの削除をした方は受け取れません。" />
           </p>
 
           <div id="signup" className={s.formBox}>
@@ -364,10 +375,18 @@ export default function YadoLp() {
               <span className={s.nb}>【おふろクエスト】事前登録の確認をお願いします</span>
             </p>
             <ul className={s.trust}>
-              <li>登録は、メールアドレスだけ。</li>
-              <li>写真は集めません。端末の外に出しません。</li>
-              <li>解除は、メールのリンクからいつでも。</li>
-            <li>課金は、基本無料の予定です（内容・価格は変わる場合があります）。</li>
+              <li>
+                <Ph t="登録は、メールアドレスだけ。" />
+              </li>
+              <li>
+                <Ph t="写真は集めません。端末の外に出しません。" />
+              </li>
+              <li>
+                <Ph t="解除は、メールのリンクからいつでも。" />
+              </li>
+            <li>
+                <Ph t="課金は、基本無料の予定です（内容・価格は変わる場合があります）。" />
+              </li>
             </ul>
             <TrackedSignupForm />
           </div>
@@ -384,7 +403,9 @@ export default function YadoLp() {
             {FAQ.map((item, i) => (
               <details key={item.q} className={s.faqItem} open={i < 3}>
                 <summary className={s.faqQ}>{item.q}</summary>
-                <p className={s.faqA}>{item.a}</p>
+                <p className={s.faqA}>
+                  <Ph t={item.a} />
+                </p>
               </details>
             ))}
           </div>
@@ -394,7 +415,9 @@ export default function YadoLp() {
       <footer className={s.footer}>
         <div className={s.inner}>
           <p className={s.footLogo}>おふろクエスト</p>
-          <p>2027年春ごろ公開予定の、開発中のアプリです。</p>
+          <p>
+            <Ph t="2027年春ごろ公開予定の、開発中のアプリです。" />
+          </p>
           {operator && contact ? (
             <p>
               運営：{operator}

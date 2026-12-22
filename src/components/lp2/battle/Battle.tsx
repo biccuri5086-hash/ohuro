@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gacha from "@/assets/props/gacha.webp";
 import { CHARACTERS } from "@/components/lp/Characters";
 import { InlineCta } from "@/components/lp2/Cta";
+import { Ph } from "@/components/lp2/Ph";
 import { Portrait } from "./art";
 import { isCapeUnlocked, unlockCape } from "./demoState";
 import {
@@ -29,7 +30,7 @@ import s from "./battle.module.css";
 // LP「おためしバトル」の画面。計算は engine.ts、ここは見せ方と時間の進行だけ。
 // 登録も写真も不要。通信・保存・計測はしない（登録ボタンだけ、既存の cta_click に記録する）。
 
-type Phase = "intro" | "select" | "target" | "playing" | "over";
+type Phase = "intro" | "ready" | "select" | "target" | "playing" | "over";
 type Pop = { key: number; target: AllyId | "boss"; text: string; kind: "dmg" | "heal" | "barrier" | "guard" };
 
 const nameOf = (id: AllyId | "boss") => (id === "boss" ? BOSS_SPEC.name : ALLY_SPECS.find((a) => a.id === id)!.name);
@@ -43,6 +44,7 @@ export function BattleDemo() {
   const [skillUser, setSkillUser] = useState<AllyId | null>(null);
   const [pop, setPop] = useState<Pop | null>(null);
   const [firstWin, setFirstWin] = useState(false);
+  const [guided, setGuided] = useState(false); // あそびかたを見たあとは、2回目から飛ばす
 
   const busy = useRef(false); // 二重タップ・期限切れとの二重発動を防ぐ
   const timers = useRef<number[]>([]);
@@ -69,7 +71,7 @@ export function BattleDemo() {
       timers.current.push(
         window.setTimeout(() => {
           setView(st.after);
-          setLog((l) => [...l.slice(-3), st.text]);
+          setLog((l) => [...l.slice(-1), st.text]);
           if (st.fx) {
             const fx = st.fx;
             setPop({ key: ++popKey.current, target: fx.target, kind: fx.kind, text: fx.kind === "heal" ? `+${fx.n}` : fx.kind === "barrier" ? "バリア" : `-${fx.n}` });
@@ -129,6 +131,13 @@ export function BattleDemo() {
     setLeft(SELECT_MS);
     setSkillUser(null);
     setPop(null);
+    // 最初の1回は、あそびかたを見せて止める（カウントは「はじめる」から）
+    setPhase(guided ? "select" : "ready");
+  };
+
+  const begin = () => {
+    setGuided(true);
+    setLeft(SELECT_MS);
     setPhase("select");
   };
 
@@ -141,8 +150,8 @@ export function BattleDemo() {
     const a = battle.allies.find((x) => x.id === id)!;
     if (a.hp <= 0) return "戦闘不能";
     if (a.usesLeft <= 0) return "使いきった";
-    if (a.mp < SKILL_COST) return "MPがたりない";
-    if (skillTargets(battle, id).length === 0) return id === "mizuhane" ? "回復する相手がいない" : "対象がいない";
+    if (a.mp < SKILL_COST) return "MPたりない";
+    if (skillTargets(battle, id).length === 0) return id === "mizuhane" ? "回復なし" : "対象なし";
     return "";
   };
 
@@ -158,7 +167,9 @@ export function BattleDemo() {
           <button type="button" className={s.start} onClick={start}>
             バトル開始
           </button>
-          <p className={s.note}>※おためし用の仮の数値です（変わる場合があります）。</p>
+          <p className={s.note}>
+            <Ph t="※おためし用の仮の数値です（変わる場合があります）。" />
+          </p>
         </div>
       ) : (
         <>
@@ -239,7 +250,23 @@ export function BattleDemo() {
           {/* 操作 */}
           {phase !== "over" && (
             <div className={s.controls}>
-              {phase === "target" && skillUser ? (
+              {phase === "ready" ? (
+                <div className={s.coach}>
+                  <p className={s.coachTitle}>あそびかた</p>
+                  <ol className={s.coachSteps}>
+                    <li>スキルのボタンを押す</li>
+                    <li>使う相手をタップ</li>
+                    <li>番人のHPを0にしたら勝ち！</li>
+                  </ol>
+                  <p className={s.coachNote}>
+                    <span className={s.nb}>選ばないと、</span>
+                    <span className={s.nb}>8秒で通常攻撃になります。</span>
+                  </p>
+                  <button type="button" className={s.start} onClick={begin}>
+                    はじめる
+                  </button>
+                </div>
+              ) : phase === "target" && skillUser ? (
                 <div className={s.targetSheet}>
                   <p>
                     <b>{SKILLS[skillUser].name}</b>
@@ -276,6 +303,7 @@ export function BattleDemo() {
                           key={a.id}
                           type="button"
                           className={s.skill}
+                          aria-label={`${SKILLS[a.id].name}（${a.name}・MP${SKILL_COST}・のこり${live.usesLeft}回）${why ? `：${why}` : ""}`}
                           disabled={!selecting || why !== ""}
                           onClick={() => {
                             setSkillUser(a.id);
@@ -283,10 +311,7 @@ export function BattleDemo() {
                           }}
                         >
                           <b>{SKILLS[a.id].name}</b>
-                          <span>
-                            {a.name}・MP{SKILL_COST}・のこり{live.usesLeft}回
-                          </span>
-                          {why && selecting && <small>{why}</small>}
+                          {why && selecting ? <small>{why}</small> : <span>のこり{live.usesLeft}回</span>}
                         </button>
                       );
                     })}
@@ -322,7 +347,9 @@ export function BattleDemo() {
                 <>
                   <p className={s.resultTitle}>今日の冒険はここまで</p>
                   <p className={s.reward}>
-                    <span>ヒント：3ターン目の大技に合わせて「あわのまゆ」を使ってみよう</span>
+                    <span>
+                      <Ph t="ヒント：3ターン目の大技に合わせて「あわのまゆ」を使ってみよう" />
+                    </span>
                   </p>
                 </>
               )}
@@ -341,12 +368,14 @@ export function BattleDemo() {
                 <p>
                   <b>無料10連ガチャ ＋ あさひぎつね</b>（プレゼント予定）
                   <br />
-                  登録はメールアドレスだけ。写真はいりません。確認メールのリンクを開くと登録完了です。
+                  <Ph t="登録はメールアドレスだけ。写真はいりません。確認メールのリンクを開くと登録完了です。" />
                 </p>
               </div>
             </div>
           )}
-          <p className={s.note}>※おためし用の仮の数値です（変わる場合があります）。</p>
+          <p className={s.note}>
+            <Ph t="※おためし用の仮の数値です（変わる場合があります）。" />
+          </p>
         </>
       )}
     </div>

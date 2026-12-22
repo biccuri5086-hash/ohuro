@@ -35,6 +35,13 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("端末の外に出しません");
     expect(page).toContain("送信も保存もしない作りで開発中");
     expect(page).toContain("入浴の証明ではありません");
+    // 送り先を、はっきり書く（所有者の指示）。送る・保存すると読める書き方はしない
+    expect(page).toContain("どこに送られる？");
+    expect(page).toContain("サーバーにも、外部のAIにも送りません");
+    // ボーナスの量は仮の値（所有者の指示）。ボーナスの理由も書く
+    expect(page).toContain("コインは25％アップ（1.25倍）で考えています（仮の値で、変わる場合があります）");
+    expect(page).toContain("お風呂に入る動作をサポートできればという思いから、このボーナスを用意しています");
+    expect(page).not.toContain("コインが少し多め");
     // 撮影を条件にする旧文言は戻さない
     expect(page).not.toContain("新しいダンジョンが開きます");
   });

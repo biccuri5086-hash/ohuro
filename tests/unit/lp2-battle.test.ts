@@ -169,4 +169,16 @@ describe("おためしバトルの画面（ソースの安全確認）", () => {
     expect(ui).toContain("あわのまゆ");
     for (const t of ["湯宿に帰る", "もう一度おためし", "無料で事前登録する", "プレゼント予定", "登録はメールアドレスだけ", "写真はいりません"]) expect(ui).toContain(t);
   });
+
+  it("最初の1回は、あそびかたを見せて止める（急に始まらない）。カウントは「はじめる」から", () => {
+    const ui = readFileSync("src/components/lp2/battle/Battle.tsx", "utf8");
+    expect(ui).toContain("あそびかた");
+    expect(ui).toContain("スキルのボタンを押す");
+    expect(ui).toContain("使う相手をタップ");
+    expect(ui).toContain("番人のHPを0にしたら勝ち！");
+    expect(ui).toContain("8秒で通常攻撃になります");
+    // 最初のターンは ready（止まった状態）。カウントは begin() で始める
+    expect(ui).toContain('setPhase(guided ? "select" : "ready")');
+    expect(ui).toMatch(/const begin = \(\) => \{[\s\S]*setLeft\(SELECT_MS\)[\s\S]*setPhase\("select"\)/);
+  });
 });

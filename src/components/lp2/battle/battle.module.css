@@ -59,7 +59,7 @@
 }
 
 .note {
-  margin: 12px 4px 0;
+  margin: 8px 4px 0;
   font-size: 16px;
   line-height: 1.5;
   color: #d3d9ff;
@@ -73,7 +73,7 @@
 /* ---------- 番人 ---------- */
 .boss {
   position: relative;
-  padding: 10px 12px 12px;
+  padding: 8px 12px 10px;
   border-radius: 18px;
   background: rgb(255 255 255 / 0.95);
 }
@@ -94,14 +94,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 10px;
 }
 
 .bossArt {
   flex: none;
-  width: 118px;
-  height: 88px;
+  width: 84px;
+  height: 62px;
   object-fit: contain;
   font-size: 34px;
 }
@@ -167,8 +167,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 10px 0 0;
-  padding: 8px 12px;
+  margin: 8px 0 0;
+  padding: 6px 12px;
   border-radius: 12px;
   background: #eef0fb;
   font-size: 14px;
@@ -202,15 +202,15 @@
 
 /* ---------- ログ ---------- */
 .log {
-  min-height: 92px;
-  margin: 10px 0;
-  padding: 10px 12px;
+  min-height: 58px;
+  margin: 8px 0;
+  padding: 6px 12px;
   list-style: none;
   border-radius: 14px;
   background: rgb(20 26 69 / 0.78);
   color: #f1f3ff;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .log li:last-child {
@@ -230,7 +230,7 @@
 
 .ally {
   position: relative;
-  padding: 8px 6px 8px;
+  padding: 6px 4px 6px;
   border-radius: 14px;
   background: rgb(255 255 255 / 0.95);
   border: 2.5px solid transparent;
@@ -240,18 +240,24 @@
 
 .allyArt {
   display: block;
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 2px;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 1px;
   object-fit: contain;
   font-size: 22px;
 }
 
 .ally .nameRow {
   justify-content: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 3px;
   font-size: 13px;
+  white-space: nowrap;
+}
+
+.ally .elem {
+  padding: 0 5px;
+  font-size: 12.5px;
 }
 
 .ally .bar {
@@ -361,12 +367,12 @@
 
 /* ---------- 操作 ---------- */
 .controls {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .timer {
   height: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   overflow: hidden;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.25);
@@ -393,25 +399,29 @@
 
 .skills {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 
 .skill {
   display: grid;
+  align-content: center;
   gap: 1px;
-  min-height: 56px;
-  padding: 8px 14px;
+  min-height: 60px;
+  padding: 6px 4px;
   border: 2.5px solid var(--ai);
   border-radius: 14px;
   background: #fff;
   color: var(--ai);
   font: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
 }
 
 .skill b {
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: 0;
 }
 
 .skill span {
@@ -441,7 +451,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 56px;
+  min-height: 50px;
   margin-top: 8px;
   border: 2.5px solid #3b1f4a;
   border-radius: 999px;
@@ -458,6 +468,58 @@
   opacity: 0.45;
   box-shadow: none;
   cursor: default;
+}
+
+/* あそびかた（最初の1回。カウントは「はじめる」から） */
+.coach {
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.97);
+  color: var(--ai);
+}
+
+.coachTitle {
+  margin: 0 0 6px;
+  font-family: var(--disp);
+  font-size: 18px;
+}
+
+.coachSteps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.coachSteps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: 16px;
+  font-weight: 700;
+  counter-increment: step;
+}
+
+.coachSteps li::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.coachNote {
+  margin: 6px 0 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
 .targetSheet {
