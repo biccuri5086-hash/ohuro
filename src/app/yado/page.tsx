@@ -28,12 +28,11 @@ export const metadata: Metadata = {
 const REASSURE = [
   { head: "撮ると？", text: "コインは25％アップ（1.25倍）で考えています（仮）。場所は自由。お金で撮影を飛ばせません。" },
   { head: "撮らなくても？", text: "遊べます。自己申告でも、冒険は同じように進みます。" },
-  { head: "どこかに送られる？", text: "写真は集めません。サーバーにも、外部のAIにも送りません。端末の外に出しません（送信も保存もしない作りで開発中）。人や身体は撮りません。撮影は入浴の証明ではありません。" },
+  { head: "どこかに送られる？", text: "写真は集めません。サーバーにも、外部のAIにも送りません。端末の外に出しません。人や身体は撮りません。撮影は入浴の証明ではありません。" },
 ] as const;
 
 const FAQ = [
-  { q: "無料ですか？", a: "基本無料の予定です。月間パス（月額590円の予定）では、コイン・育成アイテム・限定アイテム・パス専用キャラクターの配布を検討中です。ガチャに出ない限定衣装（1着500円、3点セット1,000円の予定）も検討中です。家具は、すべてコインで買える予定です。" },
-  { q: "写真は送られますか？", a: "サーバーにも、外部のAIにも送りません。端末の外に出しません。撮影は入浴の証明ではありません。" },
+  { q: "無料ですか？", a: "基本無料で遊べる予定です。有料の予定があるのは、月間パスと限定衣装です（どちらも任意・検討中）。月間パス（月額590円の予定）では、コイン・育成アイテム・限定アイテム・パス専用キャラクターの配布を検討中です。ガチャに出ない限定衣装（1着500円、3点セット1,000円の予定）も検討中です。家具は、すべてコインで買える予定です。" },
   { q: "通知は来ますか？", a: "メールでお知らせします。先行公開（検討中）の約1週間前と、リリース日が決まったときの予定です。止めたいときは、メールの配信停止リンクから、いつでも止められます。" },
   { q: "コインは何に使う？", a: "ガチャ、家具の購入、お湯わらしの成長に使う予定です。おふろやバトルで、無料でためられる予定です。ガチャで出るのは、お湯わらしと衣装です。ガチャの排出確率は、アプリの中で見られる予定です。" },
   { q: "いつ公開？ 対応機種は？", a: "2027年春ごろの公開を予定しています。iPhone・Android 向けです。決まったらメールでお知らせします。" },
@@ -82,7 +81,7 @@ export default function YadoLp() {
           <p className={s.heroLead}>
             <Ph t="おふろでコインをためて、湯宿を育てる冒険RPG" />
             <br />
-            <Ph t="2027年春ごろ公開予定" />
+            <Ph t="2027年春ごろ公開予定。基本無料の予定です。" />
           </p>
 
           {hasTrial && (
@@ -178,55 +177,44 @@ export default function YadoLp() {
               <span className={s.nb}>おおもとをたおそう。</span>
             </span>
           </p>
-          <ul className={s.worldCards}>
-            <li>
-              <Portrait id="yuno" element="hot" label="ゆ" className={s.worldImg} />
-              <b>ゆのすけ</b>
-              <em className={s.elemHot}>お湯</em>
-            </li>
-            <li>
-              <Portrait id="awamoko" element="foam" label="あ" className={s.worldImg} />
-              <b>あわもこ</b>
-              <em className={s.elemFoam}>泡</em>
-            </li>
-            <li>
-              <Portrait id="mizuhane" element="water" label="み" className={s.worldImg} />
-              <b>みずはね</b>
-              <em className={s.elemWater}>水</em>
-            </li>
-          </ul>
-          <svg
-            className={s.triangle}
-            viewBox="0 0 320 240"
+          <div
+            className={s.tri}
             role="img"
             aria-label="属性は三すくみ。水はお湯に強く、お湯は泡に強く、泡は水に強い。"
           >
-            <defs>
-              <marker id="w-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-                <path d="M0,0 L10,5 L0,10 z" fill="#b9741a" />
-              </marker>
-            </defs>
-            <g stroke="#b9741a" strokeWidth="4" strokeLinecap="round" fill="none" markerEnd="url(#w-arrow)">
-              <line x1="182" y1="75" x2="235" y2="155" />
-              <line x1="218" y1="190" x2="104" y2="190" />
-              <line x1="84" y1="157" x2="137" y2="77" />
-            </g>
-            <g fontSize="15" fontWeight="700" fill="#b9741a" textAnchor="middle">
-              <text x="236" y="108">強い</text>
-              <text x="161" y="178">強い</text>
-              <text x="86" y="108">強い</text>
-            </g>
-            <g stroke="#262c78" strokeWidth="3">
-              <circle cx="160" cy="42" r="34" fill="#bcd9f6" />
-              <circle cx="258" cy="190" r="34" fill="#ffd9a3" />
-              <circle cx="62" cy="190" r="34" fill="#e3f4ff" />
-            </g>
-            <g fontSize="28" fontWeight="700" fill="#22283a" textAnchor="middle">
-              <text x="160" y="52">水</text>
-              <text x="258" y="200">湯</text>
-              <text x="62" y="200">泡</text>
-            </g>
-          </svg>
+            <svg className={s.triArrows} viewBox="0 0 320 270" aria-hidden="true">
+              <defs>
+                <marker id="w-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                  <path d="M0,0 L10,5 L0,10 z" fill="#b9741a" />
+                </marker>
+              </defs>
+              <g stroke="#b9741a" strokeWidth="4" strokeLinecap="round" fill="none" markerEnd="url(#w-arrow)">
+                <line x1="183" y1="76" x2="236" y2="152" />
+                <line x1="214" y1="190" x2="108" y2="190" />
+                <line x1="84" y1="152" x2="137" y2="76" />
+              </g>
+              <g fontSize="15" fontWeight="700" fill="#b9741a" textAnchor="middle">
+                <text x="238" y="106">強い</text>
+                <text x="161" y="178">強い</text>
+                <text x="84" y="106">強い</text>
+              </g>
+            </svg>
+            <span className={`${s.triNode} ${s.triWater}`}>
+              <Portrait id="mizuhane" element="water" label="み" className={s.triImg} />
+              <em className={s.elemWater}>水</em>
+            </span>
+            <span className={`${s.triNode} ${s.triHot}`}>
+              <Portrait id="yuno" element="hot" label="ゆ" className={s.triImg} />
+              <em className={s.elemHot}>お湯</em>
+            </span>
+            <span className={`${s.triNode} ${s.triFoam}`}>
+              <Portrait id="awamoko" element="foam" label="あ" className={s.triImg} />
+              <em className={s.elemFoam}>泡</em>
+            </span>
+            <b className={`${s.triName} ${s.triNameWater}`}>みずはね</b>
+            <b className={`${s.triName} ${s.triNameHot}`}>ゆのすけ</b>
+            <b className={`${s.triName} ${s.triNameFoam}`}>あわもこ</b>
+          </div>
         </div>
       </section>
 
@@ -455,6 +443,9 @@ export default function YadoLp() {
               </li>
               <li>
                 <Ph t="解除は、メールのリンクからいつでも。" />
+              </li>
+              <li>
+                <Ph t="基本無料の予定（月額パス・限定衣装は検討中）。" />
               </li>
             </ul>
             <TrackedSignupForm />

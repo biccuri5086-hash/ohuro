@@ -34,7 +34,10 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("お金で撮影を飛ばせません");
     expect(page).toContain("写真は集めません");
     expect(page).toContain("端末の外に出しません");
-    expect(page).toContain("送信も保存もしない作りで開発中");
+    // 「開発中」の括弧書きで保証を弱めない。方針（端末の外に出さない）は言い切る。開発中であることはページ末尾にある
+    expect(page).not.toContain("送信も保存もしない作りで開発中");
+    expect(page).toContain("基本無料の予定（月額パス・限定衣装は検討中）。");
+    expect(page).toContain("基本無料の予定です。");
     expect(page).toContain("入浴の証明ではありません");
     // 送り先を、はっきり書く（所有者の指示）。送る・保存すると読める書き方はしない
     expect(page).toContain("どこかに送られる？");
