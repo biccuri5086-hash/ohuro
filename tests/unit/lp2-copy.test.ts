@@ -15,7 +15,7 @@ describe("新LP（/yado）の文言", () => {
   });
 
   it("「今だけ」「追加条件なし」「追加チケット」など、既存特典の外の約束や期間の示唆がない", () => {
-    for (const bad of ["今だけ", "期間限定", "二度と", "追加条件なし", "追加チケット", "人数達成", "全員にプレゼント"]) {
+    for (const bad of ["今だけ", "期間限定", "二度と", "追加条件なし", "追加チケット", "全員にプレゼント"]) {
       expect(page, bad).not.toContain(bad);
     }
   });
@@ -51,7 +51,7 @@ describe("新LP（/yado）の文言", () => {
 
   it("課金は検討中として書き、パスでコインの増え方が変わる可能性と、コインの使い道（予定）を書く", () => {
     expect(page).toContain("月間パス（月額590円の予定）では、コイン・育成アイテム・限定アイテム・パス専用キャラクターの配布を検討中です");
-    expect(page).toContain("衣装の販売も検討中です（内容・価格は変わる場合があります）");
+    expect(page).toContain("ガチャに出ない限定衣装の販売を検討中です（1着500円、3点セット1,000円の予定。内容・価格は変わる場合があります）");
     // 家具はお金で売らず、すべてコイン（所有者の決定）
     expect(page).toContain("家具は、すべてコインで買える予定です");
     expect(page).not.toContain("家具の販売");
@@ -66,10 +66,23 @@ describe("新LP（/yado）の文言", () => {
     expect(page).not.toContain("家具や衣装をそろえる");
   });
 
-  it("人数に応じた追加特典はLPに書かない（条件が決まるまで）", () => {
-    for (const bad of ["人数に応じ", "人数達成", "追加チケット", "達成特典"]) {
+  it("人数のおまけは、所有者が決めた3段階（50人・100人・150人）だけ。「予定」で、数え方も書く", () => {
+    expect(page).toContain("登録が増えると、おまけが増える予定です");
+    expect(page).toContain("10連ガチャをもう1回");
+    expect(page).toContain("15,000コイン");
+    expect(page).toContain("限定の家具");
+    expect(page).toContain("人数は、メールの確認まで終えた人の数です");
+    expect(page).toContain("おまけは、事前登録したみんなに届く予定です（内容は変わる場合があります）");
+    // 3段階の外の約束を作らない
+    for (const bad of ["追加チケット", "達成特典", "200人", "300人", "500人"]) {
       expect(page, bad).not.toContain(bad);
     }
+    expect((page.match(/\d+人/g) ?? []).filter((v) => ["50人", "100人", "150人"].includes(v))).toHaveLength(3);
+  });
+
+  it("ガチャの排出確率はアプリ内で見られる予定、と書く（数字はLPに出さない）", () => {
+    expect(page).toContain("ガチャの排出確率は、アプリの中で見られる予定です");
+    expect(page).not.toMatch(/0\.5%|SSR/);
   });
 
 
@@ -127,8 +140,8 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("メールの配信停止リンクから、いつでも止められます");
     expect(page).toContain("課金は、基本無料の予定です（内容・価格は変わる場合があります）");
     expect(page).not.toMatch(/毎日.{0,6}通知|週\d回/);
-    // 価格は所有者が決めた月額590円（予定）だけ。ほかの金額を作らない
-    expect((page.match(/\d[\d,]*円/g) ?? []).every((v) => v === "590円")).toBe(true);
+    // 価格は所有者が決めた仮の値だけ（月額パス590円・衣装1着500円・3点1,000円）。ほかの金額を作らない
+    expect((page.match(/\d[\d,]*円/g) ?? []).every((v) => ["590円", "500円", "1,000円"].includes(v))).toBe(true);
   });
 
   it("あさひぎつねは、ゆのすけの親友・お湯属性として紹介している（所有者が決めた設定）", () => {

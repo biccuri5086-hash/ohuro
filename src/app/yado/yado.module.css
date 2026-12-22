@@ -987,3 +987,43 @@
   color: var(--yoru);
   font-size: 14px;
 }
+
+.milestoneLead {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.milestones {
+  list-style: none;
+  margin: 10px auto 0;
+  padding: 0;
+  max-width: 400px;
+  display: grid;
+  gap: 8px;
+}
+
+.milestones li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--ai);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.milestones b {
+  flex: none;
+  min-width: 64px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: #fff;
+  text-align: center;
+  font-size: 16px;
+}
