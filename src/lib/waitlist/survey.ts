@@ -1,6 +1,7 @@
 // 登録後の任意アンケート（G0-5）。質問と選択肢の唯一の定義。
 // 質問を変えたら SURVEY_VERSION を上げる（回答と一緒に保存し、版ごとに集計する）。
-export const SURVEY_VERSION = "2026-11-18-v1";
+// v2（2026-12-22）: 質問 costume_price を足しただけ。Gate 0 の判定に使う2問（procrastination・photo_acceptance）は v1 と同じ。
+export const SURVEY_VERSION = "2026-12-22-v2";
 
 export const SURVEY_QUESTIONS = {
   procrastination: {
@@ -39,6 +40,20 @@ export const SURVEY_QUESTIONS = {
       none: "特にない",
     },
   },
+  costume_price: {
+    label: "公開されたら、見た目を変える衣装を1着買うとしたら、いくらまでなら出してもよいと思いますか？（検討中の企画です。内容や価格は決まっていません）",
+    type: "single",
+    options: {
+      none: "出したくない",
+      up_to_300: "〜300円",
+      up_to_480: "〜480円",
+      up_to_600: "〜600円",
+      up_to_800: "〜800円",
+      up_to_1000: "〜1,000円",
+      over_1000: "1,000円より高くてもよい",
+      unsure: "わからない",
+    },
+  },
   intent: {
     label: "公開されたら、試してみたいですか？",
     type: "single",
@@ -57,6 +72,7 @@ export type SurveyAnswers = {
   procrastination?: string;
   photo_acceptance?: string;
   interests?: string[];
+  costume_price?: string;
   intent?: string;
   free_text?: string;
 };

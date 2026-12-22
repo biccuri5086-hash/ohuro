@@ -23,6 +23,8 @@ export const GATE0_CRITERIA = Object.freeze({
 /** 判定ルールの数え方（D-013 の 7）。アンケートの版 2026-11-18-v1 の選択肢に対応する */
 export const SURVEY_RULES = Object.freeze({
   surveyVersion: "2026-11-18-v1",
+  /** 判定に使う2問（procrastination・photo_acceptance）の選択肢が同じ版。v2 は costume_price を足しただけ（2026-12-22。所有者の指示） */
+  compatibleVersions: Object.freeze(["2026-11-18-v1", "2026-12-22-v2"]),
   /** 課題該当: 先延ばしが「ほぼ毎日」「週に数回」 */
   problemHits: Object.freeze(["daily", "weekly_several"]),
   /** 課題の質問で分母から除く回答: 「答えたくない」 */
