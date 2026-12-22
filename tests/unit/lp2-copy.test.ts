@@ -23,6 +23,7 @@ describe("新LP（/yado）の文言", () => {
   it("特典は「プレゼント予定」で、配信停止・削除の扱いと、変更の可能性を書いている", () => {
     expect(page).toContain("プレゼント予定");
     expect(page).toContain("配信停止・登録データの削除をした方は受け取れません");
+    expect(page).toContain("受け取りは、登録したメールアドレスで行う予定です");
     expect(page).toContain("変更する場合があります");
   });
 
