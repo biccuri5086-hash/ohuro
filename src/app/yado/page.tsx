@@ -292,6 +292,10 @@ export default function YadoLp() {
           <p className={s.keyLead}>
             <Ph t="お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、少しボーナスを出します。" />
           </p>
+          <p className={s.keyChips}>
+            <span>撮らなくてもOK</span>
+            <span>写真は端末の外に出しません</span>
+          </p>
 
           <dl className={s.reassure} aria-label="タオル撮影の説明">
             {REASSURE.map((r) => (
@@ -422,9 +426,12 @@ export default function YadoLp() {
               <span>限定の家具</span>
             </li>
           </ul>
-          <p className={s.noteLight}>
-            <Ph t="人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です。特典もおまけも、登録したメールアドレスで受け取る予定です（配信停止・登録データの削除をした方は受け取れません）。" />
-          </p>
+          <details className={s.moreNote}>
+            <summary>人数の数え方・受け取り方</summary>
+            <p className={s.noteLight}>
+              <Ph t="人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です。特典もおまけも、登録したメールアドレスで受け取る予定です（配信停止・登録データの削除をした方は受け取れません）。" />
+            </p>
+          </details>
 
           <div id="signup" className={s.formBox}>
             <p className={s.formLead}>
@@ -461,7 +468,7 @@ export default function YadoLp() {
           </h2>
           <div className={s.faq}>
             {FAQ.map((item, i) => (
-              <details key={item.q} className={s.faqItem} open={i < 3}>
+              <details key={item.q} className={s.faqItem} open={i < 2}>
                 <summary className={s.faqQ}>{item.q}</summary>
                 <p className={s.faqA}>
                   <Ph t={item.a} />

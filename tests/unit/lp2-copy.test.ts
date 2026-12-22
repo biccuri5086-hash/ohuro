@@ -191,4 +191,17 @@ describe("新LP（/yado）の文言", () => {
       expect(page, bad).not.toContain(bad);
     }
   });
+
+  it("文字を減らすための畳みと、最初に見える安心の一言がある（内容は畳んでも消さない）", () => {
+    // 人数の数え方・受け取り方は畳むが、文言はページに残す
+    expect(page).toContain("<summary>人数の数え方・受け取り方</summary>");
+    expect(page).toContain("配信停止・登録データの削除をした方は受け取れません");
+    // 写真の見出しの下で、撮らなくていいこと・端末の外に出さないことを先に見せる
+    expect(page).toContain("撮らなくてもOK");
+    expect(page).toContain("写真は端末の外に出しません");
+    const ui = readFileSync("src/components/lp2/battle/Battle.tsx", "utf8");
+    // 属性の相性（仕様書 §6：水→お湯→泡→水）をあそびかたで一言だけ見せる
+    expect(ui).toContain("番人は水属性。");
+    expect(ui).toContain("泡は水に強い！");
+  });
 });

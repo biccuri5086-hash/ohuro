@@ -1159,3 +1159,41 @@
   text-align: center;
   font-size: 16px;
 }
+
+/* 写真の見出しの下：撮らなくていいこと・端末の外に出さないことを、ひと目で */
+.keyChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 0 4px;
+}
+
+.keyChips span {
+  padding: 4px 12px;
+  border: 2px solid var(--ai);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ai);
+}
+
+.moreNote {
+  margin-top: 12px;
+}
+
+.moreNote summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--amber-deep);
+  cursor: pointer;
+}
+
+/* 背景の絵の色味を、ゆるくそろえる（絵ごとの質感の差をやわらげる） */
+.fill {
+  filter: saturate(0.92) sepia(0.1) contrast(1.03);
+}

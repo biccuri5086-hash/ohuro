@@ -258,6 +258,10 @@ export function BattleDemo() {
                     <li>使う相手をタップ</li>
                     <li>番人のHPを0にしたら勝ち！</li>
                   </ol>
+                  <p className={s.coachHint}>
+                    <span className={s.nb}>番人は水属性。</span>
+                    <span className={s.nb}>泡は水に強い！</span>
+                  </p>
                   <p className={s.coachNote}>
                     <span className={s.nb}>選ばないと、</span>
                     <span className={s.nb}>8秒で通常攻撃になります。</span>
