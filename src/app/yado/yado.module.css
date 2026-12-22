@@ -61,9 +61,14 @@
 
 /* 明るい背景の見出し：藍の文字を、白い縁と琥珀の影で囲む */
 .title:not(.titleLight) {
-  -webkit-text-stroke: 4px #fff;
-  paint-order: stroke fill;
-  text-shadow: 0 3px 0 rgba(244, 167, 59, 0.9);
+  /* 縁取りと影はやめ、短い琥珀の下線だけにする（古く見えるという指摘） */
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  text-decoration: underline;
+  text-decoration-color: rgba(244, 167, 59, 0.9);
+  text-decoration-thickness: 5px;
+  text-underline-offset: 6px;
+  text-decoration-skip-ink: none;
 }
 
 .page p,
