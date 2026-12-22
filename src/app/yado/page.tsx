@@ -163,7 +163,20 @@ export default function YadoLp() {
             <span className={s.nb}>お湯わらしって？</span>
           </h2>
           <p className={s.worldLead}>
-            <Ph t="湯けむりから生まれた、湯宿の小さな住人たち。" />
+            <span className={s.storyLine}>
+              <span className={s.nb}>湯けむりから生まれた、</span>
+              <span className={s.nb}>湯宿の小さな住人たち。</span>
+            </span>
+            <span className={s.storyLine}>
+              <span className={s.nb}>ちかごろ、水をよごす</span>
+              <span className={s.nb}>「かげの精」があばれて、</span>
+              <span className={s.nb}>町はおふろどころじゃない…！</span>
+            </span>
+            <span className={s.storyLine}>
+              <span className={s.nb}>ゆのすけたちと、</span>
+              <span className={s.nb}>町をなおして、</span>
+              <span className={s.nb}>おおもとをたおそう。</span>
+            </span>
           </p>
           <ul className={s.worldCards}>
             <li>
@@ -182,9 +195,38 @@ export default function YadoLp() {
               <em className={s.elemWater}>水</em>
             </li>
           </ul>
-          <p className={s.worldRule}>
-            <Ph t="水はお湯に強く、お湯は泡に強く、泡は水に強い。" />
-          </p>
+          <svg
+            className={s.triangle}
+            viewBox="0 0 320 240"
+            role="img"
+            aria-label="属性は三すくみ。水はお湯に強く、お湯は泡に強く、泡は水に強い。"
+          >
+            <defs>
+              <marker id="w-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#b9741a" />
+              </marker>
+            </defs>
+            <g stroke="#b9741a" strokeWidth="4" strokeLinecap="round" fill="none" markerEnd="url(#w-arrow)">
+              <line x1="182" y1="75" x2="235" y2="155" />
+              <line x1="218" y1="190" x2="104" y2="190" />
+              <line x1="84" y1="157" x2="137" y2="77" />
+            </g>
+            <g fontSize="15" fontWeight="700" fill="#b9741a" textAnchor="middle">
+              <text x="236" y="108">強い</text>
+              <text x="161" y="178">強い</text>
+              <text x="86" y="108">強い</text>
+            </g>
+            <g stroke="#262c78" strokeWidth="3">
+              <circle cx="160" cy="42" r="34" fill="#bcd9f6" />
+              <circle cx="258" cy="190" r="34" fill="#ffd9a3" />
+              <circle cx="62" cy="190" r="34" fill="#e3f4ff" />
+            </g>
+            <g fontSize="28" fontWeight="700" fill="#22283a" textAnchor="middle">
+              <text x="160" y="52">水</text>
+              <text x="258" y="200">湯</text>
+              <text x="62" y="200">泡</text>
+            </g>
+          </svg>
         </div>
       </section>
 

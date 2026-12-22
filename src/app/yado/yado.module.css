@@ -634,7 +634,7 @@
 }
 
 .worldLead {
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 16px;
   font-weight: 700;
   line-height: 1.7;
@@ -693,15 +693,22 @@
   background: #bcd9f6;
 }
 
-.worldRule {
-  margin-top: 14px;
-  padding-left: 12px;
-  border-left: 4px solid var(--amber);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.7;
-  color: var(--ai);
+.storyLine {
+  display: block;
 }
+
+.storyLine + .storyLine {
+  margin-top: 6px;
+}
+
+.triangle {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  font-family: var(--disp);
+}
+
 
 .keyLead {
   margin-top: 10px;
