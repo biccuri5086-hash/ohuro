@@ -23,8 +23,9 @@ describe("新LP（/yado）の文言", () => {
   it("特典は「プレゼント予定」で、配信停止・削除の扱いと、変更の可能性を書いている", () => {
     expect(page).toContain("プレゼント予定");
     expect(page).toContain("配信停止・登録データの削除をした方は受け取れません");
-    expect(page).toContain("受け取りは、登録したメールアドレスで行う予定です");
-    expect(page).toContain("変更する場合があります");
+    expect(page).toContain("登録したメールアドレスで受け取る予定です");
+    // 内容・価格・時期が変わる可能性は、ページの末尾に1か所でまとめて書く（各所に（変わる場合があります）を並べない）
+    expect(page).toContain("内容・価格・時期は、変わる場合があります");
   });
 
   it("タオル撮影は任意で、撮らなくても冒険は同じ・お金で飛ばせない・写真は集めず端末の外に出さない・証明ではない旨がある", () => {
@@ -39,8 +40,10 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("どこに送られる？");
     expect(page).toContain("サーバーにも、外部のAIにも送りません");
     // ボーナスの量は仮の値（所有者の指示）。ボーナスの理由も書く
-    expect(page).toContain("コインは25％アップ（1.25倍）で考えています（仮の値で、変わる場合があります）");
-    expect(page).toContain("お風呂に入る動作をサポートできればという思いから、このボーナスを用意しています");
+    expect(page).toContain("コインは25％アップ（1.25倍）で考えています（仮）");
+    // 「写真は撮らなくてOK」の前に、なぜタオルの写真を撮るのか（入浴の一歩を応援したい）を先に伝える
+    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、少しボーナスを出します。");
+    expect(page.indexOf("その一歩を応援したくて")).toBeLessThan(page.indexOf("<dl className={s.reassure}"));
     expect(page).not.toContain("コインが少し多め");
     // 撮影を条件にする旧文言は戻さない
     expect(page).not.toContain("新しいダンジョンが開きます");
@@ -54,12 +57,12 @@ describe("新LP（/yado）の文言", () => {
 
   it("公開時期は「予定」で、変わる場合がある旨と一緒に書く", () => {
     expect(page).toContain("2027年春ごろ公開予定");
-    expect(page).toContain("2027年春ごろの公開を予定しています（変わる場合があります）");
+    expect(page).toContain("2027年春ごろの公開を予定しています");
   });
 
   it("課金は検討中として書き、パスでコインの増え方が変わる可能性と、コインの使い道（予定）を書く", () => {
     expect(page).toContain("月間パス（月額590円の予定）では、コイン・育成アイテム・限定アイテム・パス専用キャラクターの配布を検討中です");
-    expect(page).toContain("ガチャに出ない限定衣装の販売を検討中です（1着500円、3点セット1,000円の予定。内容・価格は変わる場合があります）");
+    expect(page).toContain("ガチャに出ない限定衣装（1着500円、3点セット1,000円の予定）も検討中です");
     // 家具はお金で売らず、すべてコイン（所有者の決定）
     expect(page).toContain("家具は、すべてコインで買える予定です");
     expect(page).not.toContain("家具の販売");
@@ -80,7 +83,7 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("15,000コイン");
     expect(page).toContain("限定の家具");
     expect(page).toContain("人数は、メールの確認まで終えた人の数です");
-    expect(page).toContain("おまけは、事前登録したみんなに届く予定です（内容は変わる場合があります）");
+    expect(page).toContain("おまけは、事前登録したみんなに届く予定です");
     // 3段階の外の約束を作らない
     for (const bad of ["追加チケット", "達成特典", "200人", "300人", "500人"]) {
       expect(page, bad).not.toContain(bad);
@@ -136,7 +139,7 @@ describe("新LP（/yado）の文言", () => {
       expect(play, bad).not.toContain(bad);
     }
     // 注記は湯宿の広がりの区切りに1つだけ置く（体験版と、作れる家具・衣装の両方に当てる）
-    expect(page).toContain("体験版の家具の種類や置ける場所、作れる家具・衣装は、変わる場合があります");
+    expect(page).toContain("※開発中の企画・イメージです。内容は変わる場合があります。");
     expect(page).toContain("<RoomPlayground />");
     expect(page).toContain("湯宿を試す");
     expect(page).toContain("おためしバトル");
@@ -144,9 +147,9 @@ describe("新LP（/yado）の文言", () => {
   });
 
   it("通知・課金は未定のまま書き、頻度や価格を作らない", () => {
-    expect(page).toContain("先行公開（検討中）の約1週間前と、リリース日が決まったときです（変わる場合があります）");
+    expect(page).toContain("先行公開（検討中）の約1週間前と、リリース日が決まったときの予定です。");
     expect(page).toContain("メールの配信停止リンクから、いつでも止められます");
-    expect(page).toContain("課金は、基本無料の予定です（内容・価格は変わる場合があります）");
+    expect(page).toContain("基本無料の予定です。");
     expect(page).not.toMatch(/毎日.{0,6}通知|週\d回/);
     // 価格は所有者が決めた仮の値だけ（月額パス590円・衣装1着500円・3点1,000円）。ほかの金額を作らない
     expect((page.match(/\d[\d,]*円/g) ?? []).every((v) => ["590円", "500円", "1,000円"].includes(v))).toBe(true);

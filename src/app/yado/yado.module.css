@@ -626,6 +626,91 @@
   height: auto;
 }
 
+/* ---------- 2.5 お湯わらしの世界観 ---------- */
+.world {
+  padding: 34px 0 30px;
+  background: var(--tile);
+  color: var(--text);
+}
+
+.worldLead {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: var(--ai);
+}
+
+.worldCards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0 0 16px;
+  list-style: none;
+}
+
+.worldCards li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px 12px;
+  border: 2px solid var(--ai);
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+}
+
+.worldImg {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.worldCards b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.worldCards em {
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.elemHot {
+  background: #ffd9a3;
+}
+
+.elemFoam {
+  background: #d4ecff;
+}
+
+.elemWater {
+  background: #bcd9f6;
+}
+
+.worldRule {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 4px solid var(--amber);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: var(--ai);
+}
+
+.keyLead {
+  margin-top: 10px;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.8;
+  color: var(--text);
+}
+
 .reassure {
   margin: 14px 0 0;
   padding: 4px 16px;

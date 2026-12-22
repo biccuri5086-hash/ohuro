@@ -16,6 +16,7 @@ import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
 import { BG, CHAR, PROP, LOGO } from "@/components/lp2/assets";
 import { Ph } from "@/components/lp2/Ph";
+import { Portrait } from "@/components/lp2/battle/art";
 import s from "./yado.module.css";
 
 export const metadata: Metadata = {
@@ -25,18 +26,17 @@ export const metadata: Metadata = {
 };
 
 const REASSURE = [
+  { head: "撮ると？", text: "コインは25％アップ（1.25倍）で考えています（仮）。場所は自由。お金で撮影を飛ばせません。" },
   { head: "撮らなくても？", text: "遊べます。自己申告でも、冒険は同じように進みます。" },
-  { head: "撮ると？", text: "入浴前にタオルを1回（場所は自由）。コインは25％アップ（1.25倍）で考えています（仮の値で、変わる場合があります）。お金で撮影を飛ばせません。" },
-  { head: "どこに送られる？", text: "写真は集めません。サーバーにも、外部のAIにも送りません。端末の外に出しません（送信も保存もしない作りで開発中）。人や身体は撮りません。" },
-  { head: "なぜボーナス？", text: "お風呂に入る動作をサポートできればという思いから、このボーナスを用意しています。撮影は入浴の証明ではありません。" },
+  { head: "どこに送られる？", text: "写真は集めません。サーバーにも、外部のAIにも送りません。端末の外に出しません（送信も保存もしない作りで開発中）。人や身体は撮りません。撮影は入浴の証明ではありません。" },
 ] as const;
 
 const FAQ = [
-  { q: "無料ですか？", a: "基本無料の予定です。月間パス（月額590円の予定）では、コイン・育成アイテム・限定アイテム・パス専用キャラクターの配布を検討中です。ガチャに出ない限定衣装の販売を検討中です（1着500円、3点セット1,000円の予定。内容・価格は変わる場合があります）。家具は、すべてコインで買える予定です。" },
-  { q: "写真は送られますか？", a: "写真は集めません。端末の外に出しません（送信も保存もしない作りで開発中）。撮影は入浴の証明ではありません。" },
-  { q: "通知は来ますか？", a: "メールでお知らせします。予定は、先行公開（検討中）の約1週間前と、リリース日が決まったときです（変わる場合があります）。止めたいときは、メールの配信停止リンクから、いつでも止められます。" },
-  { q: "コインは何に使う？", a: "ガチャ、家具の購入、お湯わらしの成長に使う予定です。おふろやバトルで、無料でためられる予定です（開発中・変わる場合があります）。ガチャの排出確率は、アプリの中で見られる予定です。" },
-  { q: "いつ公開？ 対応機種は？", a: "2027年春ごろの公開を予定しています（変わる場合があります）。iPhone・Android 向けに開発中で、決まったらメールでお知らせします。" },
+  { q: "無料ですか？", a: "基本無料の予定です。月間パス（月額590円の予定）では、コイン・育成アイテム・限定アイテム・パス専用キャラクターの配布を検討中です。ガチャに出ない限定衣装（1着500円、3点セット1,000円の予定）も検討中です。家具は、すべてコインで買える予定です。" },
+  { q: "写真は送られますか？", a: "サーバーにも、外部のAIにも送りません。端末の外に出しません。撮影は入浴の証明ではありません。" },
+  { q: "通知は来ますか？", a: "メールでお知らせします。先行公開（検討中）の約1週間前と、リリース日が決まったときの予定です。止めたいときは、メールの配信停止リンクから、いつでも止められます。" },
+  { q: "コインは何に使う？", a: "ガチャ、家具の購入、お湯わらしの成長に使う予定です。おふろやバトルで、無料でためられる予定です。ガチャで出るのは、お湯わらしと衣装です。ガチャの排出確率は、アプリの中で見られる予定です。" },
+  { q: "いつ公開？ 対応機種は？", a: "2027年春ごろの公開を予定しています。iPhone・Android 向けです。決まったらメールでお知らせします。" },
   { q: "登録は解除できますか？", a: "はい。メールのリンクから、いつでも配信停止・削除ができます。" },
 ] as const;
 
@@ -80,9 +80,9 @@ export default function YadoLp() {
           </div>
 
           <p className={s.heroLead}>
-            <Ph t="おふろでコインをためて、湯宿を育てる冒険RPG（開発中）" />
+            <Ph t="おふろでコインをためて、湯宿を育てる冒険RPG" />
             <br />
-            <Ph t="2027年春ごろ公開予定。登録は、メールアドレスだけ。" />
+            <Ph t="2027年春ごろ公開予定" />
           </p>
 
           {hasTrial && (
@@ -156,6 +156,38 @@ export default function YadoLp() {
         </div>
       </section>
 
+      {/* 2.5 お湯わらしの世界観（種族・属性・相性） */}
+      <section className={s.world} aria-labelledby="world-title">
+        <div className={s.inner}>
+          <h2 id="world-title" className={s.title}>
+            <span className={s.nb}>お湯わらしって？</span>
+          </h2>
+          <p className={s.worldLead}>
+            <Ph t="湯けむりから生まれた、湯宿の小さな住人たち。" />
+          </p>
+          <ul className={s.worldCards}>
+            <li>
+              <Portrait id="yuno" element="hot" label="ゆ" className={s.worldImg} />
+              <b>ゆのすけ</b>
+              <em className={s.elemHot}>お湯</em>
+            </li>
+            <li>
+              <Portrait id="awamoko" element="foam" label="あ" className={s.worldImg} />
+              <b>あわもこ</b>
+              <em className={s.elemFoam}>泡</em>
+            </li>
+            <li>
+              <Portrait id="mizuhane" element="water" label="み" className={s.worldImg} />
+              <b>みずはね</b>
+              <em className={s.elemWater}>水</em>
+            </li>
+          </ul>
+          <p className={s.worldRule}>
+            <Ph t="水はお湯に強く、お湯は泡に強く、泡は水に強い。" />
+          </p>
+        </div>
+      </section>
+
       {/* 3. 4拍：めんどい → パシャッ → カギ → にぎやか */}
       <section className={s.beats} aria-labelledby="beats-title">
         <h2 id="beats-title" className={s.srOnly}>
@@ -224,8 +256,12 @@ export default function YadoLp() {
       <section className={s.key} id="key" aria-labelledby="key-title">
         <div className={s.inner}>
           <h2 id="key-title" className={s.keyTitle}>
-            <span className={s.nb}>写真は、撮らなくてもOK。</span>
+            <span className={s.nb}>おふろの前に、</span>
+            <span className={s.nb}>タオルをパシャッ。</span>
           </h2>
+          <p className={s.keyLead}>
+            <Ph t="お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、少しボーナスを出します。" />
+          </p>
 
           <dl className={s.reassure} aria-label="タオル撮影の説明">
             {REASSURE.map((r) => (
@@ -299,7 +335,7 @@ export default function YadoLp() {
             <Ph t="基本無料でコツコツ集められる予定です。" />
           </p>
           <p className={s.note}>
-            <Ph t="※開発中の企画・イメージです。体験版の家具の種類や置ける場所、作れる家具・衣装は、変わる場合があります。" />
+            <Ph t="※開発中の企画・イメージです。内容は変わる場合があります。" />
           </p>
 
           <div className={s.midCta}>
@@ -339,9 +375,6 @@ export default function YadoLp() {
             <span className={s.nb}>ぽかぽかのんびり屋。</span>
             <b>お湯属性</b>
           </p>
-          <p className={s.rewardNote}>
-            <Ph t="ガチャで出るのは、お湯わらしと衣装です。" />
-          </p>
           <p className={s.milestoneLead}>
             <Ph t="登録が増えると、おまけが増える予定です" />
           </p>
@@ -360,10 +393,7 @@ export default function YadoLp() {
             </li>
           </ul>
           <p className={s.noteLight}>
-            <Ph t="人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です（内容は変わる場合があります）。" />
-          </p>
-          <p className={s.noteLight}>
-            <Ph t="内容や条件は、公開時にメールでお知らせします（変更する場合があります）。受け取りは、登録したメールアドレスで行う予定です。配信停止・登録データの削除をした方は受け取れません。" />
+            <Ph t="人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です。特典もおまけも、登録したメールアドレスで受け取る予定です（配信停止・登録データの削除をした方は受け取れません）。" />
           </p>
 
           <div id="signup" className={s.formBox}>
@@ -383,9 +413,6 @@ export default function YadoLp() {
               </li>
               <li>
                 <Ph t="解除は、メールのリンクからいつでも。" />
-              </li>
-            <li>
-                <Ph t="課金は、基本無料の予定です（内容・価格は変わる場合があります）。" />
               </li>
             </ul>
             <TrackedSignupForm />
@@ -416,7 +443,7 @@ export default function YadoLp() {
         <div className={s.inner}>
           <p className={s.footLogo}>おふろクエスト</p>
           <p>
-            <Ph t="2027年春ごろ公開予定の、開発中のアプリです。" />
+            <Ph t="2027年春ごろ公開予定の、開発中のアプリです。内容・価格・時期は、変わる場合があります。" />
           </p>
           {operator && contact ? (
             <p>
