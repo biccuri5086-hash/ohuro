@@ -1,4 +1,4 @@
-import { GACHA_COST_COINS } from "../../../src/lib/game/gacha";
+import { GACHA_COST_COINS } from "./gacha";
 
 // 固定の応答見本。抽選・消費・付与のいずれも実行しない。
 export const previewGachaCost = GACHA_COST_COINS;

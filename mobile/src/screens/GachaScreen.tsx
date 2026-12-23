@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
-import { previewGachaCost, previewGachaSource, previewStartingBalance, type GachaResponse, type PreviewScenario } from "../shared/gachaPreview";
+import { previewGachaCost, previewGachaSource, previewStartingBalance, type GachaResponse, type PreviewScenario } from "../../../src/lib/game/gacha-preview";
 import { Button } from "./LoginScreen";
 
 const artwork = {

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { previewGachaCost, previewGachaSource } from "../../mobile/src/shared/gachaPreview";
+import { previewGachaCost, previewGachaSource } from "../../src/lib/game/gacha-preview";
 import { GACHA_COST_COINS } from "../../src/lib/game/gacha";
 
 describe("無料ガチャの固定応答見本", () => {
