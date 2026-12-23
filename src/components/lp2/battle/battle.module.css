@@ -95,17 +95,42 @@
 }
 
 .hud {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 58px 1fr;
   align-items: stretch;
-  gap: 8px;
+  gap: 6px;
+}
+
+.hudSide {
+  min-width: 0;
+  padding: 5px 8px 4px;
+  border: 2.5px solid #f4c970;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.95);
+}
+
+.hudLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ai);
+  white-space: nowrap;
+}
+
+.hudBoss .hudLabel {
+  justify-content: flex-end;
+}
+
+.hudBoss .num {
+  text-align: right;
 }
 
 .turn {
-  flex: none;
   display: grid;
   align-content: center;
   justify-items: center;
-  width: 54px;
   border: 2.5px solid #f4c970;
   border-radius: 14px;
   background: linear-gradient(180deg, #3a47b8, #262c78);
@@ -120,18 +145,26 @@
 
 .turn b {
   font-family: var(--disp);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
-.bossHud {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 10px 6px;
-  border: 2.5px solid #f4c970;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.95);
+.turn em {
+  margin-top: 1px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #ffd27a;
+  color: #3b1f4a;
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.weakRow {
+  margin: 6px 0 0;
+  text-align: right;
 }
 
 .nameRow {
@@ -223,21 +256,90 @@
   background: #9aa6ee;
 }
 
-/* 番人 */
+/* 戦場：左に味方、右に番人 */
 .field {
   position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: 190px;
+  padding: 10px 2px 0;
+}
+
+.party {
+  position: relative;
+  flex: none;
+  width: 52%;
+  height: 170px;
+}
+
+.sprite {
+  position: absolute;
+  width: 76px;
+}
+
+.pos0 {
+  left: 0;
+  top: 56px;
+}
+
+.pos1 {
+  left: 54px;
+  top: 4px;
+}
+
+.pos2 {
+  left: 104px;
+  top: 62px;
+}
+
+.spriteArt {
+  display: block;
+  width: 76px;
+  height: 92px;
+  object-fit: contain;
+  font-size: 34px;
+  filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.5));
+}
+
+.spriteDead {
+  filter: grayscale(1);
+  opacity: 0.55;
+  transform: rotate(-10deg) translateY(8px);
+}
+
+/* 番人が狙う相手の足もとに、印を出す */
+.spriteAimed::after,
+.spriteAimedBig::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -6px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(244 167 59 / 0.95), rgb(244 167 59 / 0));
+}
+
+.spriteAimedBig::after {
+  background: radial-gradient(closest-side, rgb(224 83 62 / 1), rgb(224 83 62 / 0));
+}
+
+.enemy {
+  position: relative;
+  flex: none;
+  width: 46%;
   display: grid;
   place-items: center;
-  min-height: 150px;
-  padding: 8px 0 0;
 }
 
 .bossArt {
-  width: 190px;
-  height: 140px;
+  width: 100%;
+  max-width: 178px;
+  height: 150px;
   object-fit: contain;
   font-size: 44px;
-  filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.45));
+  filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.5));
 }
 
 .next {
@@ -371,6 +473,24 @@
   color: var(--text);
 }
 
+.mpBar {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #d9dcef;
+}
+
+.mpBar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #7fc8ff, #3a8dd0);
+  transition: width 0.35s ease;
+}
+
 .mp {
   display: block;
   color: #3f50c0;
@@ -485,47 +605,49 @@
   }
 }
 
-/* ダメージ・回復の数字 */
+/* ダメージ・回復の数字（大きく、白い文字に色のふち） */
 .pop {
   position: absolute;
-  top: 2px;
-  right: 6px;
+  top: 0;
+  left: 50%;
   z-index: 3;
-  padding: 1px 10px;
-  border-radius: 999px;
-  background: #e0533e;
+  padding: 0 6px;
   color: #fff;
   font-family: var(--disp);
-  font-size: 18px;
+  font-size: 26px;
   font-weight: 400;
+  white-space: nowrap;
+  -webkit-text-stroke: 5px #e0533e;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 rgb(20 26 69 / 0.4);
+  transform: translateX(-50%);
   animation: rise 0.9s ease-out forwards;
 }
 
 .popBoss {
-  top: 20px;
-  right: auto;
-  left: 58%;
-  font-size: 24px;
+  top: 14px;
+  font-size: 32px;
+  -webkit-text-stroke: 6px #2f8fd0;
 }
 
 .popHeal {
-  background: #2a9d6a;
+  -webkit-text-stroke: 5px #2a9d6a;
 }
 
 .popBarrier {
-  background: #3a8dd0;
+  -webkit-text-stroke: 5px #3a8dd0;
 }
 
 @keyframes rise {
   from {
-    transform: translateY(6px);
+    transform: translate(-50%, 8px);
     opacity: 0;
   }
   20% {
     opacity: 1;
   }
   to {
-    transform: translateY(-14px);
+    transform: translate(-50%, -18px);
     opacity: 0;
   }
 }

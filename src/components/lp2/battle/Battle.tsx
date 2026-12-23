@@ -145,6 +145,8 @@ export function BattleDemo() {
   const plan = bossPlan(battle);
   const targets = skillUser ? skillTargets(battle, skillUser) : [];
   const selecting = phase === "select" || phase === "target";
+  const partyHp = view.allies.reduce((n, a) => n + Math.max(0, a.hp), 0);
+  const partyMax = view.allies.reduce((n, a) => n + a.maxHp, 0);
   const pct = (v: number, m: number) => `${Math.max(0, Math.min(100, (v / m) * 100))}%`;
 
   const reason = (id: AllyId): string => {
@@ -179,16 +181,26 @@ export function BattleDemo() {
             <Image src={BG.dungeonA} alt="" fill sizes="(min-width: 600px) 560px, 100vw" className={s.stageBg} style={{ objectPosition: "50% 20%" }} />
             <div className={s.stageShade} />
 
-            <section className={s.hud} aria-label="洞窟の番人">
+            {/* 上の帯：味方みんなのHP｜ターンと残り時間｜番人のHP */}
+            <section className={s.hud} aria-label="戦況">
+              <div className={s.hudSide}>
+                <div className={s.hudLabel}>みんなのHP</div>
+                <div className={s.bar} role="progressbar" aria-label="味方のHPの合計" aria-valuemin={0} aria-valuemax={partyMax} aria-valuenow={partyHp}>
+                  <i style={{ width: pct(partyHp, partyMax) }} />
+                </div>
+                <div className={s.num}>
+                  {partyHp} / {partyMax}
+                </div>
+              </div>
               <div className={s.turn}>
                 <small>ターン</small>
                 <b>{view.turn}</b>
+                {(phase === "select" || phase === "target") && canSkill && <em aria-hidden="true">{Math.ceil(left / 1000)}</em>}
               </div>
-              <div className={s.bossHud}>
-                <div className={s.nameRow}>
+              <div className={`${s.hudSide} ${s.hudBoss}`}>
+                <div className={s.hudLabel}>
                   <b>{BOSS_SPEC.name}</b>
                   <span className={s.elem}>{ELEMENT_LABEL.water}</span>
-                  {view.boss.weakened && <span className={s.weak}>次の攻撃 −25%</span>}
                 </div>
                 <div className={`${s.bar} ${s.bossBar}`} role="progressbar" aria-label="番人のHP" aria-valuemin={0} aria-valuemax={BOSS_SPEC.maxHp} aria-valuenow={view.boss.hp}>
                   <i style={{ width: pct(view.boss.hp, BOSS_SPEC.maxHp) }} />
@@ -198,6 +210,7 @@ export function BattleDemo() {
                 </div>
               </div>
             </section>
+            {view.boss.weakened && <p className={s.weakRow}><span className={s.weak}>次の攻撃 −25%</span></p>}
 
             {(phase === "select" || phase === "target") && (
               <div className={s.timer} aria-hidden="true">
@@ -205,13 +218,32 @@ export function BattleDemo() {
               </div>
             )}
 
-            <div className={s.field}>
-              <Portrait id="boss" element="water" label="番" className={`${s.bossArt} ${pop?.target === "boss" ? s.hit : ""}`} />
-              {pop?.target === "boss" && (
-                <span key={pop.key} className={`${s.pop} ${s.popBoss}`}>
-                  {pop.text}
-                </span>
-              )}
+            {/* 戦場：左に味方、右に番人。向かい合う */}
+            <div className={s.field} aria-label="洞窟の番人との戦い">
+              <div className={s.party}>
+                {view.allies.map((a, i) => {
+                  const dead = a.hp <= 0;
+                  const aimed = phase !== "over" && !dead && (plan.target === "all" || plan.target === a.id);
+                  return (
+                    <div key={a.id} className={`${s.sprite} ${s[`pos${i}` as "pos0"]} ${dead ? s.spriteDead : ""} ${aimed ? (plan.big ? s.spriteAimedBig : s.spriteAimed) : ""}`}>
+                      <Portrait id={a.id} element={a.element} label={a.name} className={`${s.spriteArt} ${pop?.target === a.id ? s.hit : ""}`} />
+                      {pop?.target === a.id && (
+                        <span key={pop.key} className={`${s.pop} ${pop.kind === "heal" ? s.popHeal : pop.kind === "barrier" ? s.popBarrier : ""}`}>
+                          {pop.text}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className={s.enemy}>
+                <Portrait id="boss" element="water" label="番" className={`${s.bossArt} ${pop?.target === "boss" ? s.hit : ""}`} />
+                {pop?.target === "boss" && (
+                  <span key={pop.key} className={`${s.pop} ${s.popBoss}`}>
+                    {pop.text}
+                  </span>
+                )}
+              </div>
             </div>
 
             {phase !== "over" && (
@@ -260,6 +292,9 @@ export function BattleDemo() {
                     <span className={s.num}>
                       {a.hp}/{a.maxHp}
                     </span>
+                    <span className={s.mpBar} aria-hidden="true">
+                      <i style={{ width: pct(a.mp, a.maxMp) }} />
+                    </span>
                     <span className={s.mp} aria-label={`MP ${a.mp} / ${a.maxMp}`}>
                       MP {a.mp}/{a.maxMp}
                     </span>
@@ -271,11 +306,6 @@ export function BattleDemo() {
                   {a.barrier > 0 && <div className={s.barrier}>バリア {a.barrier}</div>}
                   {a.guard && <div className={s.barrier}>軽減中</div>}
                   {dead && <div className={s.deadTag}>戦闘不能</div>}
-                  {pop?.target === a.id && (
-                    <span key={pop.key} className={`${s.pop} ${pop.kind === "heal" ? s.popHeal : pop.kind === "barrier" ? s.popBarrier : ""}`}>
-                      {pop.text}
-                    </span>
-                  )}
                 </li>
               );
             })}
