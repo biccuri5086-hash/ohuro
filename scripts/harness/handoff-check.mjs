@@ -5,7 +5,7 @@
 // policy-check.mjs から呼ばれる。ヒューリスティックであり、禁止情報がないことを証明するものではない。
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { RULES as SECRET_RULES } from "./secret-scan.mjs";
 
 export const HANDOFF_DIR = "docs/state/handoff";
@@ -76,8 +76,12 @@ function listFiles(dir) {
 export function checkHandoffTree() {
   const errors = [];
   for (const file of listFiles(HANDOFF_DIR)) {
-    const name = file.split("/").pop();
+    const name = basename(file);
     if (name === "README.md") continue;
+    if (name.endsWith(".auto.md")) {
+      errors.push(...checkForbidden(readFileSync(file, "utf8"), file));
+      continue;
+    }
     if (!NAME_RE.test(name)) {
       errors.push(`${file}: ファイル名は英数字・「.」「_」「-」と .md だけにします`);
       continue;
@@ -86,7 +90,7 @@ export function checkHandoffTree() {
     errors.push(...checkFormat(text, file), ...checkForbidden(text, file));
   }
   for (const file of listFiles(ARCHIVE_DIR)) {
-    const name = file.split("/").pop();
+    const name = basename(file);
     if (name === ".gitkeep") continue;
     if (!ARCHIVE_NAME_RE.test(name)) {
       errors.push(`${file}: 保管のファイル名は YYYY-MM-DD--<英数字・「.」「_」「-」>.md にします`);
@@ -121,6 +125,10 @@ export function checkHandoffChanges(changes, branch) {
     } else if (path.startsWith(`${HANDOFF_DIR}/`)) {
       const name = path.slice(HANDOFF_DIR.length + 1);
       if (name === "README.md") continue;
+      if (name.endsWith(".auto.md")) {
+        if (status !== "D") errors.push(`${path}: 自動引き継ぎファイルはコミットできません`);
+        continue;
+      }
       if (!own) errors.push(noBranch(path));
       else if (name !== own) errors.push(`${path}: ほかのブランチの引き継ぎファイルは変更できません（このブランチのファイルは ${own}）`);
     }

@@ -44,3 +44,7 @@ __pycache__/
 
 # AI の担当の自動選定（D-040）の作業データ（残量のスナップショット・ローカルの状態・ロック）
 .agent-router/
+
+# セッション引き継ぎフックのローカル生成物（Issue #125）
+/docs/state/handoff/*.auto.md
+/.session-handoff/
