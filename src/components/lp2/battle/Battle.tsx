@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gacha from "@/assets/props/gacha.webp";
 import { CHARACTERS } from "@/components/lp/Characters";
+import { BG } from "@/components/lp2/assets";
 import { InlineCta } from "@/components/lp2/Cta";
 import { Ph } from "@/components/lp2/Ph";
 import { Portrait } from "./art";
@@ -173,30 +174,46 @@ export function BattleDemo() {
         </div>
       ) : (
         <>
-          {/* 番人 */}
-          <section className={s.boss} aria-label="洞窟の番人">
-            <div className={s.turn}>ターン {view.turn}</div>
-            <div className={s.bossRow}>
-              <Portrait id="boss" element="water" label="番" className={`${s.bossArt} ${pop?.target === "boss" ? s.hit : ""}`} />
-              <div className={s.bossInfo}>
+          {/* 戦闘の画面：上に番人のHP・ターン・選ぶ時間、中央に番人、下に味方のカード（スキルが使えるカードは光る） */}
+          <div className={s.stage}>
+            <Image src={BG.dungeonA} alt="" fill sizes="(min-width: 600px) 560px, 100vw" className={s.stageBg} style={{ objectPosition: "50% 20%" }} />
+            <div className={s.stageShade} />
+
+            <section className={s.hud} aria-label="洞窟の番人">
+              <div className={s.turn}>
+                <small>ターン</small>
+                <b>{view.turn}</b>
+              </div>
+              <div className={s.bossHud}>
                 <div className={s.nameRow}>
                   <b>{BOSS_SPEC.name}</b>
                   <span className={s.elem}>{ELEMENT_LABEL.water}</span>
+                  {view.boss.weakened && <span className={s.weak}>次の攻撃 −25%</span>}
                 </div>
-                <div className={s.bar} role="progressbar" aria-label="番人のHP" aria-valuemin={0} aria-valuemax={BOSS_SPEC.maxHp} aria-valuenow={view.boss.hp}>
+                <div className={`${s.bar} ${s.bossBar}`} role="progressbar" aria-label="番人のHP" aria-valuemin={0} aria-valuemax={BOSS_SPEC.maxHp} aria-valuenow={view.boss.hp}>
                   <i style={{ width: pct(view.boss.hp, BOSS_SPEC.maxHp) }} />
                 </div>
                 <div className={s.num}>
                   {view.boss.hp} / {BOSS_SPEC.maxHp}
                 </div>
-                {view.boss.weakened && <div className={s.weak}>次の攻撃 −25%</div>}
               </div>
+            </section>
+
+            {(phase === "select" || phase === "target") && (
+              <div className={s.timer} aria-hidden="true">
+                <i style={{ width: canSkill ? pct(left, SELECT_MS) : "100%" }} className={canSkill ? "" : s.auto} />
+              </div>
+            )}
+
+            <div className={s.field}>
+              <Portrait id="boss" element="water" label="番" className={`${s.bossArt} ${pop?.target === "boss" ? s.hit : ""}`} />
               {pop?.target === "boss" && (
                 <span key={pop.key} className={`${s.pop} ${s.popBoss}`}>
                   {pop.text}
                 </span>
               )}
             </div>
+
             {phase !== "over" && (
               <p className={`${s.next} ${plan.big ? s.big : ""}`} aria-live="polite">
                 <span>次の攻撃</span>
@@ -205,35 +222,52 @@ export function BattleDemo() {
                 </b>
               </p>
             )}
-          </section>
 
-          {/* ログ */}
-          <ul className={s.log} aria-live="polite" aria-label="戦闘のようす">
-            {log.length === 0 ? <li>作戦を立てよう。</li> : log.map((t, i) => <li key={`${i}-${t}`}>{t}</li>)}
-          </ul>
+            <ul className={s.log} aria-live="polite" aria-label="戦闘のようす">
+              {log.length === 0 ? <li>作戦を立てよう。</li> : log.map((t, i) => <li key={`${i}-${t}`}>{t}</li>)}
+            </ul>
+          </div>
 
-          {/* 味方 */}
+          {/* 味方のカード（スキルが使えるときは、カードを押してスキルを選ぶ） */}
           <ul className={s.allies}>
             {view.allies.map((a) => {
               const dead = a.hp <= 0;
               const aimed = phase !== "over" && !dead && (plan.target === "all" || plan.target === a.id);
               const pickable = phase === "target" && targets.includes(a.id);
+              const why = reason(a.id);
+              const live = battle.allies.find((x) => x.id === a.id)!;
+              const ready = selecting && why === "";
               return (
-                <li key={a.id} className={`${s.ally} ${dead ? s.dead : ""} ${aimed && plan.big ? s.aimedBig : aimed ? s.aimed : ""} ${pickable ? s.pickable : ""}`}>
-                  <Portrait id={a.id} element={a.element} label={a.name} className={`${s.allyArt} ${pop?.target === a.id ? s.hit : ""}`} />
-                  <div className={s.nameRow}>
-                    <b>{a.name}</b>
-                    <span className={s.elem}>{ELEMENT_LABEL[a.element]}</span>
-                  </div>
-                  <div className={s.bar} role="progressbar" aria-label={`${a.name}のHP`} aria-valuemin={0} aria-valuemax={a.maxHp} aria-valuenow={a.hp}>
-                    <i style={{ width: pct(a.hp, a.maxHp) }} />
-                  </div>
-                  <div className={s.num}>
-                    {a.hp}/{a.maxHp}
-                  </div>
-                  <div className={s.mp} aria-label={`MP ${a.mp} / ${a.maxMp}`}>
-                    MP {a.mp}/{a.maxMp}
-                  </div>
+                <li key={a.id} className={`${s.ally} ${dead ? s.dead : ""} ${aimed && plan.big ? s.aimedBig : aimed ? s.aimed : ""} ${pickable ? s.pickable : ""} ${ready ? s.ready : ""}`}>
+                  <button
+                    type="button"
+                    className={s.allyBtn}
+                    aria-label={`${SKILLS[a.id].name}（${a.name}・MP${SKILL_COST}・のこり${live.usesLeft}回）${why ? `：${why}` : ""}`}
+                    disabled={!selecting || why !== ""}
+                    onClick={() => {
+                      setSkillUser(a.id);
+                      setPhase("target");
+                    }}
+                  >
+                    <Portrait id={a.id} element={a.element} label={a.name} className={`${s.allyArt} ${pop?.target === a.id ? s.hit : ""}`} />
+                    <span className={s.nameRow}>
+                      <b>{a.name}</b>
+                      <span className={s.elem}>{ELEMENT_LABEL[a.element]}</span>
+                    </span>
+                    <span className={s.bar} role="progressbar" aria-label={`${a.name}のHP`} aria-valuemin={0} aria-valuemax={a.maxHp} aria-valuenow={a.hp}>
+                      <i style={{ width: pct(a.hp, a.maxHp) }} />
+                    </span>
+                    <span className={s.num}>
+                      {a.hp}/{a.maxHp}
+                    </span>
+                    <span className={s.mp} aria-label={`MP ${a.mp} / ${a.maxMp}`}>
+                      MP {a.mp}/{a.maxMp}
+                    </span>
+                    <span className={s.skillChip}>
+                      <b>{SKILLS[a.id].name}</b>
+                      {why && selecting ? <small>{why}</small> : <em>のこり{live.usesLeft}回</em>}
+                    </span>
+                  </button>
                   {a.barrier > 0 && <div className={s.barrier}>バリア {a.barrier}</div>}
                   {a.guard && <div className={s.barrier}>軽減中</div>}
                   {dead && <div className={s.deadTag}>戦闘不能</div>}
@@ -254,7 +288,7 @@ export function BattleDemo() {
                 <div className={s.coach}>
                   <p className={s.coachTitle}>あそびかた</p>
                   <ol className={s.coachSteps}>
-                    <li>スキルのボタンを押す</li>
+                    <li>光っているスキルのボタンを押す</li>
                     <li>使う相手をタップ</li>
                     <li>番人のHPを0にしたら勝ち！</li>
                   </ol>
@@ -294,34 +328,9 @@ export function BattleDemo() {
                 </div>
               ) : (
                 <>
-                  <div className={s.timer} aria-hidden="true">
-                    <i style={{ width: canSkill ? pct(left, SELECT_MS) : "100%" }} className={canSkill ? "" : s.auto} />
-                  </div>
                   {!canSkill && selecting && <p className={s.autoText}>使えるスキルがないので、自動で進みます</p>}
-                  <div className={s.skills}>
-                    {ALLY_SPECS.map((a) => {
-                      const why = reason(a.id);
-                      const live = battle.allies.find((x) => x.id === a.id)!;
-                      return (
-                        <button
-                          key={a.id}
-                          type="button"
-                          className={s.skill}
-                          aria-label={`${SKILLS[a.id].name}（${a.name}・MP${SKILL_COST}・のこり${live.usesLeft}回）${why ? `：${why}` : ""}`}
-                          disabled={!selecting || why !== ""}
-                          onClick={() => {
-                            setSkillUser(a.id);
-                            setPhase("target");
-                          }}
-                        >
-                          <b>{SKILLS[a.id].name}</b>
-                          {why && selecting ? <small>{why}</small> : <span>のこり{live.usesLeft}回</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
                   <button type="button" className={s.normal} disabled={!selecting} onClick={() => advance({ type: "normal" })}>
-                    通常攻撃で進める
+                    通常攻撃で進める ▶▶
                   </button>
                 </>
               )}
