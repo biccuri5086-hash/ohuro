@@ -45,7 +45,7 @@ describe("新LP（/yado）の文言", () => {
     // ボーナスの量は仮の値（所有者の指示）。ボーナスの理由も書く
     expect(page).toContain("コインは25％アップ（1.25倍）で考えています（仮）");
     // 「写真は撮らなくてOK」の前に、なぜタオルの写真を撮るのか（入浴の一歩を応援したい）を先に伝える
-    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、「パシャリボーナス」を出します。");
+    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたなら、もう一歩目は踏み出せている。その一歩を応援したくて、「パシャリボーナス」を出します。");
     expect(page.indexOf("その一歩を応援したくて")).toBeLessThan(page.indexOf("<dl className={s.reassure}"));
     expect(page).not.toContain("コインが少し多め");
     // 撮影を条件にする旧文言は戻さない
@@ -196,7 +196,7 @@ describe("新LP（/yado）の文言", () => {
 
   it("お湯わらしの世界観：町をよごす「かげの精」を倒す筋と、属性の三すくみの図がある（責める言い方にしない）", () => {
     // 文は、意味のまとまりごとに折り返す（途中で切れない）よう、句ごとに分けて書いている
-    for (const part of ["湯けむりから生まれた、", "湯宿の小さな住人たち。", "ちかごろ、水をよごす", "「かげの精」があばれて、", "町はおふろどころじゃない…！", "ゆのすけたちと、", "町をなおして、", "おおもとをたおそう。"]) {
+    for (const part of ["湯けむりから生まれた、", "湯宿の小さな住人たち。", "近ごろ、水を汚す", "「かげの精」が暴れ、", "町はお風呂どころではない…！", "ゆのすけたちと町を直し、", "元凶を倒そう。"]) {
       expect(page, part).toContain(part);
     }
     // 三すくみ（水→お湯→泡→水）の図。バトル仕様書の相性と同じ向き
@@ -274,6 +274,6 @@ describe("新LP（/yado）の文言", () => {
   it("紙芝居の5つの場面に、それぞれ一文があり、かげの精が湯宿をよごしたことが分かる（#216）", () => {
     const beats = page.slice(page.indexOf('aria-labelledby="beats-title"'), page.indexOf('id="key"'));
     expect(beats.match(/className=\{s\.beatNote\}/g)?.length).toBe(5);
-    expect(beats).toContain("お湯わらしの湯宿を、よごした「かげの精」");
+    for (const part of ["湯宿を汚した", "「かげの精」が、", "立ちはだかる！"]) expect(beats, part).toContain(part);
   });
 });
