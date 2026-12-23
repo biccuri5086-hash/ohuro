@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "plugins": ["expo-notifications"],
+    "plugins": [["expo-notifications", { "enableRemoteNotifications": false }]],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.ohuroquest.dev"

@@ -29,10 +29,10 @@ export default function App() {
 
   const userId = session?.user.id ?? null;
   const [reminderStatus, setReminderStatus] = useState<ReminderStatus | null>(null);
-  const refreshReminders = useCallback(async (enabled?: boolean) => {
+  const refreshReminders = useCallback(async (enabled?: boolean, confirmedPlan?: string | null) => {
     if (loading) return;
     setReminderStatus(null);
-    setReminderStatus(await updateReminders(supabase, userId, enabled));
+    setReminderStatus(await updateReminders(supabase, userId, enabled, confirmedPlan));
   }, [loading, userId]);
 
   useEffect(() => {
@@ -73,7 +73,7 @@ export default function App() {
           <TabButton label="プロフィール" selected={tab === "profile"} onPress={() => setTab("profile")} />
         </View>
         {tab === "bath" ? (
-          <BathScreen supabase={supabase} session={session} onPlanChanged={refreshReminders} />
+          <BathScreen supabase={supabase} session={session} onPlanChanged={(plan) => refreshReminders(undefined, plan)} />
         ) : tab === "settings" ? (
           <SettingsScreen status={reminderStatus} onEnable={() => refreshReminders(true)} onDisable={() => refreshReminders(false)} onLogout={logout} />
         ) : (

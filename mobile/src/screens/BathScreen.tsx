@@ -37,7 +37,7 @@ function deviceTimeZone(): string {
   }
 }
 
-export function BathScreen({ supabase, session, onPlanChanged }: { supabase: SupabaseClient; session: Session; onPlanChanged?: () => Promise<void> }) {
+export function BathScreen({ supabase, session, onPlanChanged }: { supabase: SupabaseClient; session: Session; onPlanChanged?: (plan: string | null) => Promise<void> }) {
   const userId = session.user.id;
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -110,7 +110,7 @@ export function BathScreen({ supabase, session, onPlanChanged }: { supabase: Sup
       if (error) return "保存できませんでした。もう一度お試しください。";
       setPlannedTime(time);
       setTimeInput(time);
-      void onPlanChanged?.();
+      void onPlanChanged?.(time);
       return reloadAfterWrite("予定時刻を保存しました。");
     });
 
@@ -120,7 +120,7 @@ export function BathScreen({ supabase, session, onPlanChanged }: { supabase: Sup
       if (error) return "消せませんでした。もう一度お試しください。";
       setPlannedTime(null);
       setTimeInput("");
-      void onPlanChanged?.();
+      void onPlanChanged?.(null);
       return reloadAfterWrite("予定時刻を消しました。");
     });
 
