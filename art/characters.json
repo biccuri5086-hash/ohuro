@@ -12,7 +12,8 @@
   "excluded": [
     {
       "id": "yupurin",
-      "reason": "有名なゲームの代表的なモンスターに似ているおそれがあるため取り込まない（作り直し後に再検討）"
+      "reason": "有名なゲームの代表的なモンスターに似ているおそれがあるため取り込まない（作り直し後に再検討）",
+      "note": "2026-12-23: 青いスライムの新しい絵（名前: ゆぷりん）を受け取った。似ているおそれの再確認が済むまで取り込まない"
     },
     {
       "id": "awamoko",
@@ -200,6 +201,69 @@
       "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、これまでと同じ配置になる枠に収めた 512x512 の WebP（品質 86）に変換（Claude Code）",
       "size": "512x512",
       "bytes": 38408
+    },
+    {
+      "id": "ishikorori",
+      "nameJa": "いしころり",
+      "file": "src/assets/characters/ishikorori.webp",
+      "sha256": "63e690106f964e4180d620f5a807ddc1246f4e86f18dbda86caae68a9221a5ae",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "2026-12-23",
+        "generatedAtNote": "生成日は未確認のため、受け取った日を記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-23",
+        "promptTemplate": "art/prompts/character-template.md",
+        "originalFile": "33.webp（チャットに添付）",
+        "originalSha256": "509da21434c17dd6c07a37da7cba1fe392632bb2c34f3593a6f02340542bbf3f",
+        "originalSize": "1254x1254",
+        "note": "名前は所有者が指定（2026-12-23）。属性・役割は未決定。"
+      },
+      "processing": "周りの薄い白いにじみを透明にし、余白を切り詰めて、512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 18472
+    },
+    {
+      "id": "hinomaru",
+      "nameJa": "ひのまる",
+      "file": "src/assets/characters/hinomaru.webp",
+      "sha256": "dd100619ca6b7a2492938964543d421bf996483726982cba96851cbc123e81d3",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "2026-12-23",
+        "generatedAtNote": "生成日は未確認のため、受け取った日を記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-23",
+        "promptTemplate": "art/prompts/character-template.md",
+        "originalFile": "35.webp（チャットに添付）",
+        "originalSha256": "ba926cd4d1a11606ae5f4c28145d9f800fdd95db7ae5f6e89a02945e1c511b12",
+        "originalSize": "1254x1254",
+        "note": "名前は所有者が指定（2026-12-23）。属性・役割は未決定。"
+      },
+      "processing": "周りの薄い白いにじみを透明にし、余白を切り詰めて、512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 21526
+    },
+    {
+      "id": "hotarubi",
+      "nameJa": "ほたるび",
+      "file": "src/assets/characters/hotarubi.webp",
+      "sha256": "1f9625a9788e44f9c661e3a8a2e0fb6e81b331571344f9c05712224ed93bad9a",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "2026-12-23",
+        "generatedAtNote": "生成日は未確認のため、受け取った日を記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-23",
+        "promptTemplate": "art/prompts/character-template.md",
+        "originalFile": "37.webp（チャットに添付）",
+        "originalSha256": "c8cce3692d0afcba7e9df9ed92acb252fdc7dbd545bc618539ed2d451594ccb4",
+        "originalSize": "1254x1254",
+        "note": "名前は所有者が指定（2026-12-23）。属性・役割は未決定。"
+      },
+      "processing": "周りの薄い白いにじみを透明にし、余白を切り詰めて、512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 23174
     }
   ]
 }
