@@ -181,4 +181,10 @@ describe("おためしバトルの画面（ソースの安全確認）", () => {
     expect(ui).toContain('setPhase(guided ? "select" : "ready")');
     expect(ui).toMatch(/const begin = \(\) => \{[\s\S]*setLeft\(SELECT_MS\)[\s\S]*setPhase\("select"\)/);
   });
+
+  it("味方のカードの読み上げに、HP・MP・スキル名・のこり回数が入る（ボタンの名前が内側の文字を置き換えるため）", () => {
+    const ui = readFileSync("src/components/lp2/battle/Battle.tsx", "utf8");
+    const label = ui.slice(ui.indexOf("aria-label={`${a.name}"), ui.indexOf("disabled={!selecting || why"));
+    for (const t of ["HP ${a.hp}/${a.maxHp}", "MP ${a.mp}/${a.maxMp}", "SKILLS[a.id].name", "のこり${live.usesLeft}回", "戦闘不能"]) expect(label).toContain(t);
+  });
 });

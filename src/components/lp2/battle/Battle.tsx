@@ -356,7 +356,7 @@ export function BattleDemo() {
                     <button
                       type="button"
                       className={s.allyBtn}
-                      aria-label={`${SKILLS[a.id].name}（${a.name}・MP${SKILL_COST}・のこり${live.usesLeft}回）${why ? `：${why}` : ""}`}
+                      aria-label={`${a.name}　HP ${a.hp}/${a.maxHp}　MP ${a.mp}/${a.maxMp}${a.barrier > 0 ? `　バリア ${a.barrier}` : ""}${a.hp <= 0 ? "　戦闘不能" : ""}　${SKILLS[a.id].name}（消費MP${SKILL_COST}・のこり${live.usesLeft}回）${why ? `：${why}` : ""}`}
                       disabled={!selecting || why !== ""}
                       onClick={() => {
                         setSkillUser(a.id);
