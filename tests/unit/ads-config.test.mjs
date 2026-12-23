@@ -82,7 +82,7 @@ describe("広告素材の定義（G0-7）", () => {
       expect(ad.primaryText).toContain("プレゼントする予定");
       expect(ad.primaryText).toContain("公開時にお知らせ");
       expect(ad.primaryText).toContain("変更になる場合");
-      // 配信停止・登録データの削除をした人は受け取れない（所有者が 2026-12-13 に決定。D-042）
+      // 配信停止・登録データの削除をした人は受け取れない（所有者が 2026-12-13 に決定。D-150-1）
       expect(ad.primaryText).toContain("配信停止・登録データの削除をした方は受け取れません");
       expect(ad.primaryText).toContain("あさひぎつね");
       expect(ad.primaryText).toContain("10連");
