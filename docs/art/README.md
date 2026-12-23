@@ -20,6 +20,7 @@
 | [ANIMATION_SPEC.md](ANIMATION_SPEC.md) | 表情・ポーズ・アニメーションの制作規則 |
 | [ASSET_SPEC.md](ASSET_SPEC.md) | 家具・衣装・背景の制作規格 |
 | [PIPELINE.md](PIPELINE.md) | 素材パイプライン（SVG の正本・検査・素材台帳・生成）の手順（Issue #24） |
+| [TOWN_SPEC.md](TOWN_SPEC.md) | 町（箱庭）の絵の規格案。見下ろし視点の 2D イラスト（Issue #204・D-204-1。案） |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | 画面スクリーンショット検証と変更前後の比較の手順（Issue #25） |
 | `baseline/` | 変更前の基準画像（現在の絵）。仕様の記録用 |
 
