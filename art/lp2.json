@@ -1,0 +1,388 @@
+{
+  "note": "新LP（/yado）用に所有者が ChatGPT で生成した背景・小物の台帳（DECISIONS.md D-015・D-018 と同じ扱い。Gate 0 の LP・広告のコンセプト画像に限る）。生成物の権利の扱いは未記録。",
+  "termsCheck": {
+    "status": "キャラクター・家具と同じ ChatGPT で生成。規約の確認は未実施（所有者の申告のみ：商用利用は可能。規約の版・確認日・出力の権利の帰属は未記録）"
+  },
+  "assets": [
+    {
+      "id": "prop-gate",
+      "nameJa": "扉（開いた赤い門）",
+      "file": "src/assets/lp2/prop-gate.webp",
+      "sha256": "e92d4e0c97b3914adc8c124979165c6f84d8c882e7d732045b735402d6616f18",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "1.webp（チャットに添付）",
+        "originalSha256": "c032c60b33f34ea862f0982ca5afbd06f25b74d8123f9af47de1c51bd6f49d37",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
+      "size": "640x564",
+      "bytes": 56456
+    },
+    {
+      "id": "prop-phone",
+      "nameJa": "スマートフォン",
+      "file": "src/assets/lp2/prop-phone.webp",
+      "sha256": "f12b08e92b12289389a709ab9525ff92c4b1cfdfc6b805e988e8b69f5ac97390",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "2.webp（チャットに添付）",
+        "originalSha256": "f59e4a5e2a74c66d19bfa8ffc2f1e15cbf5dce839850a3406a632e2a8c938d7c",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
+      "size": "397x640",
+      "bytes": 33094
+    },
+    {
+      "id": "prop-key",
+      "nameJa": "ダンジョンのカギ",
+      "file": "src/assets/lp2/prop-key.webp",
+      "sha256": "107211f0504f449fcc5dbedf32c02baa8b7049ed7fcb89e0519b626b8ce51e4d",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "3.webp（チャットに添付）",
+        "originalSha256": "e56a9587cdabca1d51597ab488523c56f78358a146ceceeb2fcf2bd88e2dc018",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
+      "size": "640x638",
+      "bytes": 79890
+    },
+    {
+      "id": "prop-towel",
+      "nameJa": "タオル",
+      "file": "src/assets/lp2/prop-towel.webp",
+      "sha256": "446b980da7d67c32a26f48bc20cf0dc118a5a49639cdd1881089e7c76b11efe8",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "4.webp（チャットに添付）",
+        "originalSha256": "fc641947531fb9cbcc4f3350bb2a3be28129399c301c82e1b421e2a94f19bd98",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
+      "size": "640x502",
+      "bytes": 48480
+    },
+    {
+      "id": "bg-night-sky",
+      "nameJa": "夜空と湯気（背景）",
+      "file": "src/assets/lp2/bg-night-sky.webp",
+      "sha256": "f49102f351bd532abd14815020d5441f3f7efb25327435666d0264bfaf1187b4",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "5.webp（チャットに添付）",
+        "originalSha256": "791244380a9b1cad9af8c7b2b119e69f3cdfb430d107d5bc6904915f9d9a2b9d",
+        "originalSize": "941x1672",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "リサイズなしで WebP（品質 82）に再エンコード（941x1672）",
+      "size": "941x1672",
+      "bytes": 25040
+    },
+    {
+      "id": "bg-gate-night",
+      "nameJa": "夜の湯宿の入口（背景）",
+      "file": "src/assets/lp2/bg-gate-night.webp",
+      "sha256": "a771ac3414030fe90e33d0acfadb252427b089ccb82b5dde11a945a23282194a",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "6.webp（チャットに添付）",
+        "originalSha256": "1e23d4d6be053e65ada97e996ac7220f7932eced80515eaae2d7b1c186fa4c74",
+        "originalSize": "941x1672",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "リサイズなしで WebP（品質 82）に再エンコード（941x1672）",
+      "size": "941x1672",
+      "bytes": 183642
+    },
+    {
+      "id": "bg-dungeon-door-a",
+      "nameJa": "ダンジョンの扉の前・案A（背景）",
+      "file": "src/assets/lp2/bg-dungeon-door-a.webp",
+      "sha256": "905e0814e071e464e67cf85caba1504bbbc3dd6a232210583f586f10cd7de52d",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "7.webp（チャットに添付）",
+        "originalSha256": "a4a3862821cf2daa3341c50ee41f161f9c5abfe21d2946928740fc8ec5d4d8ea",
+        "originalSize": "941x1672",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "リサイズなしで WebP（品質 82）に再エンコード（941x1672）",
+      "size": "941x1672",
+      "bytes": 166200
+    },
+    {
+      "id": "bg-yado-room",
+      "nameJa": "湯宿の部屋・からっぽ（背景）",
+      "file": "src/assets/lp2/bg-yado-room.webp",
+      "sha256": "2c3d816e2215544c90275ce891cd83e2783d21ad312e7fc81397a5362ccf5ce6",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "8.webp（チャットに添付）",
+        "originalSha256": "8537c2f5fd2fa2d3ca35ed6c22b5930720097544c3fd01400744654bb6b21def",
+        "originalSize": "941x1672",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "リサイズなしで WebP（品質 82）に再エンコード（941x1672）",
+      "size": "941x1672",
+      "bytes": 42590
+    },
+    {
+      "id": "bg-dungeon-door-b",
+      "nameJa": "ダンジョンの扉の前・案B（背景）",
+      "file": "src/assets/lp2/bg-dungeon-door-b.webp",
+      "sha256": "f66f0c668e3dbc9eadacba6ab2885a9dd79ca5ef331bc7e7127a9ac6a66dd576",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "9.webp（チャットに添付）",
+        "originalSha256": "57d097dd6efb6c9474a94c721e87e4cd90d96ecbcab3c4efd94244a03b60d5e7",
+        "originalSize": "941x1672",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "リサイズなしで WebP（品質 82）に再エンコード（941x1672）",
+      "size": "941x1672",
+      "bytes": 131012
+    },
+    {
+      "id": "enemy-kage-a",
+      "nameJa": "影のモンスター・角の雲",
+      "file": "src/assets/lp2/enemy-kage-a.webp",
+      "sha256": "639493ad9d89f05f9c94d26dfd6cc6b06acc036a05db9d1f0826f67bdd9fe871",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "チャットに添付（ファイル名なし）",
+        "originalSha256": "7a9679b593ba99f4ef108bbdb852024c77c8f1a4d205a437fba955e0d81e4af1",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
+      "size": "640x515",
+      "bytes": 65130
+    },
+    {
+      "id": "enemy-kage-b",
+      "nameJa": "影のモンスター・ねむそうなまる",
+      "file": "src/assets/lp2/enemy-kage-b.webp",
+      "sha256": "6b265a33e30a8213a342692cb8dfbc284055256f6a68ac61f11cafeb9ab4f64e",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "チャットに添付（ファイル名なし）",
+        "originalSha256": "5d52c87fcc09b3aa61e387bdbde622bbcd1748d9b493ff767bf79e6d358f604f",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
+      "size": "544x640",
+      "bytes": 53776
+    },
+    {
+      "id": "bg-dressing",
+      "nameJa": "脱衣所（背景）",
+      "file": "src/assets/lp2/bg-dressing.webp",
+      "sha256": "962b85e87e522f837e578b2be2b47bd42f6df7f04561edf70d4004ec9f5c48c3",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "チャットに添付（ファイル名なし）",
+        "originalSha256": "8cbf0df81e8ccbe3b273c5d5c9b7e67fbc957ba67f6a82508e0c3ba14c1ac4e9",
+        "originalSize": "941x1672",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "リサイズなしで WebP（品質 82）に再エンコード（941x1672）",
+      "size": "941x1672",
+      "bytes": 104976
+    },
+    {
+      "id": "fx-hit",
+      "nameJa": "衝撃エフェクト",
+      "file": "src/assets/lp2/fx-hit.webp",
+      "sha256": "164943ee0eb0333eb0d9581f746a197404ebb0fb761bf5acf34e8bbb6d2da9ec",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "チャットに添付（ファイル名なし）",
+        "originalSha256": "0c6320aa864cb1c3e363ff1da120f5ef8f4beebd462b49a8a0789bf1e1a39a6c",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
+      "size": "640x618",
+      "bytes": 148802
+    },
+    {
+      "id": "logo-yugekitsune-bath",
+      "nameJa": "ゆげきつねの入浴ロゴ（絵のみ）",
+      "file": "src/assets/lp2/logo-yugekitsune-bath.webp",
+      "sha256": "bb022243e4ce15dd3bc6628957d8b377d87d422d107b388be33ad53033a5ac8f",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "15.webp（チャットに添付）",
+        "originalSha256": "c8b6a97cd13c30775c75611907db9c3e42febaa3f1108b7fdd9d30b2770db2aa",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "背景の水色を透明にして余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換。湯気は白で残した",
+      "size": "511x560",
+      "bytes": 63750
+    },
+    {
+      "id": "ogp-yado",
+      "nameJa": "共有用の画像（SNS・LINEで貼ったときの表示）",
+      "file": "src/app/yado/opengraph-image.jpg",
+      "sha256": "cb19f61803c809596143cd34f72bea96cb6293178104696bb9d30c27a68dc1fd",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-18",
+        "originalFile": "14.webp（チャットに添付）",
+        "originalSha256": "b840823e7f97bb3b2a56154821e1ca9032a90b6c13f690fc997a67bd8316fcb8",
+        "originalSize": "1731x909",
+        "promptTemplate": "art/prompts/lp-yado-scenes.md",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "1200x630 に縮小し JPEG（品質 86）に変換。画像内の文言「お風呂が、ちょっと楽しみになる。」は生成物に含まれる",
+      "size": "1200x630",
+      "bytes": 173905
+    },
+    {
+      "id": "char-yuno",
+      "nameJa": "ゆのすけ（旧称ゆげきつね。タオルをのせた狐）",
+      "file": "src/assets/lp2/char-yuno.webp",
+      "sha256": "ebb9bf7565094d28a7b2737f040172ca3ad4aa0edb2dcf0414150971077f9f37",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-19",
+        "originalFile": "20.webp（チャットに添付）",
+        "originalSha256": "d2a7f98ca6cfed2f9d0053ce7095087970b8ecd9462739d416478197c0579fab",
+        "originalSize": "1199x1312",
+        "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明な余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換",
+      "size": "455x560",
+      "bytes": 56586
+    },
+    {
+      "id": "enemy-boss",
+      "nameJa": "洞窟の番人",
+      "file": "src/assets/lp2/enemy-boss.webp",
+      "sha256": "3163480c31d7ce0d4d3ea78795019d70d526281388624f157da35f659b767360",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-19",
+        "originalFile": "21.webp（チャットに添付）",
+        "originalSha256": "7a9679b593ba99f4ef108bbdb852024c77c8f1a4d205a437fba955e0d81e4af1",
+        "originalSize": "1254x1254",
+        "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明な余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換",
+      "size": "560x433",
+      "bytes": 56422
+    },
+    {
+      "id": "char-awamoko",
+      "nameJa": "あわもこ",
+      "file": "src/assets/lp2/char-awamoko.webp",
+      "sha256": "9448e41cd29037d6675aaca032d565f301305b392c011201d86d469fe9fbb818",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-19",
+        "originalFile": "22.webp（チャットに添付）",
+        "originalSha256": "c9a065b866072c9c27fd22ee7d167ff0919400e8c8eb955d3aa2ec0b66ed935d",
+        "originalSize": "1254x1254",
+        "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "白い背景（外側だけ）を透明にし、余白を切り詰めて、長辺 560px 以下の WebP（品質 88）に変換",
+      "size": "507x560",
+      "bytes": 68008
+    },
+    {
+      "id": "char-yuno-cape",
+      "nameJa": "ゆのすけ（湯上がりケープの着用イメージ）",
+      "file": "src/assets/lp2/char-yuno-cape.webp",
+      "sha256": "c4340b3b3ba00834cd38039f32a6463fd9bc024af7f82c5c7d4f04ffa0266bdc",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-23",
+        "originalFile": "23.webp（チャットに添付）",
+        "originalSha256": "da7f3e694703a8e12dedd8549fd461b289754709e58f40357fe703b60d46a9e3",
+        "originalSize": "1312x1199",
+        "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明な余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換",
+      "size": "526x560",
+      "bytes": 58608
+    }
+  ]
+}

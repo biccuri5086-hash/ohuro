@@ -1,0 +1,683 @@
+/* おためしバトル。色・書体は新LP（.page）の変数を引き継ぐ。背景の洞窟の絵の上に、読みやすい面を重ねる。 */
+
+.wrap {
+  margin: 0 12px;
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+
+.nb {
+  display: inline-block;
+}
+
+/* ---------- 開始前 ---------- */
+.intro {
+  padding: 26px 18px 22px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.95);
+  text-align: center;
+}
+
+.introTitle {
+  margin: 0;
+  font-family: var(--disp);
+  font-size: 24px;
+  line-height: 1.4;
+  color: var(--ai);
+}
+
+.introSub {
+  margin: 8px 0 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.start,
+.regist {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  border: 2.5px solid #3b1f4a;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd27a, var(--amber));
+  color: #3b1f4a;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 4px 0 #3b1f4a;
+  cursor: pointer;
+}
+
+.start:active,
+.regist:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #3b1f4a;
+}
+
+.note {
+  margin: 8px 4px 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #d3d9ff;
+  text-align: center;
+}
+
+.intro .note {
+  color: var(--muted);
+}
+
+/* ---------- 番人 ---------- */
+.boss {
+  position: relative;
+  padding: 8px 12px 10px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.95);
+}
+
+.turn {
+  position: absolute;
+  top: -11px;
+  left: 14px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--ai);
+  color: #ffe9a8;
+  font-family: var(--disp);
+  font-size: 13.5px;
+}
+
+.bossRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.bossArt {
+  flex: none;
+  width: 84px;
+  height: 62px;
+  object-fit: contain;
+  font-size: 34px;
+}
+
+.bossInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.elem {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #e6e9ff;
+  color: var(--ai);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.bar {
+  height: 12px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #d9dcef;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef6a5b, #f4a73b);
+  transition: width 0.35s ease;
+}
+
+.num {
+  margin-top: 2px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.weak {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff1cf;
+  color: #8a4b00;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #eef0fb;
+  font-size: 14px;
+}
+
+.next span {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.next b {
+  color: var(--ai);
+}
+
+.big {
+  background: #ffe3dc;
+  box-shadow: inset 0 0 0 2.5px #e0533e;
+  animation: warn 1s ease-in-out infinite;
+}
+
+.big b {
+  color: #c33a26;
+  font-size: 15px;
+}
+
+@keyframes warn {
+  50% {
+    background: #fff0ec;
+  }
+}
+
+/* ---------- ログ ---------- */
+.log {
+  min-height: 58px;
+  margin: 8px 0;
+  padding: 6px 12px;
+  list-style: none;
+  border-radius: 14px;
+  background: rgb(20 26 69 / 0.78);
+  color: #f1f3ff;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.log li:last-child {
+  color: #ffe9a8;
+  font-weight: 700;
+}
+
+/* ---------- 味方 ---------- */
+.allies {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ally {
+  position: relative;
+  padding: 6px 4px 6px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.95);
+  border: 2.5px solid transparent;
+  text-align: center;
+  transition: border-color 0.2s;
+}
+
+.allyArt {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 1px;
+  object-fit: contain;
+  font-size: 22px;
+}
+
+.ally .nameRow {
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 3px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ally .elem {
+  padding: 0 5px;
+  font-size: 12.5px;
+}
+
+.ally .bar {
+  height: 9px;
+}
+
+.ally .num {
+  font-size: 13px;
+}
+
+.mp {
+  margin-top: 2px;
+  color: #3f50c0;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.barrier {
+  margin-top: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #d8f0ff;
+  color: #1c5f8a;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.aimed {
+  border-color: #f4a73b;
+}
+
+.aimedBig {
+  border-color: #e0533e;
+  box-shadow: 0 0 0 3px rgb(224 83 62 / 0.28);
+}
+
+.pickable {
+  border-color: var(--amber);
+  background: #fff7e0;
+}
+
+.dead {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.deadTag {
+  margin-top: 4px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #444;
+}
+
+.hit {
+  animation: shake 0.35s;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.pop {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  z-index: 3;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e0533e;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  animation: rise 0.9s ease-out forwards;
+}
+
+.popBoss {
+  top: -4px;
+}
+
+.popHeal {
+  background: #2a9d6a;
+}
+
+.popBarrier {
+  background: #3a8dd0;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+}
+
+/* ---------- 操作 ---------- */
+.controls {
+  margin-top: 8px;
+}
+
+.timer {
+  height: 8px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+}
+
+.timer i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffd27a;
+  transition: width 0.1s linear;
+}
+
+.timer i.auto {
+  background: #9aa6ee;
+}
+
+.autoText {
+  margin: 0 0 8px;
+  font-size: 14px;
+  text-align: center;
+  color: #d3d9ff;
+}
+
+.skills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.skill {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  min-height: 60px;
+  padding: 6px 4px;
+  border: 2.5px solid var(--ai);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ai);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.skill b {
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.skill span {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.skill small {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #b3391f;
+}
+
+.skill:disabled {
+  background: #e7e8f2;
+  border-color: #b9bddb;
+  color: #7a7f9d;
+  cursor: default;
+}
+
+.skill:active:not(:disabled) {
+  background: #fff1cf;
+}
+
+.normal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 8px;
+  border: 2.5px solid #3b1f4a;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd27a, var(--amber));
+  color: #3b1f4a;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #3b1f4a;
+  cursor: pointer;
+}
+
+.normal:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* あそびかた（最初の1回。カウントは「はじめる」から） */
+.coach {
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.97);
+  color: var(--ai);
+}
+
+.coachTitle {
+  margin: 0 0 6px;
+  font-family: var(--disp);
+  font-size: 18px;
+}
+
+.coachSteps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.coachSteps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: 16px;
+  font-weight: 700;
+  counter-increment: step;
+}
+
+.coachSteps li::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.coachNote {
+  margin: 6px 0 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.targetSheet {
+  padding: 14px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.97);
+}
+
+.targetSheet p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  color: var(--ai);
+}
+
+.targetSheet p span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.targetBtns {
+  display: grid;
+  gap: 8px;
+}
+
+.target {
+  min-height: 52px;
+  border: 2.5px solid var(--ai);
+  border-radius: 12px;
+  background: #fff7e0;
+  color: var(--ai);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.close {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- 結果 ---------- */
+.result {
+  margin-top: 12px;
+  padding: 18px 14px 16px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.97);
+  text-align: center;
+}
+
+.resultTitle {
+  margin: 0;
+  font-family: var(--disp);
+  font-size: 23px;
+  line-height: 1.4;
+  color: var(--ai);
+}
+
+.lose .resultTitle {
+  color: #5a4a6e;
+}
+
+.reward {
+  margin: 8px 0 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.reward b {
+  font-family: var(--disp);
+  font-weight: 400;
+  font-size: 18px;
+  color: #b9741a;
+}
+
+.reward span {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.resultBtns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  border: 2.5px solid var(--ai);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ai);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.give {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.give p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.give b {
+  color: var(--ai);
+}
+
+.giveImg {
+  flex: none;
+  width: 44px;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .big,
+  .hit,
+  .pop {
+    animation: none;
+  }
+
+  .bar i,
+  .timer i {
+    transition: none;
+  }
+}
+
+.coachHint {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ai, #262c78);
+}

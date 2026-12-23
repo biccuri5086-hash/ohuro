@@ -31,6 +31,8 @@
     "art:compare": "node scripts/art/compare.mjs"
   },
   "dependencies": {
+    "@fontsource/mochiy-pop-one": "5.3.1",
+    "@fontsource/zen-maru-gothic": "5.3.2",
     "@mediapipe/tasks-vision": "1.2.3",
     "next": "16.4.6",
     "postgres": "3.4.9",
