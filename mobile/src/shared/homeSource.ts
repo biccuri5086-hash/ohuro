@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { availableSlot, type HomeSource, type HomeData } from "../../../src/lib/game/home-preview";
+import { availableSlot, HomeCapacityError, type HomeSource, type HomeData } from "../../../src/lib/game/home-preview";
 
 export function serverHomeSource(supabase: SupabaseClient, userId: string): HomeSource {
   async function read(): Promise<HomeData> {
@@ -26,7 +26,7 @@ export function serverHomeSource(supabase: SupabaseClient, userId: string): Home
     async place(item, x, y, current) {
       const previous = current.placed.find((entry) => entry.id === item.id);
       const slot = previous?.slot ?? availableSlot(current.placed);
-      if (slot === null) throw new Error("full");
+      if (slot === null) throw new HomeCapacityError("full");
       // DB の制約と RLS が本人の所持・種類・上限を判定する。
       const result = previous
         ? await supabase.from("home_furniture").update({ x, y }).eq("user_id", userId).eq("slot", slot).eq("user_item_id", item.id).select("slot").single()

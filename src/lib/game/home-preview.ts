@@ -1,5 +1,7 @@
 import { HOME_COORDINATE_MAX, HOME_COORDINATE_MIN, HOME_FURNITURE_MAX, isHomeCoordinate } from "./home-layout";
 
+export class HomeCapacityError extends Error {}
+
 export type OwnedFurniture = { id: string; itemId: string; name: string };
 export type Placement = { slot: number; id: string; x: number; y: number };
 export type HomeData = { owned: OwnedFurniture[]; placed: Placement[] };
@@ -43,7 +45,7 @@ export function previewHomeSource(): HomeSource {
       if (!previewOwned.some((entry) => entry.id === item.id) || !isHomeCoordinate(x) || !isHomeCoordinate(y)) throw new Error("invalid preview");
       const existing = placed.find((entry) => entry.id === item.id);
       const slot = existing?.slot ?? availableSlot(placed);
-      if (slot === null) throw new Error("full");
+      if (slot === null) throw new HomeCapacityError("full");
       placed = [...placed.filter((entry) => entry.id !== item.id), { id: item.id, slot, x, y }];
       return read();
     },
