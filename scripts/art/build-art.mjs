@@ -3,7 +3,7 @@
 // 使い方:
 //   npm run art:build                 検査 → 生成ファイルを書き出す
 //   npm run art:build -- --check      検査 → 生成ファイルが最新かを確認（書き換えない。単体テストでも実行）
-//   npm run art:build -- --update-hashes  素材台帳の sha256 を現在のファイルに合わせる（ライセンス欄は人間が確認）
+//   npm run art:build -- --update-hashes  素材台帳の sha256 を現在のファイルに合わせる（ライセンス欄は相談役が確認）
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -113,7 +113,7 @@ function main() {
     const ledger = JSON.parse(readFileSync(join(root, PATHS.ledger), "utf8"));
     for (const e of ledger.assets) if (existsSync(join(root, e.file))) e.sha256 = sha256(readFileSync(join(root, e.file), "utf8"));
     writeFileSync(join(root, PATHS.ledger), JSON.stringify(ledger, null, 2) + "\n");
-    console.log("素材台帳の sha256 を更新しました。ライセンス・商用利用の欄は人間が確認してください");
+    console.log("素材台帳の sha256 を更新しました。ライセンス・商用利用の欄は相談役が確認してください");
   }
   const { errors, outputs } = buildArt(root);
   if (errors.length) {

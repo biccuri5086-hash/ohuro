@@ -68,7 +68,7 @@ describe("evaluateAuditGate", () => {
     expect(run([entry(marker({ critical: 1, verdict: "changes_requested" }))]).state).toBe("failure");
     expect(run([entry(marker({ high: 2, verdict: "changes_requested" }))]).state).toBe("failure");
   });
-  it("Medium は人間の対応判断ラベルがなければ failure", () => {
+  it("Medium は相談役の対応判断ラベルがなければ failure", () => {
     const e = [entry(marker({ medium: 1, verdict: "changes_requested" }))];
     expect(run(e).state).toBe("failure");
     expect(run(e, ["audit:medium-accepted"]).state).toBe("success");
@@ -114,7 +114,7 @@ describe("evaluateAuditGate", () => {
   it("Codex 標準形式: 未解決の指摘があれば failure", () => {
     expect(run([entry(codexState({ has_any_findings: true, has_unresolved_findings: true }))]).state).toBe("failure");
   });
-  it("Codex 標準形式: 同一コミットで解決済みにされた指摘は人間の確認ラベルが必要", () => {
+  it("Codex 標準形式: 同一コミットで解決済みにされた指摘は相談役の確認ラベルが必要", () => {
     const e = [entry(codexState({ has_any_findings: true, has_unresolved_findings: false }))];
     expect(run(e).state).toBe("failure");
     expect(run(e, ["audit:medium-accepted"]).state).toBe("success");
@@ -140,9 +140,36 @@ describe("evaluateAuditGate", () => {
     expect(run(e).state).toBe("success");
     expect(run([e[1], { ...e[0], at: "2026-11-17T03:00:00Z" }]).state).toBe("failure");
   });
-  it("人間の上書きラベルで success（DECISIONS.md 記録を要求）", () => {
+  it("相談役の上書きラベルで success（DECISIONS.md 記録を要求）", () => {
     const r = run([], ["audit:human-override"]);
     expect(r.state).toBe("success");
     expect(r.description).toContain("DECISIONS.md");
+  });
+});
+
+describe("ブランチごとの監査者（D-039）", () => {
+  const OWNER = "biccuri5086-hash";
+  const cfg = { ...config, branchAuditors: [{ prefix: "codex/", auditors: [OWNER] }] };
+  const runRef = (entries, headRef) => evaluateAuditGate({ headSha: HEAD, headRef, labels: [], entries, config: cfg });
+
+  it("codex/ のブランチでは Codex 自身の監査を使わない（pending のまま）", () => {
+    expect(runRef([entry(codexState())], "codex/issue-114-dev-deps").state).toBe("pending");
+    expect(runRef([entry(marker())], "codex/issue-114-dev-deps").state).toBe("pending");
+  });
+  it("codex/ のブランチでは、指定した監査者（Antigravity が所有者のアカウントで投稿）の ohuro-audit を使う", () => {
+    expect(runRef([entry(marker(), undefined, OWNER)], "codex/issue-114-dev-deps").state).toBe("success");
+    expect(runRef([entry(marker({ high: 1, verdict: "changes_requested" }), undefined, OWNER)], "codex/x").state).toBe("failure");
+  });
+  it("それ以外のブランチでは所有者のアカウントの監査結果を信頼しない（Claude Code が自分の PR を通せない）", () => {
+    expect(runRef([entry(marker(), undefined, OWNER)], "claude/issue-144-parallel-agents").state).toBe("pending");
+    expect(runRef([entry(marker(), undefined, OWNER)], "antigravity/issue-136-photo-check").state).toBe("pending");
+    expect(runRef([entry(codexState())], "claude/issue-144-parallel-agents").state).toBe("success");
+  });
+  it("headRef がなければ既定の監査者（今までと同じ）", () => {
+    expect(runRef([entry(codexState())], undefined).state).toBe("success");
+    expect(runRef([entry(marker(), undefined, OWNER)], undefined).state).toBe("pending");
+  });
+  it("前方一致だけを見る（途中に codex/ を含むブランチは対象外）", () => {
+    expect(runRef([entry(marker(), undefined, OWNER)], "claude/codex/x").state).toBe("pending");
   });
 });

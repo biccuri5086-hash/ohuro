@@ -16,6 +16,7 @@ export async function POST(request: Request) {
         await waitlist.service.submitSurvey(form.get("token"), {
           procrastination: form.get("procrastination"),
           photo_acceptance: form.get("photo_acceptance"),
+          costume_price: form.get("costume_price"),
           interests: form.getAll("interests"),
           intent: form.get("intent"),
           free_text: form.get("free_text"),

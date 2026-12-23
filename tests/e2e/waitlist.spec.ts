@@ -5,13 +5,17 @@ import { db, expect, outboxCount, submitSignup, test, uniqueEmail, waitForEmail 
 test.describe("LP の表示（G0-4）", () => {
   test("主要な表示内容があり、横スクロールが出ない", async ({ page }) => {
     await page.goto("/?ohuro_test=1");
-    await expect(page.locator("h1")).toContainText("お風呂が、毎日の小さなクエストになる。");
+    await expect(page.locator("h1")).toContainText("お風呂に入るのが、ちょっと楽しみになる。");
     await expect(page.getByText("開発中のアプリです・公開日未定")).toBeVisible();
     await expect(page.getByText("画像はすべて開発中のコンセプトイメージです。")).toBeVisible();
     await expect(page.getByText("入浴したことを証明するものではありません")).toBeVisible();
-    for (const q of ["無料で遊べますか？", "いつ公開されますか？", "iPhone・Androidで使えますか？", "写真を送信する必要がありますか？", "事前登録すると何が届きますか？", "登録は解除できますか？"]) {
+    for (const q of ["無料で遊べますか？", "いつ公開されますか？", "iPhone・Androidで使えますか？", "ブラウザでも遊べますか？", "写真を送信する必要がありますか？", "事前登録すると何が届きますか？", "登録は解除できますか？"]) {
       await expect(page.getByText(q)).toBeVisible();
     }
+    // アコーディオンを展開して既存の重要回答が維持されていることを確認（D-037 / Issue #140）
+    await page.getByText("iPhone・Androidで使えますか？").click();
+    await expect(page.getByText("App Store・Google Play での公開を目指していますが")).toBeVisible();
+    await expect(page.getByText("PWA")).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
   });
@@ -77,10 +81,13 @@ test.describe("事前登録の流れ（G0-2 / G0-3 / G0-5）", () => {
     await page.goto("/");
     await submitSignup(page, email);
     const mail = await waitForEmail(email);
-    for (let i = 0; i < 2; i++) {
-      await page.goto(mail.confirmUrl);
-      await page.getByRole("button", { name: "登録を確認する" }).click();
-    }
+    await page.goto(mail.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    // 1 回目の送信（POST → 303 → 結果ページ）が完了するまで待つ。待たずに次の goto に進むと、
+    // 送信と遷移が競合し、どちらの確認が先に届くかがブラウザごとに変わる（Issue #179）
+    await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
+    await page.goto(mail.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
     await expect(page.locator("h1")).toHaveText("この登録は確認済みです");
   });
 

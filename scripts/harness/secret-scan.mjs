@@ -47,7 +47,8 @@ export function scanPath(file) {
   if (/^\.env(\..+)?$/.test(base) && base !== ".env.example") {
     return [{ file, line: 0, rule: "env-file-committed" }];
   }
-  if (/\.(pem|key|p12|pfx|keystore|jks)$/i.test(base)) {
+  // p8: Apple の鍵（App Store Connect API・プッシュ通知）。アプリ（mobile/。D-037）の鍵はリポジトリに置かない
+  if (/\.(pem|key|p8|p12|pfx|keystore|jks)$/i.test(base)) {
     return [{ file, line: 0, rule: "key-file-committed" }];
   }
   return [];
@@ -87,7 +88,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (findings.length > 0) {
     console.error("秘密情報の可能性がある文字列を検出しました（値は表示しません）:");
     for (const f of findings) console.error(`  ${f.file}:${f.line}  [${f.rule}]`);
-    console.error("本物の秘密情報なら直ちに失効・再発行し、履歴からの除去を人間に相談してください。");
+    console.error("本物の秘密情報なら直ちに失効・再発行し、履歴からの除去を相談役に相談してください。");
     process.exit(1);
   }
   console.log("secret-scan: 検出なし");

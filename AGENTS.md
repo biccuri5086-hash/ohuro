@@ -36,7 +36,7 @@ Codex はこの文書に従って Pull Request を監査してください。Cod
 |---|---|---|
 | Critical | 秘密情報漏えい、画像の外部送信・保存、認可バイパス、本番データ破壊など直ちに修正が必要 | 禁止 |
 | High | 不正なコイン/ガチャ操作が可能、RLS 欠落、要件違反、テスト削除による品質低下など | 禁止 |
-| Medium | 修正するか、人間が明示的に対応判断（ラベル `audit:medium-accepted` と DECISIONS.md 記録）を行う | 判断が必要 |
+| Medium | 修正するか、相談役が明示的に対応判断（ラベル `audit:medium-accepted` と DECISIONS.md 記録）を行う | 判断が必要 |
 | Low | 改善提案 | 可 |
 
 ## 報告書式（必須）
@@ -90,12 +90,44 @@ Audit Gate は次のどちらでも判定できる。
 
 | 形式 | 判定 |
 |---|---|
-| `ohuro-audit` ブロック（上記の書式） | 重大度別の件数で判定（Critical/High → 不可、Medium → 人間の判断が必要） |
-| Codex 標準の `codex-review-state:v1` | 未解決の指摘あり → 不可（重大度は判別できないため全件ブロック）。指摘なし → 通過。同一コミットのまま解決済みにされた指摘 → 人間の確認（`audit:medium-accepted`）が必要 |
+| `ohuro-audit` ブロック（上記の書式） | 重大度別の件数で判定（Critical/High → 不可、Medium → 相談役の判断が必要） |
+| Codex 標準の `codex-review-state:v1` | 未解決の指摘あり → 不可（重大度は判別できないため全件ブロック）。指摘なし → 通過。同一コミットのまま解決済みにされた指摘 → 相談役の確認（`audit:medium-accepted`）が必要 |
 
-標準形式では「未検証項目」が報告されない。重要な PR では、人間が Codex の画面で監査内容を確認する。
+標準形式では「未検証項目」が報告されない。重要な PR では、相談役が Codex の画面で監査内容を確認する。
+
+## 実装・監査の担当の自動選定（D-040・提案）
+
+- 担当は `scripts/harness/agent-router.mjs` が残量から選ぶ（`docs/harness/AGENT_ROUTING.md`）。Codex・Gemini が実装を担当するときも
+  `CLAUDE.md` の 2・3・4・5 章（承認範囲・絶対禁止事項・開発フロー・修正ループ）がすべて適用される
+- 実装を引き継いだら、まず `docs/state/handoff/<ブランチ名の / を -- にしたもの>.md` と `git diff` だけを読む。リポジトリ全体は読まない
+- 自分が実装・修正に関わったタスクは監査しない。監査担当はコードを変更・commit・push しない
+- 監査担当の第 1 候補は下の「実装の担当」の表と同じ（Codex の PR は Antigravity だけ）。予備の監査担当の結果は Audit Gate が信頼しないため、所有者が確かめる
+- 利用上限で止まりそうなら、作業を止めて引き継ぎファイルを更新する（`event impl-limit`）
 
 ## 監査の起動方法
 
 - 実装者が PR に `@codex review` とコメントすると監査を依頼したことになる。
-- 1つの PR への監査依頼は最大4回（`.github/cost-policy.json`）。超えたら人間に判断を求める。
+- 1つの PR への監査依頼は最大4回（`.github/cost-policy.json`）。超えたら相談役に判断を求める。
+
+## 実装の担当（D-039）
+
+Claude Code・Codex・Antigravity の 3 つが実装を担当する。どの担当にも CLAUDE.md の 2〜5 章（承認の範囲・禁止事項・開発の流れ・修正ループ）を同じく適用する。
+
+| 担当 | ブランチ | その PR を監査する担当 | 監査の形式 |
+|---|---|---|---|
+| Claude Code | `claude/issue-<番号>-<説明>` | Codex | `@codex review`（標準形式） |
+| Antigravity | `antigravity/issue-<番号>-<説明>` | Codex | `@codex review`（標準形式） |
+| Codex | `codex/issue-<番号>-<説明>` | Antigravity | 上記の報告書式（`ohuro-audit` ブロック）を所有者のアカウントで投稿 |
+
+- 1 Issue = 1 担当 = 1 ブランチ。着手前に Issue にコメントで担当を書く。他の担当のブランチに Push しない
+- 実装した側は自分の PR を監査しない。監査ゲートは `codex/` のブランチでは Codex の監査を使わない（`.github/audit-gate.json` の `branchAuditors`）
+- Claude Code は `codex/` の PR に `ohuro-audit` を投稿しない（CLAUDE.md 3 章）
+- Antigravity は、そのとき残りの利用量（トークン）が多いモデルで作業し、使ったモデルを PR または監査結果に書く
+- 共通で触るファイル（`mobile/App.tsx`・`mobile/package.json`・`package-lock.json`・`DECISIONS.md`）は、後からマージする側が取り込んで合わせる
+
+### Antigravity が Codex の PR を監査するとき
+
+1. PR の差分・CI の結果・関連する Issue と文書を読み、上の「Review guidelines」「重大度の定義」で確かめる
+2. 上の「報告書式（必須）」で結果を書き、`head:` に PR の今の head のコミット（7 文字以上）を書く
+3. PR にコメントとして投稿する（所有者のアカウント）。修正のあとは新しい head に対して改めて投稿する
+
