@@ -45,11 +45,26 @@ describe("新LP（/yado）の文言", () => {
     // ボーナスの量は仮の値（所有者の指示）。ボーナスの理由も書く
     expect(page).toContain("コインは25％アップ（1.25倍）で考えています（仮）");
     // 「写真は撮らなくてOK」の前に、なぜタオルの写真を撮るのか（入浴の一歩を応援したい）を先に伝える
-    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、少しボーナスを出します。");
+    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、「パシャリボーナス」を出します。");
     expect(page.indexOf("その一歩を応援したくて")).toBeLessThan(page.indexOf("<dl className={s.reassure}"));
     expect(page).not.toContain("コインが少し多め");
     // 撮影を条件にする旧文言は戻さない
     expect(page).not.toContain("新しいダンジョンが開きます");
+  });
+
+  it("タオル撮影のボーナスは「パシャリボーナス」という名前で紹介する（見出し・説明・小見出しで同じ名前）", () => {
+    expect(page).toContain("パシャリボーナス");
+    expect(page).toContain("タオルをパシャリ。");
+    expect(page).toContain("「パシャリボーナス」を出します。");
+    expect(page).toContain('head: "パシャリボーナスは？"');
+    // 旧名（パシャッ）を、ボーナスの名前として残さない
+    expect(page).not.toContain("パシャッとボーナス");
+    expect(page).not.toContain("タオルをパシャッ。");
+  });
+
+  it("フッターのアプリ名も、渡されたロゴ画像を使う（文字のままにしない）", () => {
+    expect(page).toContain('<Image src={LOGO_WORDMARK} alt="おふろクエスト" width={120} height={97} className={s.footLogo} />');
+    expect(page).not.toContain("<p className={s.footLogo}>");
   });
 
   it("データ収集を「一切」と言い切らない（メール・計測・入浴の自己申告は取り扱うため）", () => {
@@ -238,5 +253,16 @@ describe("新LP（/yado）の文言", () => {
     const ui = readFileSync("src/components/lp2/battle/Battle.tsx", "utf8");
     expect(ui).toContain("登録はいりません");
     expect(ui).not.toContain("登録も写真もいりません");
+  });
+  it("お湯わらしの説明は、夜の会話（紙芝居の最初）より前にある（#216）", () => {
+    expect(page.indexOf('aria-labelledby="world-title"')).toBeGreaterThan(-1);
+    expect(page.indexOf('aria-labelledby="world-title"')).toBeLessThan(page.indexOf('aria-labelledby="talk-title"'));
+    expect(page.indexOf('aria-labelledby="talk-title"')).toBeLessThan(page.indexOf('aria-labelledby="beats-title"'));
+  });
+
+  it("紙芝居の5つの場面に、それぞれ一文があり、かげの精が湯宿をよごしたことが分かる（#216）", () => {
+    const beats = page.slice(page.indexOf('aria-labelledby="beats-title"'), page.indexOf('id="key"'));
+    expect(beats.match(/className=\{s\.beatNote\}/g)?.length).toBe(5);
+    expect(beats).toContain("お湯わらしの湯宿を、よごした「かげの精」");
   });
 });
