@@ -87,3 +87,18 @@
   font-size: 13px;
   opacity: 0.8;
 }
+
+/* まとめて測る画面（PhotoEval・Issue #77）の結果の表 */
+.table {
+  width: 100%;
+  margin: 8px 0 16px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}

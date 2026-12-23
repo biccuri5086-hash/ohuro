@@ -119,49 +119,36 @@ export default function YadoLp() {
         </div>
       </header>
 
-      {/* 2. 夜の会話：ゆのすけとの掛け合い */}
-      <section className={s.talk} aria-labelledby="talk-title">
-        <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 100%" }} />
-        <div className={s.inner}>
-          <h2 id="talk-title" className={s.srOnly}>
-            めんどくさい夜の会話
-          </h2>
-          <div className={s.talkRow}>
-            <Image src={CHAR.yuno} alt="ゆのすけ" className={s.talkFace} sizes="64px" />
-            <p className={`${s.bubble} ${s.bubbleFox}`}>そろそろ、おふろの時間かも？</p>
-          </div>
-          <div className={`${s.talkRow} ${s.talkYou}`}>
-            <p className={`${s.bubble} ${s.bubbleYou}`}>あと1本だけ…</p>
-          </div>
-          <div className={s.talkRow}>
-            <Image src={CHAR.yuno} alt="ゆのすけ" className={s.talkFace} sizes="64px" />
-            <p className={`${s.bubble} ${s.bubbleFox}`}>いっしょに冒険に行こう！</p>
-          </div>
-        </div>
-      </section>
-
       {/* 2.5 お湯わらしの世界観（種族・属性・相性） */}
       <section className={s.world} aria-labelledby="world-title">
         <div className={s.inner}>
           <h2 id="world-title" className={s.title}>
             <span className={s.nb}>お湯わらしって？</span>
           </h2>
-          <p className={s.worldLead}>
-            <span className={s.storyLine}>
-              <span className={s.nb}>湯けむりから生まれた、</span>
-              <span className={s.nb}>湯宿の小さな住人たち。</span>
-            </span>
-            <span className={s.storyLine}>
-              <span className={s.nb}>ちかごろ、水をよごす</span>
-              <span className={s.nb}>「かげの精」があばれて、</span>
-              <span className={s.nb}>町はおふろどころじゃない…！</span>
-            </span>
-            <span className={s.storyLine}>
-              <span className={s.nb}>ゆのすけたちと、</span>
-              <span className={s.nb}>町をなおして、</span>
-              <span className={s.nb}>おおもとをたおそう。</span>
-            </span>
-          </p>
+          <ul className={s.storyRows}>
+            <li className={s.storyRow}>
+              <Image src={CHAR.yuno} alt="" className={s.storyThumb} sizes="56px" />
+              <p>
+                <span className={s.nb}>湯けむりから生まれた、</span>
+                <span className={s.nb}>湯宿の小さな住人たち。</span>
+              </p>
+            </li>
+            <li className={`${s.storyRow} ${s.storyBad}`}>
+              <Image src={PROP.enemyB} alt="" className={s.storyThumb} sizes="56px" />
+              <p>
+                <span className={s.nb}>ちかごろ、水をよごす</span>
+                <span className={s.nb}>「かげの精」があばれて、</span>
+                <span className={s.nb}>町はおふろどころじゃない…！</span>
+              </p>
+            </li>
+            <li className={s.storyRow}>
+              <FurnitureImage id="andon" decorative className={s.storyThumb} sizes="56px" />
+              <p>
+                <span className={s.nb}>ゆのすけたちと、町をなおして、</span>
+                <span className={s.nb}>おおもとをたおそう。</span>
+              </p>
+            </li>
+          </ul>
           <div
             className={s.tri}
             role="img"
@@ -203,6 +190,27 @@ export default function YadoLp() {
         </div>
       </section>
 
+      {/* 2. 夜の会話：ゆのすけとの掛け合い */}
+      <section className={s.talk} aria-labelledby="talk-title">
+        <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 100%" }} />
+        <div className={s.inner}>
+          <h2 id="talk-title" className={s.srOnly}>
+            めんどくさい夜の会話
+          </h2>
+          <div className={s.talkRow}>
+            <Image src={CHAR.yuno} alt="ゆのすけ" className={s.talkFace} sizes="64px" />
+            <p className={`${s.bubble} ${s.bubbleFox}`}>そろそろ、おふろの時間かも？</p>
+          </div>
+          <div className={`${s.talkRow} ${s.talkYou}`}>
+            <p className={`${s.bubble} ${s.bubbleYou}`}>あと1本だけ…</p>
+          </div>
+          <div className={s.talkRow}>
+            <Image src={CHAR.yuno} alt="ゆのすけ" className={s.talkFace} sizes="64px" />
+            <p className={`${s.bubble} ${s.bubbleFox}`}>いっしょに冒険に行こう！</p>
+          </div>
+        </div>
+      </section>
+
       {/* 3. 4拍：めんどい → パシャッ → カギ → にぎやか */}
       <section className={s.beats} aria-labelledby="beats-title">
         <h2 id="beats-title" className={s.srOnly}>
@@ -213,6 +221,7 @@ export default function YadoLp() {
           <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 92%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>めんどくさい夜。</p>
+            <p className={s.beatNote}>スマホを見ているうちに、夜がふけていく。</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.phone} alt="" className={s.b1Phone} sizes="90px" />
               <span className={s.b1Zzz}>…あと5分</span>
@@ -224,6 +233,7 @@ export default function YadoLp() {
           <Image src={BG.dressing} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 62%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>おふろへ！</p>
+            <p className={s.beatNote}>タオルを持って、おふろの前へ。</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.towel} alt="" className={s.b2Towel} sizes="120px" />
             </div>
@@ -234,6 +244,7 @@ export default function YadoLp() {
           <Image src={BG.dungeonB} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 6%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>冒険スタート！</p>
+            <p className={s.beatNote}>カギで、ダンジョンの扉がひらく。</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.key} alt="" className={s.b3Key} sizes="180px" />
             </div>
@@ -244,6 +255,7 @@ export default function YadoLp() {
           <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 14%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>バトル！</p>
+            <p className={s.beatNote}>お湯わらしの湯宿を、よごした「かげの精」が立ちはだかる！</p>
             <div className={s.beatArt} aria-hidden="true">
               <CharacterImage id="rakkoru" className={s.b4Hero1} sizes="110px" />
               <CharacterImage id="ryuusei" className={s.b4Hero2} sizes="110px" />
@@ -258,6 +270,7 @@ export default function YadoLp() {
           <Image src={BG.gateNight} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 96%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>湯宿がにぎやか！</p>
+            <p className={s.beatNote}>よごれた湯宿を、にぎやかな町へ。</p>
             <div className={s.beatArt} aria-hidden="true">
               <FurnitureImage id="chabudai" decorative sizes="170px" className={s.b5Table} />
               <FurnitureImage id="andon" decorative sizes="80px" className={s.b5Lamp} />
