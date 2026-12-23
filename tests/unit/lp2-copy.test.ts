@@ -211,4 +211,12 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("メールアドレスは、お知らせなどのために使い、同意なく第三者に提供しません。");
     expect(page).not.toContain("広告に使いません");
   });
+
+  it("ヘッダーのアプリ名は、ロゴ画像（代替テキストは「おふろクエスト」）で出し、文字では二重に出さない", () => {
+    expect(page).toContain("LOGO_WORDMARK");
+    expect(page).toContain('alt="おふろクエスト"');
+    // ヘッダーの中で、アプリ名の文字を、もう一度出さない（読み上げが2回にならない）
+    const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+    expect(header).not.toContain(">おふろクエスト<");
+  });
 });
