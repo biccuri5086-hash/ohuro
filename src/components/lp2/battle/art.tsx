@@ -6,13 +6,13 @@ import type { Element } from "./engine";
 
 // バトルに使う絵。所有者の素材（quest-lp-demo/lp-preview-assets/）のうち、リポジトリに無いものは null のまま。
 // 届いたものは src/assets/lp2/ に置き（台帳 art/lp2.json）、assets.ts の CHAR から読み込む。null の間は色つきの仮の丸を出す。
-//   wearing ← wearing.webp（湯上がりケープの着用イメージ）… 未着
+//   wearing ← char-yuno-cape.webp（湯上がりケープの着用イメージ）
 export const BATTLE_ART: Record<"yuno" | "awamoko" | "mizuhane" | "boss" | "wearing", StaticImageData | null> = {
   yuno: CHAR.yuno,
   awamoko: CHAR.awamoko,
   mizuhane: CHARACTERS.mizuhane.src,
   boss: CHAR.boss,
-  wearing: null,
+  wearing: CHAR.yunoCape,
 };
 
 const TONE: Record<Element, string> = { hot: "#f4a73b", foam: "#9fd6ff", water: "#5aa6e8" };

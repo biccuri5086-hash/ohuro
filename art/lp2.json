@@ -363,6 +363,26 @@
       "processing": "白い背景（外側だけ）を透明にし、余白を切り詰めて、長辺 560px 以下の WebP（品質 88）に変換",
       "size": "507x560",
       "bytes": 68008
+    },
+    {
+      "id": "char-yuno-cape",
+      "nameJa": "ゆのすけ（湯上がりケープの着用イメージ）",
+      "file": "src/assets/lp2/char-yuno-cape.webp",
+      "sha256": "c4340b3b3ba00834cd38039f32a6463fd9bc024af7f82c5c7d4f04ffa0266bdc",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-23",
+        "originalFile": "23.webp（チャットに添付）",
+        "originalSha256": "da7f3e694703a8e12dedd8549fd461b289754709e58f40357fe703b60d46a9e3",
+        "originalSize": "1312x1199",
+        "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+      },
+      "processing": "透明な余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換",
+      "size": "526x560",
+      "bytes": 58608
     }
   ]
 }

@@ -8,6 +8,7 @@ import bgNightSky from "@/assets/lp2/bg-night-sky.webp";
 import bgYadoRoom from "@/assets/lp2/bg-yado-room.webp";
 import charAwamoko from "@/assets/lp2/char-awamoko.webp";
 import charYuno from "@/assets/lp2/char-yuno.webp";
+import charYunoCape from "@/assets/lp2/char-yuno-cape.webp";
 import enemyA from "@/assets/lp2/enemy-kage-a.webp";
 import enemyB from "@/assets/lp2/enemy-kage-b.webp";
 import enemyBoss from "@/assets/lp2/enemy-boss.webp";
@@ -40,4 +41,4 @@ export const PROP = {
 export const LOGO = logoBath;
 
 // 所有者の素材。ゆのすけ（旧称ゆげきつね）・あわもこ・洞窟の番人。
-export const CHAR = { yuno: charYuno, awamoko: charAwamoko, boss: enemyBoss } as const;
+export const CHAR = { yuno: charYuno, yunoCape: charYunoCape, awamoko: charAwamoko, boss: enemyBoss } as const;
