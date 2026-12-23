@@ -286,23 +286,20 @@
     },
     {
       "id": "ogp-yado",
-      "nameJa": "共有用の画像（SNS・LINEで貼ったときの表示）",
+      "nameJa": "共有用の画像（SNS・LINEで貼ったときの表示）。渡されたロゴ・夜の門の背景・ゆのすけを組み合わせたもの",
       "file": "src/app/yado/opengraph-image.jpg",
-      "sha256": "cb19f61803c809596143cd34f72bea96cb6293178104696bb9d30c27a68dc1fd",
+      "sha256": "da4c44815f096253dcabe1e0e8050c196029a90c8c242f765d36430544fff381",
       "source": {
-        "service": "ChatGPT（画像生成）",
-        "generatedAt": "未記録",
-        "generatedBy": "所有者",
-        "receivedAt": "2026-12-18",
-        "originalFile": "14.webp（チャットに添付）",
-        "originalSha256": "b840823e7f97bb3b2a56154821e1ca9032a90b6c13f690fc997a67bd8316fcb8",
-        "originalSize": "1731x909",
-        "promptTemplate": "art/prompts/lp-yado-scenes.md",
-        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+        "service": "ChatGPT（画像生成）で作られた素材を、このリポジトリで組み立てたもの",
+        "generatedAt": "2026-12-23",
+        "generatedBy": "Claude Code",
+        "receivedAt": "2026-12-23",
+        "originalFile": "src/assets/lp2/logo-wordmark.webp、bg-gate-night.webp、char-yuno.webp（いずれも台帳の別項目）",
+        "note": "個々の素材の由来と商用の条件は、各項目の記録に従う。ロゴの商標は、所有者が J-PlatPat で確認済み（2026-12-23・所有者の報告）"
       },
-      "processing": "1200x630 に縮小し JPEG（品質 86）に変換。画像内の文言「お風呂が、ちょっと楽しみになる。」は生成物に含まれる",
+      "processing": "1200x630 の HTML を撮影し JPEG（品質 88）に変換。画像内の文言は「おふろを冒険にするアプリ」「開発中のアプリ」（デザインとして描画）",
       "size": "1200x630",
-      "bytes": 173905
+      "bytes": 167526
     },
     {
       "id": "char-yuno",

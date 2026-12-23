@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 const REASSURE = [
-  { head: "撮ると？", text: "コインは25％アップ（1.25倍）で考えています（仮）。場所は自由。お金で撮影を飛ばせません。" },
+  { head: "パシャリボーナスは？", text: "コインは25％アップ（1.25倍）で考えています（仮）。場所は自由。お金で撮影を飛ばせません。" },
   { head: "撮らなくても？", text: "遊べます。自己申告でも、冒険は同じように進みます。" },
   { head: "どこかに送られる？", text: "写真は集めません。サーバーにも、外部のAIにも送りません。端末の外に出しません。人や身体は撮りません。撮影は入浴の証明ではありません。" },
 ] as const;
@@ -270,12 +270,13 @@ export default function YadoLp() {
       {/* 4. タオル＝ダンジョンのカギ・安心の説明 */}
       <section className={s.key} id="key" aria-labelledby="key-title">
         <div className={s.inner}>
+          <p className={s.bonusName}>パシャリボーナス</p>
           <h2 id="key-title" className={s.keyTitle}>
             <span className={s.nb}>おふろの前に、</span>
-            <span className={s.nb}>タオルをパシャッ。</span>
+            <span className={s.nb}>タオルをパシャリ。</span>
           </h2>
           <p className={s.keyLead}>
-            <Ph t="お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、少しボーナスを出します。" />
+            <Ph t="お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、「パシャリボーナス」を出します。" />
           </p>
           <p className={s.keyChips}>
             <span>撮らなくてもOK</span>
@@ -295,7 +296,7 @@ export default function YadoLp() {
         </div>
       </section>
 
-      {/* 3.5 おためしバトル（登録は不要。タオルのパシャッの説明のあとに置く。仕様は所有者の「LPおためしバトル仕様書」） */}
+      {/* 3.5 おためしバトル（登録は不要。タオルのパシャリの説明のあとに置く。仕様は所有者の「LPおためしバトル仕様書」） */}
       <section className={s.battle} id="battle" aria-labelledby="battle-title">
         <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
         <div className={s.battleVeil} />
@@ -477,7 +478,7 @@ export default function YadoLp() {
 
       <footer className={s.footer}>
         <div className={s.inner}>
-          <p className={s.footLogo}>おふろクエスト</p>
+          <Image src={LOGO_WORDMARK} alt="おふろクエスト" width={120} height={97} className={s.footLogo} />
           <p>
             <Ph t="2027年春ごろ公開予定の、開発中のアプリです。内容・価格・時期は、変わる場合があります。" />
           </p>
