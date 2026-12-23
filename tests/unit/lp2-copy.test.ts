@@ -1,0 +1,242 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { TRIAL_LINKS } from "@/components/lp2/config";
+
+// 新LP（/yado）の文言の安全確認。CLAUDE.md の禁止事項（効果の断定・未確定事項の確定・写真の扱い）を、
+// ソースの文字列で機械的に守る。見た目の確認は PR のスクリーンショットで行う。
+const page = readFileSync("src/app/yado/page.tsx", "utf8");
+const parts = [page, readFileSync("src/components/lp2/Scenes.tsx", "utf8")].join("\n");
+
+describe("新LP（/yado）の文言", () => {
+  it("効果・精度・入浴の証明を断定する言い回しがない", () => {
+    for (const bad of ["科学的", "医学的", "効果が実証", "必ず入浴", "確実に", "革新", "次世代", "入浴を証明します", "入浴の証明です"]) {
+      expect(parts, bad).not.toContain(bad);
+    }
+  });
+
+  it("「今だけ」「追加条件なし」「追加チケット」など、既存特典の外の約束や期間の示唆がない", () => {
+    for (const bad of ["今だけ", "期間限定", "二度と", "追加条件なし", "追加チケット", "全員にプレゼント"]) {
+      expect(page, bad).not.toContain(bad);
+    }
+  });
+
+  it("特典は「プレゼント予定」で、配信停止・削除の扱いと、変更の可能性を書いている", () => {
+    expect(page).toContain("プレゼント予定");
+    expect(page).toContain("配信停止・登録データの削除をした方は受け取れません");
+    expect(page).toContain("登録したメールアドレスで受け取る予定です");
+    // 内容・価格・時期が変わる可能性は、ページの末尾に1か所でまとめて書く（各所に（変わる場合があります）を並べない）
+    expect(page).toContain("内容・価格・時期は、変わる場合があります");
+  });
+
+  it("タオル撮影は任意で、撮らなくても冒険は同じ・お金で飛ばせない・写真は集めず端末の外に出さない・証明ではない旨がある", () => {
+    expect(page).toContain("撮らなくても？");
+    expect(page).toContain("冒険は同じように進みます");
+    expect(page).toContain("お金で撮影を飛ばせません");
+    expect(page).toContain("写真は集めません");
+    expect(page).toContain("端末の外に出しません");
+    // 「開発中」の括弧書きで保証を弱めない。方針（端末の外に出さない）は言い切る。開発中であることはページ末尾にある
+    expect(page).not.toContain("送信も保存もしない作りで開発中");
+    expect(page).toContain("基本無料の予定。月額パス（590円の予定）と、限定衣装（500円〜の予定）は検討中。");
+    expect(page).toContain("基本無料の予定です。");
+    expect(page).toContain("入浴の証明ではありません");
+    // 送り先を、はっきり書く（所有者の指示）。送る・保存すると読める書き方はしない
+    expect(page).toContain("どこかに送られる？");
+    expect(page).toContain("サーバーにも、外部のAIにも送りません");
+    // ボーナスの量は仮の値（所有者の指示）。ボーナスの理由も書く
+    expect(page).toContain("コインは25％アップ（1.25倍）で考えています（仮）");
+    // 「写真は撮らなくてOK」の前に、なぜタオルの写真を撮るのか（入浴の一歩を応援したい）を先に伝える
+    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、少しボーナスを出します。");
+    expect(page.indexOf("その一歩を応援したくて")).toBeLessThan(page.indexOf("<dl className={s.reassure}"));
+    expect(page).not.toContain("コインが少し多め");
+    // 撮影を条件にする旧文言は戻さない
+    expect(page).not.toContain("新しいダンジョンが開きます");
+  });
+
+  it("データ収集を「一切」と言い切らない（メール・計測・入浴の自己申告は取り扱うため）", () => {
+    for (const bad of ["一切収集", "一切集めません", "データ収集は一切", "何も収集しません"]) {
+      expect(page, bad).not.toContain(bad);
+    }
+  });
+
+  it("公開時期は「予定」で、変わる場合がある旨と一緒に書く", () => {
+    expect(page).toContain("2027年春ごろ公開予定");
+    expect(page).toContain("2027年春ごろの公開を予定しています");
+  });
+
+  it("課金は検討中として書き、パスでコインの増え方が変わる可能性と、コインの使い道（予定）を書く", () => {
+    expect(page).toContain("月間パス（月額590円の予定）では、コイン・育成アイテム・限定アイテム・パス専用キャラクターの配布を検討中です");
+    expect(page).toContain("ガチャに出ない限定衣装（1着500円、3点セット1,000円の予定）も検討中です");
+    // 家具はお金で売らず、すべてコイン（所有者の決定）
+    expect(page).toContain("家具は、すべてコインで買える予定です");
+    expect(page).not.toContain("家具の販売");
+    // パスでコインが増える方針（検討中）と食い違う「有料のガチャは入れない」系の断定は載せない
+    expect(page).not.toContain("お金を払って引くガチャは");
+    expect(page).toContain("ガチャ、家具の購入、お湯わらしの成長に使う予定です");
+  });
+
+  it("ガチャの品目は仲間と衣装だけ。家具はお店（ガチャから家具が出ると読める文言を戻さない）", () => {
+    expect(page).toContain("ガチャで仲間と衣装を");
+    expect(page).toContain("お店で家具を買って、飾る");
+    expect(page).not.toContain("家具や衣装をそろえる");
+  });
+
+  it("人数のおまけは、所有者が決めた3段階（50人・100人・150人）だけ。「予定」で、数え方も書く", () => {
+    expect(page).toContain("登録が増えると、おまけが増える予定です");
+    expect(page).toContain("10連ガチャをもう1回");
+    expect(page).toContain("15,000コイン");
+    expect(page).toContain("限定の家具");
+    expect(page).toContain("人数は、メールの確認まで終えた人の数です");
+    expect(page).toContain("おまけは、事前登録したみんなに届く予定です");
+    // 3段階の外の約束を作らない
+    for (const bad of ["追加チケット", "達成特典", "200人", "300人", "500人"]) {
+      expect(page, bad).not.toContain(bad);
+    }
+    expect((page.match(/\d+人/g) ?? []).filter((v) => ["50人", "100人", "150人"].includes(v))).toHaveLength(3);
+  });
+
+  it("ガチャの排出確率はアプリ内で見られる予定、と書く（数字はLPに出さない）", () => {
+    expect(page).toContain("ガチャの排出確率は、アプリの中で見られる予定です");
+    expect(page).not.toMatch(/0\.5%|SSR/);
+  });
+
+
+  it("写真の外部送信・サーバー保存を示唆する表現がない", () => {
+    for (const bad of ["アップロード", "サーバーに保存", "クラウドに保存", "写真を送信してください", "顔写真", "全身"]) {
+      expect(page, bad).not.toContain(bad);
+    }
+  });
+
+  it("開発中の企画・イメージの注記を、湯宿の広がり（未実装の要素）に置き、フッターにも開発中と書いている", () => {
+    // 同じ注記を何か所にも並べると作りかけに見えるため、要件（未実装要素への明記）を満たす2か所に絞る
+    // 想定顧客の下見で「3か所まで」なら気にならないとの答えだったため、ページ全体の※注記は3つ以内に保つ
+    expect(page.match(/※/g)?.length ?? 0).toBeLessThanOrEqual(3);
+    const yado = page.slice(page.indexOf('id="yado"'), page.indexOf('id="bonus"'));
+    expect(yado).toContain("※開発中の企画・イメージです");
+    const footer = page.slice(page.indexOf("<footer"));
+    expect(footer).toContain("開発中のアプリです");
+  });
+
+  it("登録欄に、確認リンクで登録完了になる旨と確認メールの件名を書いている", () => {
+    expect(page).toContain("届いた確認リンクを開くと、登録完了です");
+    expect(page).toContain("【おふろクエスト】事前登録の確認をお願いします");
+  });
+
+  it("計測は既存の部品を使い、登録欄は #signup のままで、新しいイベント名を作っていない", () => {
+    expect(page).toContain("HeroCta");
+    expect(page).toContain("StickyCta");
+    expect(page).toContain("TrackedSignupForm");
+    expect(page).toContain('id="signup"');
+    const cta = readFileSync("src/components/lp2/Cta.tsx", "utf8");
+    expect(cta).toContain('track("cta_click")');
+    expect(page).not.toMatch(/track\(\s*"/);
+  });
+
+  it("試遊のURLが未決のあいだは、入口のボタンを出さない（リンク切れ・仮のURLを置かない）", () => {
+    expect(TRIAL_LINKS.yado === null || /^https:\/\//.test(TRIAL_LINKS.yado)).toBe(true);
+    expect(TRIAL_LINKS.battle === null || /^https:\/\//.test(TRIAL_LINKS.battle)).toBe(true);
+  });
+
+  it("体験版（家具の配置）は端末の画面の中だけで動き、通信・記録をせず、開発中のデモと分かる注記がある", () => {
+    const play = readFileSync("src/components/lp2/RoomPlayground.tsx", "utf8");
+    for (const bad of ["fetch(", "XMLHttpRequest", "sendBeacon", "localStorage", "sessionStorage", "indexedDB", "track(", "/api/"]) {
+      expect(play, bad).not.toContain(bad);
+    }
+    // 注記は湯宿の広がりの区切りに1つだけ置く（体験版と、作れる家具・衣装の両方に当てる）
+    expect(page).toContain("※開発中の企画・イメージです。内容は変わる場合があります。");
+    expect(page).toContain("<RoomPlayground />");
+    expect(page).toContain("湯宿を試す");
+    expect(page).toContain("おためしバトル");
+    expect(page).toContain("<BattleDemo />");
+  });
+
+  it("通知・課金は未定のまま書き、頻度や価格を作らない", () => {
+    expect(page).toContain("先行公開（検討中）の約1週間前と、リリース日が決まったときの予定です。");
+    expect(page).toContain("メールの配信停止リンクから、いつでも止められます");
+    expect(page).toContain("基本無料の予定です。");
+    expect(page).not.toMatch(/毎日.{0,6}通知|週\d回/);
+    // 価格は所有者が決めた仮の値だけ（月額パス590円・衣装1着500円・3点1,000円）。ほかの金額を作らない
+    expect((page.match(/\d[\d,]*円/g) ?? []).every((v) => ["590円", "500円", "1,000円"].includes(v))).toBe(true);
+  });
+
+  it("あさひぎつねは、ゆのすけの親友・お湯属性として紹介している（所有者が決めた設定）", () => {
+    expect(page).toContain("あさひぎつねは、ゆのすけの親友。");
+    expect(page).toContain("朝いちばんの湯けむりから生まれた、");
+    expect(page).toContain("ぽかぽかのんびり屋。");
+    expect(page).toContain("お湯属性");
+  });
+
+  it("運営者と連絡先は環境変数から表示し、名前やメールアドレスを書き込まない（未設定のあいだは出さない）", () => {
+    expect(page).toContain("process.env.OPERATOR_NAME");
+    expect(page).toContain("process.env.OPERATOR_CONTACT");
+    expect(page).toContain("運営：");
+    expect(page).toContain("お問い合わせ：");
+    expect(page).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
+  });
+
+  it("見出しは「冒険にするアプリ」で、効果を約束する「楽しみになる」を使わない", () => {
+    expect(page).toContain("冒険にするアプリ。");
+    expect(page).not.toContain("楽しみになる");
+    expect(page).not.toMatch(/入りたくなる|必ず入/);
+  });
+
+  it("お湯わらしの世界観：町をよごす「かげの精」を倒す筋と、属性の三すくみの図がある（責める言い方にしない）", () => {
+    // 文は、意味のまとまりごとに折り返す（途中で切れない）よう、句ごとに分けて書いている
+    for (const part of ["湯けむりから生まれた、", "湯宿の小さな住人たち。", "ちかごろ、水をよごす", "「かげの精」があばれて、", "町はおふろどころじゃない…！", "ゆのすけたちと、", "町をなおして、", "おおもとをたおそう。"]) {
+      expect(page, part).toContain(part);
+    }
+    // 三すくみ（水→お湯→泡→水）の図。バトル仕様書の相性と同じ向き
+    expect(page).toContain("属性は三すくみ。水はお湯に強く、お湯は泡に強く、泡は水に強い。");
+    // 入らないと町が汚れる、のような責める・焦らせる言い方はしない
+    for (const bad of ["入らないと", "入らなかったら", "さぼると"]) {
+      expect(page, bad).not.toContain(bad);
+    }
+  });
+
+  it("文字を減らすための畳みと、最初に見える安心の一言がある（内容は畳んでも消さない）", () => {
+    // 人数の数え方・受け取り方は畳むが、文言はページに残す
+    expect(page).toContain("<summary>人数の数え方・受け取り方</summary>");
+    expect(page).toContain("配信停止・登録データの削除をした方は受け取れません");
+    // 写真の見出しの下で、撮らなくていいこと・端末の外に出さないことを先に見せる
+    expect(page).toContain("撮らなくてもOK");
+    expect(page).toContain("写真は端末の外に出しません");
+    const ui = readFileSync("src/components/lp2/battle/Battle.tsx", "utf8");
+    // 属性の相性（仕様書 §6：水→お湯→泡→水）をあそびかたで一言だけ見せる
+    expect(ui).toContain("番人は水属性。");
+    expect(ui).toContain("泡は水に強い！");
+  });
+
+  it("登録欄の近くに、お知らせの頻度・解除・メールの使い道（プライバシーポリシーに沿う）を短く書く", () => {
+    expect(page).toContain("お知らせは、先行公開の約1週間前と、リリース日が決まったときの予定。解除は、メールのリンクからいつでも。");
+    // プライバシーポリシー 2（利用目的）・3（第三者への提供）の範囲だけを書く。「広告に使わない」などは書かない
+    expect(page).toContain("メールアドレスは、お知らせなどのために使い、同意なく第三者に提供しません。");
+    expect(page).not.toContain("広告に使いません");
+  });
+
+  it("ヘッダーのアプリ名は、ロゴ画像（代替テキストは「おふろクエスト」）で出し、文字では二重に出さない", () => {
+    expect(page).toContain("LOGO_WORDMARK");
+    expect(page).toContain('alt="おふろクエスト"');
+    // ヘッダーの中で、アプリ名の文字を、もう一度出さない（読み上げが2回にならない）
+    const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+    expect(header).not.toContain(">おふろクエスト<");
+  });
+
+  it("見出しのふち文字の共通の装飾（.heroTitle・.beatWord・.titleLight）が残っている", () => {
+    const css = readFileSync("src/app/yado/yado.module.css", "utf8");
+    const m = css.match(/\.heroTitle,\s*\.beatWord,\s*\.titleLight\s*\{([^}]*)\}/);
+    expect(m).not.toBeNull();
+    expect(m![1]).toContain("-webkit-text-stroke: 3px #3b1f4a");
+    expect(m![1]).toContain("text-shadow");
+  });
+
+  it("おためしバトルは、タオルの説明（#key）のあと・湯宿の広がり（#yado）の前に置き、案内は「登録はいりません」", () => {
+    const key = page.indexOf('id="key"');
+    const battle = page.indexOf('id="battle"');
+    const yado = page.indexOf('id="yado"');
+    expect(key).toBeGreaterThan(-1);
+    expect(key).toBeLessThan(battle);
+    expect(battle).toBeLessThan(yado);
+    const ui = readFileSync("src/components/lp2/battle/Battle.tsx", "utf8");
+    expect(ui).toContain("登録はいりません");
+    expect(ui).not.toContain("登録も写真もいりません");
+  });
+});
