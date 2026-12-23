@@ -171,3 +171,31 @@ export function toEvalCsv(records: readonly EvalRecord[], threshold = TOWEL_MIN_
   );
   return [`# threshold=${threshold} label=${TOWEL_LABEL}+合算`, head.join(","), ...rows].join("\n") + "\n";
 }
+
+export type BatchResult = { processed: number; cancelled: boolean };
+
+/**
+ * 写真を 1 枚ずつ処理する。各写真の前後で中止を確かめ、中止したら残りを処理しない。
+ * 処理を終えた写真と、中止で処理しなかった写真への参照は、配列から外して手放す
+ * （画面を離れた後に、写真を持ち続けたり読み込み続けたりしないため。DATA_HANDLING.md「判定に必要な間だけ」）
+ */
+export async function runEvalBatch<T>(
+  items: (T | undefined)[],
+  isCancelled: () => boolean,
+  step: (item: T, index: number) => Promise<void>,
+): Promise<BatchResult> {
+  let processed = 0;
+  try {
+    for (let i = 0; i < items.length; i++) {
+      if (isCancelled()) return { processed, cancelled: true };
+      const item = items[i];
+      items[i] = undefined;
+      if (item === undefined) continue;
+      await step(item, i);
+      processed++;
+    }
+    return { processed, cancelled: isCancelled() };
+  } finally {
+    items.length = 0;
+  }
+}

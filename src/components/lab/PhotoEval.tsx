@@ -18,6 +18,7 @@ import {
   timingStats,
   toEvalCsv,
   toEvalRecord,
+  runEvalBatch,
   type CategorySummary,
   type EvalCategory,
   type EvalRecord,
@@ -35,19 +36,22 @@ const KIND_LABEL: Record<ScoreKind, string> = {
 
 export default function PhotoEval() {
   const classifierRef = useRef<Promise<ImageClassifier> | null>(null);
+  // 画面を離れたら、実行中の一括処理を止める（残りの写真を読み込まず、参照も手放す）
+  const unmountedRef = useRef(false);
   const [loadMs, setLoadMs] = useState<number | null>(null);
   const [records, setRecords] = useState<EvalRecord[]>([]);
   const [progress, setProgress] = useState<{ category: EvalCategory; done: number; total: number } | null>(null);
   const [failed, setFailed] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
       void classifierRef.current?.then((c) => c.close()).catch(() => undefined);
       classifierRef.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   function getClassifier() {
     if (!classifierRef.current) {
@@ -63,35 +67,40 @@ export default function PhotoEval() {
   }
 
   async function onFiles(category: EvalCategory, input: HTMLInputElement) {
-    const files = Array.from(input.files ?? []);
+    const files: (File | undefined)[] = Array.from(input.files ?? []);
     // 選んだファイルへの参照を入力欄に残さない
     input.value = "";
-    if (files.length === 0) return;
+    const total = files.length;
+    if (total === 0) return;
+    const cancelled = () => unmountedRef.current;
     setError(null);
-    setProgress({ category, done: 0, total: files.length });
+    setProgress({ category, done: 0, total });
     let classifier: ImageClassifier;
     try {
       classifier = await getClassifier();
     } catch {
+      files.length = 0;
+      if (cancelled()) return;
       setProgress(null);
       setError("判定の準備ができませんでした。ページを読み込み直してください。");
       return;
     }
-    for (let i = 0; i < files.length; i++) {
+    const result = await runEvalBatch(files, cancelled, async (file, i) => {
       const canvas = document.createElement("canvas");
       try {
-        await drawToCanvas(files[i]!, canvas);
+        await drawToCanvas(file, canvas);
+        if (cancelled()) return;
         const { categories, ms } = classifyTimed(classifier, canvas);
         const record = toEvalRecord(category, categories, ms);
         setRecords((rs) => [...rs, record]);
       } catch {
-        setFailed((n) => n + 1);
+        if (!cancelled()) setFailed((n) => n + 1);
       } finally {
         wipe(canvas);
-        setProgress({ category, done: i + 1, total: files.length });
+        if (!cancelled()) setProgress({ category, done: i + 1, total });
       }
-    }
-    setProgress(null);
+    });
+    if (!result.cancelled) setProgress(null);
   }
 
   function onDownload() {

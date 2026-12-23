@@ -5,6 +5,7 @@ import {
   clopperPearsonLower,
   clopperPearsonUpper,
   EVAL_TARGET_PER_CATEGORY,
+  runEvalBatch,
   summarizeEval,
   thresholdSweep,
   timingStats,
@@ -121,6 +122,61 @@ describe("CSV には数値だけを入れる", () => {
     expect(lines[2]).toBe("1,towel-plain,0.1000,0.3000,1,0,12");
     expect(lines[3]).toBe("2,not-towel,0.0500,0.0500,0,0,9");
     expect(csv).not.toMatch(/name|file|jpg|png|base64/i);
+  });
+});
+
+describe("一括処理の中止（画面を離れたら残りの写真を読まず、参照を手放す）", () => {
+  it("中止しなければ全部を順に処理し、処理後は参照を残さない", async () => {
+    const items: (string | undefined)[] = ["a", "b", "c"];
+    const seen: string[] = [];
+    const r = await runEvalBatch(items, () => false, async (x) => {
+      seen.push(x);
+    });
+    expect(seen).toEqual(["a", "b", "c"]);
+    expect(r).toEqual({ processed: 3, cancelled: false });
+    expect(items).toHaveLength(0);
+  });
+
+  it("途中で中止すると、残りを処理せず、未処理の写真への参照も手放す", async () => {
+    const items: (string | undefined)[] = ["a", "b", "c", "d"];
+    const seen: string[] = [];
+    let stop = false;
+    const r = await runEvalBatch(items, () => stop, async (x) => {
+      seen.push(x);
+      // 処理中の写真は、処理の間すでに配列から外れている
+      expect(items).not.toContain(x);
+      if (x === "b") stop = true;
+    });
+    expect(seen).toEqual(["a", "b"]);
+    expect(r).toEqual({ processed: 2, cancelled: true });
+    expect(items).toHaveLength(0);
+  });
+
+  it("始める前に中止されていれば、1 枚も処理しない", async () => {
+    const items: (string | undefined)[] = ["a"];
+    let called = false;
+    const r = await runEvalBatch(items, () => true, async () => {
+      called = true;
+    });
+    expect(called).toBe(false);
+    expect(r).toEqual({ processed: 0, cancelled: true });
+    expect(items).toHaveLength(0);
+  });
+
+  it("処理が失敗しても参照を手放す", async () => {
+    const items: (string | undefined)[] = ["a", "b"];
+    await expect(
+      runEvalBatch(items, () => false, async () => {
+        throw new Error("x");
+      }),
+    ).rejects.toThrow("x");
+    expect(items).toHaveLength(0);
+  });
+
+  it("画面は、離れたときに中止の印を立て、一括処理に中止の確認を渡す", () => {
+    const component = readFileSync("src/components/lab/PhotoEval.tsx", "utf8");
+    expect(component).toMatch(/unmountedRef\.current = true/);
+    expect(component).toMatch(/runEvalBatch\(files, cancelled,/);
   });
 });
 
