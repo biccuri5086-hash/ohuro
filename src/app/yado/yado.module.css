@@ -533,10 +533,10 @@
 }
 
 .footLogo {
-  margin: 0 0 8px;
-  font-family: var(--disp);
-  font-size: 18px;
-  color: #ffe9a8;
+  display: block;
+  width: 120px;
+  height: auto;
+  margin: 0 0 10px;
 }
 
 .title {
@@ -1078,6 +1078,19 @@
 }
 
 /* 写真の説明の見出しは、ほかの見出しより控えめにする（目立たせすぎて身構える人がいたため） */
+/* 撮影のボーナスの名前（パシャリボーナス）。見出しの前に、名前の札として出す */
+.bonusName {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 3px 14px;
+  border: 2px solid #e8a53a;
+  border-radius: 999px;
+  background: #ffe9a8;
+  font-family: var(--disp);
+  font-size: 15px;
+  color: #7a3f06;
+}
+
 .keyTitle {
   margin: 0 0 14px;
   font-size: 20px;

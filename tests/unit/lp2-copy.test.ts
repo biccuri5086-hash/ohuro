@@ -45,11 +45,26 @@ describe("新LP（/yado）の文言", () => {
     // ボーナスの量は仮の値（所有者の指示）。ボーナスの理由も書く
     expect(page).toContain("コインは25％アップ（1.25倍）で考えています（仮）");
     // 「写真は撮らなくてOK」の前に、なぜタオルの写真を撮るのか（入浴の一歩を応援したい）を先に伝える
-    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、少しボーナスを出します。");
+    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、「パシャリボーナス」を出します。");
     expect(page.indexOf("その一歩を応援したくて")).toBeLessThan(page.indexOf("<dl className={s.reassure}"));
     expect(page).not.toContain("コインが少し多め");
     // 撮影を条件にする旧文言は戻さない
     expect(page).not.toContain("新しいダンジョンが開きます");
+  });
+
+  it("タオル撮影のボーナスは「パシャリボーナス」という名前で紹介する（見出し・説明・小見出しで同じ名前）", () => {
+    expect(page).toContain("パシャリボーナス");
+    expect(page).toContain("タオルをパシャリ。");
+    expect(page).toContain("「パシャリボーナス」を出します。");
+    expect(page).toContain('head: "パシャリボーナスは？"');
+    // 旧名（パシャッ）を、ボーナスの名前として残さない
+    expect(page).not.toContain("パシャッとボーナス");
+    expect(page).not.toContain("タオルをパシャッ。");
+  });
+
+  it("フッターのアプリ名も、渡されたロゴ画像を使う（文字のままにしない）", () => {
+    expect(page).toContain('<Image src={LOGO_WORDMARK} alt="おふろクエスト" width={120} height={97} className={s.footLogo} />');
+    expect(page).not.toContain("<p className={s.footLogo}>");
   });
 
   it("データ収集を「一切」と言い切らない（メール・計測・入浴の自己申告は取り扱うため）", () => {
