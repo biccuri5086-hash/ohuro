@@ -233,7 +233,7 @@ export default function YadoLp() {
           <Image src={BG.dressing} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 62%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>おふろへ！</p>
-            <p className={s.beatNote}>タオルを手に、お風呂の前へ。</p>
+            <p className={s.beatNote}>入ったら、冒険のカギがもらえる。</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.towel} alt="" className={s.b2Towel} sizes="120px" />
             </div>
@@ -274,7 +274,7 @@ export default function YadoLp() {
           <Image src={BG.gateNight} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 96%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>湯宿がにぎやか！</p>
-            <p className={s.beatNote}>汚れた湯宿を、賑やかな町へ。</p>
+            <p className={s.beatNote}>冒険でためたコインで、汚れた湯宿を賑やかな町へ。</p>
             <div className={s.beatArt} aria-hidden="true">
               <FurnitureImage id="chabudai" decorative sizes="170px" className={s.b5Table} />
               <FurnitureImage id="andon" decorative sizes="80px" className={s.b5Lamp} />
@@ -341,13 +341,15 @@ export default function YadoLp() {
             <InlineCta className="button-primary button-block">遊んだら、無料で事前登録する</InlineCta>
           </div>
 
+          <p className={s.flowLead}>おふろ → 冒険 → コイン → つかう</p>
+
           <ol className={s.cuts}>
             <li>
               <span className={s.cutNum} aria-hidden="true">
                 1
               </span>
               <div>
-                <h3>冒険でコインを集める</h3>
+                <h3>おふろの後、冒険でコインを集める</h3>
               </div>
               <span className={s.cutThumbs} aria-hidden="true">
                 <CharacterImage id="rakkoru" className={s.cutThumb} sizes="52px" />
@@ -376,6 +378,17 @@ export default function YadoLp() {
               <span className={s.cutThumbs} aria-hidden="true">
                 <FurnitureImage id="hanakazari" decorative className={s.cutThumb} sizes="52px" />
                 <FurnitureImage id="tansu" decorative className={s.cutThumb} sizes="52px" />
+              </span>
+            </li>
+            <li>
+              <span className={s.cutNum} aria-hidden="true">
+                4
+              </span>
+              <div>
+                <h3>お湯わらしを育てる</h3>
+              </div>
+              <span className={s.cutThumbs} aria-hidden="true">
+                <Image src={CHAR.yuno} alt="" className={s.cutThumb} sizes="52px" />
               </span>
             </li>
           </ol>
