@@ -219,4 +219,12 @@ describe("新LP（/yado）の文言", () => {
     const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
     expect(header).not.toContain(">おふろクエスト<");
   });
+
+  it("見出しのふち文字の共通の装飾（.heroTitle・.beatWord・.titleLight）が残っている", () => {
+    const css = readFileSync("src/app/yado/yado.module.css", "utf8");
+    const m = css.match(/\.heroTitle,\s*\.beatWord,\s*\.titleLight\s*\{([^}]*)\}/);
+    expect(m).not.toBeNull();
+    expect(m![1]).toContain("-webkit-text-stroke: 3px #3b1f4a");
+    expect(m![1]).toContain("text-shadow");
+  });
 });
