@@ -305,21 +305,21 @@
       "id": "char-yuno",
       "nameJa": "ゆのすけ（旧称ゆげきつね。タオルをのせた狐）",
       "file": "src/assets/lp2/char-yuno.webp",
-      "sha256": "beb54c3dac71f5051f48509108d7fc6104dc01405eaaf06cbce9ae72db54ca7e",
+      "sha256": "090add9804e5b4e10c6b0d3310f0cdb1702880a80b7245e51d757c50cda1f025",
       "source": {
         "service": "ChatGPT（画像生成）",
         "generatedAt": "未記録",
         "generatedBy": "所有者",
         "receivedAt": "2026-12-23",
-        "originalFile": "42.webp（チャットに添付）",
-        "originalSha256": "3581ec24a0552f6630ced7b4f6ce1879525f77ef609355498bda26bcb87c9db0",
+        "originalFile": "48.webp（チャットに添付。ゆのすけの再提出）",
+        "originalSha256": "0a3c4f97e1beabce200a31dbab9dfc62dd7771cd8fdc66c062a643191dad6db4",
         "originalSize": "1254x1254",
         "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
         "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
       },
-      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、透明部分の余白を切り詰めて、これまでと同じ大きさの WebP（品質 88）に変換",
-      "size": "456x560",
-      "bytes": 54464
+      "processing": "画風をそろえて描き直した絵（再提出）に差し替え。周りの薄い白いにじみを透明にし、透明部分の余白を切り詰めて、高さ 560px の WebP（品質 88）に変換",
+      "size": "454x560",
+      "bytes": 46550
     },
     {
       "id": "enemy-boss",
