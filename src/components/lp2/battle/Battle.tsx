@@ -28,7 +28,7 @@ import {
 import s from "./battle.module.css";
 
 // LP「おためしバトル」の画面。計算は engine.ts、ここは見せ方と時間の進行だけ。
-// 登録も写真も不要。通信・保存・計測はしない（登録ボタンだけ、既存の cta_click に記録する）。
+// 登録は不要（写真も使わない）。通信・保存・計測はしない（登録ボタンだけ、既存の cta_click に記録する）。
 
 type Phase = "intro" | "ready" | "select" | "target" | "playing" | "over";
 type Pop = { key: number; target: AllyId | "boss"; text: string; kind: "dmg" | "heal" | "barrier" | "guard" };
@@ -163,7 +163,7 @@ export function BattleDemo() {
             <span className={s.nb}>湯けむりの洞窟の</span>
             <span className={s.nb}>番人に挑もう！</span>
           </p>
-          <p className={s.introSub}>登録も写真もいりません</p>
+          <p className={s.introSub}>登録はいりません</p>
           <button type="button" className={s.start} onClick={start}>
             バトル開始
           </button>

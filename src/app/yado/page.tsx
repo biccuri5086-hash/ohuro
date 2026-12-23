@@ -119,18 +119,6 @@ export default function YadoLp() {
         </div>
       </header>
 
-      {/* 3.5 おためしバトル（登録も写真も不要。仕様は所有者の「LPおためしバトル仕様書」） */}
-      <section className={s.battle} id="battle" aria-labelledby="battle-title">
-        <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
-        <div className={s.battleVeil} />
-        <div className={s.inner}>
-          <h2 id="battle-title" className={`${s.title} ${s.titleLight}`}>
-            <span className={s.nb}>おためしバトル</span>
-          </h2>
-        </div>
-        <BattleDemo />
-      </section>
-
       {/* 2. 夜の会話：ゆのすけとの掛け合い */}
       <section className={s.talk} aria-labelledby="talk-title">
         <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 100%" }} />
@@ -305,6 +293,18 @@ export default function YadoLp() {
             ))}
           </dl>
         </div>
+      </section>
+
+      {/* 3.5 おためしバトル（登録は不要。タオルのパシャッの説明のあとに置く。仕様は所有者の「LPおためしバトル仕様書」） */}
+      <section className={s.battle} id="battle" aria-labelledby="battle-title">
+        <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
+        <div className={s.battleVeil} />
+        <div className={s.inner}>
+          <h2 id="battle-title" className={`${s.title} ${s.titleLight}`}>
+            <span className={s.nb}>おためしバトル</span>
+          </h2>
+        </div>
+        <BattleDemo />
       </section>
 
       {/* 5. 湯宿の広がり ＋ すぐ下に登録CTA */}
