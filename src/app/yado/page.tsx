@@ -136,16 +136,16 @@ export default function YadoLp() {
             <li className={`${s.storyRow} ${s.storyBad}`}>
               <Image src={PROP.enemyB} alt="" className={s.storyThumb} sizes="56px" />
               <p>
-                <span className={s.nb}>ちかごろ、水をよごす</span>
-                <span className={s.nb}>「かげの精」があばれて、</span>
-                <span className={s.nb}>町はおふろどころじゃない…！</span>
+                <span className={s.nb}>近ごろ、水を汚す</span>
+                <span className={s.nb}>「かげの精」が暴れ、</span>
+                <span className={s.nb}>町はお風呂どころではない…！</span>
               </p>
             </li>
             <li className={s.storyRow}>
               <FurnitureImage id="andon" decorative className={s.storyThumb} sizes="56px" />
               <p>
-                <span className={s.nb}>ゆのすけたちと、町をなおして、</span>
-                <span className={s.nb}>おおもとをたおそう。</span>
+                <span className={s.nb}>ゆのすけたちと町を直し、</span>
+                <span className={s.nb}>元凶を倒そう。</span>
               </p>
             </li>
           </ul>
@@ -221,7 +221,7 @@ export default function YadoLp() {
           <Image src={BG.nightSky} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 92%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>めんどくさい夜。</p>
-            <p className={s.beatNote}>スマホを見ているうちに、夜がふけていく。</p>
+            <p className={s.beatNote}>スマホを見るうち、夜が更けていく。</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.phone} alt="" className={s.b1Phone} sizes="90px" />
               <span className={s.b1Zzz}>…あと5分</span>
@@ -233,7 +233,7 @@ export default function YadoLp() {
           <Image src={BG.dressing} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 62%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>おふろへ！</p>
-            <p className={s.beatNote}>タオルを持って、おふろの前へ。</p>
+            <p className={s.beatNote}>タオルを手に、お風呂の前へ。</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.towel} alt="" className={s.b2Towel} sizes="120px" />
             </div>
@@ -244,7 +244,7 @@ export default function YadoLp() {
           <Image src={BG.dungeonB} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 6%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>冒険スタート！</p>
-            <p className={s.beatNote}>カギで、ダンジョンの扉がひらく。</p>
+            <p className={s.beatNote}>カギで、ダンジョンの扉が開く。</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.key} alt="" className={s.b3Key} sizes="180px" />
             </div>
@@ -255,7 +255,11 @@ export default function YadoLp() {
           <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 14%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>バトル！</p>
-            <p className={s.beatNote}>お湯わらしの湯宿を、よごした「かげの精」が立ちはだかる！</p>
+            <p className={s.beatNote}>
+              <span className={s.nb}>湯宿を汚した</span>
+              <span className={s.nb}>「かげの精」が、</span>
+              <span className={s.nb}>立ちはだかる！</span>
+            </p>
             <div className={s.beatArt} aria-hidden="true">
               <CharacterImage id="rakkoru" className={s.b4Hero1} sizes="110px" />
               <CharacterImage id="ryuusei" className={s.b4Hero2} sizes="110px" />
@@ -270,7 +274,7 @@ export default function YadoLp() {
           <Image src={BG.gateNight} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 96%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>湯宿がにぎやか！</p>
-            <p className={s.beatNote}>よごれた湯宿を、にぎやかな町へ。</p>
+            <p className={s.beatNote}>汚れた湯宿を、賑やかな町へ。</p>
             <div className={s.beatArt} aria-hidden="true">
               <FurnitureImage id="chabudai" decorative sizes="170px" className={s.b5Table} />
               <FurnitureImage id="andon" decorative sizes="80px" className={s.b5Lamp} />
@@ -289,7 +293,7 @@ export default function YadoLp() {
             <span className={s.nb}>タオルをパシャリ。</span>
           </h2>
           <p className={s.keyLead}>
-            <Ph t="お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、「パシャリボーナス」を出します。" />
+            <Ph t="お風呂に入る前に、タオルの写真を1枚。撮れたなら、もう一歩目は踏み出せている。その一歩を応援したくて、「パシャリボーナス」を出します。" />
           </p>
           <p className={s.keyChips}>
             <span>撮らなくてもOK</span>
