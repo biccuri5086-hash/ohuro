@@ -189,9 +189,10 @@ function stop(root, input, branch, runGit) {
     const dir = directory(root, STATE_DIR);
     const baseline = JSON.parse(readRegular(join(dir, `${key}.json`)));
     const head = headSha(root, runGit);
-    const ahead = attempt(() => runGit(["rev-list", "--count", "origin/main..HEAD"], root).trim(), "0");
+    // 以前のセッションの先行コミットだけでは注意を出さない。
+    if (!head || baseline.head === head) return "";
     const digest = handoffDigest(root, branch);
-    if (!head || (baseline.head === head && !/^[1-9]\d*$/.test(ahead)) || (digest && baseline.digest !== digest)) return "";
+    if (digest && baseline.digest !== digest) return "";
     // ファイルを排他的に作成できた最初の Stop だけ継続を求める。
     writeFileSync(join(dir, `${key}.warned`), "1", { flag: "wx", mode: 0o600 });
     return JSON.stringify({ decision: "block", reason: "作業コミットがあり、このセッションの引き継ぎ記録が未更新です。自身の handoff を確認し、必要なら更新してください。" });

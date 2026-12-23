@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkHandoffChanges, HANDOFF_DIR } from "../../scripts/harness/handoff-check.mjs";
+import { checkHandoffChanges, checkHandoffTree, HANDOFF_DIR } from "../../scripts/harness/handoff-check.mjs";
 import { GH_TIMEOUT_MS, runHook } from "../../scripts/harness/session-brief.mjs";
 
 const branch = "codex/issue-125-session-hooks";
@@ -89,6 +89,9 @@ describe("セッション引き継ぎフック（#125）", () => {
 
   it("Stop の未更新注意はセッションと枝につき1回。stop_hook_active は再通知しない", () => {
     execute("SessionStart");
+    // main より先行していても、開始後のコミットがなければ注意を出さない。
+    expect(execute("Stop")).toBe("");
+    currentHead = "b".repeat(40);
     expect(execute("Stop", { stop_hook_active: true })).toBe("");
     const warning = JSON.parse(execute("Stop", { stop_hook_active: false }));
     expect(warning.decision).toBe("block");
@@ -96,6 +99,16 @@ describe("セッション引き継ぎフック（#125）", () => {
     expect(execute("Stop")).toBe("");
     execute("SessionStart", { source: "compact" });
     expect(execute("Stop")).toBe("");
+  });
+
+  it("ローカル専用の自動生成物はツリー検査対象外だが、PR への追加は拒否する", () => {
+    const autoName = name.replace(/\.md$/, ".auto.md");
+    const sample = ["sample", "@", "example", ".com"].join("");
+    writeFileSync(join(dir, autoName), sample);
+    expect(checkHandoffTree(dir)).toEqual([]);
+    for (const status of ["A", "M"]) {
+      expect(checkHandoffChanges([{ status, path: `${HANDOFF_DIR}/${autoName}` }], branch)).toHaveLength(1);
+    }
   });
 
   it("有効な handoff の更新・archive への移動、コミットなし、main、別セッションを区別する", () => {

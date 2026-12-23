@@ -73,15 +73,12 @@ function listFiles(dir) {
 }
 
 /** 作業ツリーの引き継ぎファイル全体を検査する */
-export function checkHandoffTree() {
+export function checkHandoffTree(handoffDir = HANDOFF_DIR) {
   const errors = [];
-  for (const file of listFiles(HANDOFF_DIR)) {
+  for (const file of listFiles(handoffDir)) {
     const name = basename(file);
-    if (name === "README.md") continue;
-    if (name.endsWith(".auto.md")) {
-      errors.push(...checkForbidden(readFileSync(file, "utf8"), file));
-      continue;
-    }
+    // 自動生成物はローカル専用。生成時の禁止情報検査と、PR の変更検査で保護する。
+    if (name === "README.md" || name.endsWith(".auto.md")) continue;
     if (!NAME_RE.test(name)) {
       errors.push(`${file}: ファイル名は英数字・「.」「_」「-」と .md だけにします`);
       continue;
@@ -89,7 +86,7 @@ export function checkHandoffTree() {
     const text = readFileSync(file, "utf8");
     errors.push(...checkFormat(text, file), ...checkForbidden(text, file));
   }
-  for (const file of listFiles(ARCHIVE_DIR)) {
+  for (const file of listFiles(join(handoffDir, "archive"))) {
     const name = basename(file);
     if (name === ".gitkeep") continue;
     if (!ARCHIVE_NAME_RE.test(name)) {
