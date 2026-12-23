@@ -14,6 +14,7 @@ import enemyB from "@/assets/lp2/enemy-kage-b.webp";
 import enemyBoss from "@/assets/lp2/enemy-boss.webp";
 import fxHit from "@/assets/lp2/fx-hit.webp";
 import logoBath from "@/assets/lp2/logo-yugekitsune-bath.webp";
+import logoWordmark from "@/assets/lp2/logo-wordmark.webp";
 import propGate from "@/assets/lp2/prop-gate.webp";
 import propKey from "@/assets/lp2/prop-key.webp";
 import propPhone from "@/assets/lp2/prop-phone.webp";
@@ -39,6 +40,7 @@ export const PROP = {
 } as const;
 
 export const LOGO = logoBath;
+export const LOGO_WORDMARK = logoWordmark;
 
 // 所有者の素材。ゆのすけ（旧称ゆげきつね）・あわもこ・洞窟の番人。
 export const CHAR = { yuno: charYuno, yunoCape: charYunoCape, awamoko: charAwamoko, boss: enemyBoss } as const;
