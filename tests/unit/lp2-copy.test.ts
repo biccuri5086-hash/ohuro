@@ -264,4 +264,16 @@ describe("新LP（/yado）の文言", () => {
     expect(play).toContain('kind: "yuzunyan"');
     expect(play).toContain("家具もお湯わらしも、タップして置いて、");
   });
+
+  it("お湯わらしの説明は、夜の会話（紙芝居の最初）より前にある（#216）", () => {
+    expect(page.indexOf('aria-labelledby="world-title"')).toBeGreaterThan(-1);
+    expect(page.indexOf('aria-labelledby="world-title"')).toBeLessThan(page.indexOf('aria-labelledby="talk-title"'));
+    expect(page.indexOf('aria-labelledby="talk-title"')).toBeLessThan(page.indexOf('aria-labelledby="beats-title"'));
+  });
+
+  it("紙芝居の5つの場面に、それぞれ一文があり、かげの精が湯宿をよごしたことが分かる（#216）", () => {
+    const beats = page.slice(page.indexOf('aria-labelledby="beats-title"'), page.indexOf('id="key"'));
+    expect(beats.match(/className=\{s\.beatNote\}/g)?.length).toBe(5);
+    expect(beats).toContain("お湯わらしの湯宿を、よごした「かげの精」");
+  });
 });
