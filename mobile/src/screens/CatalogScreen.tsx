@@ -1,7 +1,7 @@
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { FlatList, Image, StyleSheet, Text, View } from "react-native";
-import { catalog, ownershipOf, previewCatalogData, type CatalogData } from "../shared/catalogPreview";
+import { catalog, ownershipOf, previewCatalogData, type CatalogData } from "../../../src/lib/game/catalog-preview";
 import { catalogArt } from "../shared/catalogArt";
 import { readCatalogOwnership } from "../shared/catalogOwnership";
 import { Button } from "./LoginScreen";

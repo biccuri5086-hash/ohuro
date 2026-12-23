@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { catalog, type CatalogData } from "./catalogPreview";
+import { catalog, type CatalogData } from "../../../src/lib/game/catalog-preview";
 
 export async function readCatalogOwnership(supabase: SupabaseClient, userId: string): Promise<CatalogData> {
   const ids = catalog.flatMap((entry) => entry.itemId ? [entry.itemId] : []);

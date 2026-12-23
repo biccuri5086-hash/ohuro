@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { catalog, ownershipOf, previewCatalogData } from "../../mobile/src/shared/catalogPreview";
+import { catalog, ownershipOf, previewCatalogData } from "../../src/lib/game/catalog-preview";
 
 describe("試作図鑑", () => {
   it("素材台帳の掲載キャラクターと名前が一致する", () => {
