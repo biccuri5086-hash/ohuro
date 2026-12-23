@@ -68,7 +68,7 @@ describe("evaluateAuditGate", () => {
     expect(run([entry(marker({ critical: 1, verdict: "changes_requested" }))]).state).toBe("failure");
     expect(run([entry(marker({ high: 2, verdict: "changes_requested" }))]).state).toBe("failure");
   });
-  it("Medium は人間の対応判断ラベルがなければ failure", () => {
+  it("Medium は相談役の対応判断ラベルがなければ failure", () => {
     const e = [entry(marker({ medium: 1, verdict: "changes_requested" }))];
     expect(run(e).state).toBe("failure");
     expect(run(e, ["audit:medium-accepted"]).state).toBe("success");
@@ -114,7 +114,7 @@ describe("evaluateAuditGate", () => {
   it("Codex 標準形式: 未解決の指摘があれば failure", () => {
     expect(run([entry(codexState({ has_any_findings: true, has_unresolved_findings: true }))]).state).toBe("failure");
   });
-  it("Codex 標準形式: 同一コミットで解決済みにされた指摘は人間の確認ラベルが必要", () => {
+  it("Codex 標準形式: 同一コミットで解決済みにされた指摘は相談役の確認ラベルが必要", () => {
     const e = [entry(codexState({ has_any_findings: true, has_unresolved_findings: false }))];
     expect(run(e).state).toBe("failure");
     expect(run(e, ["audit:medium-accepted"]).state).toBe("success");
@@ -140,7 +140,7 @@ describe("evaluateAuditGate", () => {
     expect(run(e).state).toBe("success");
     expect(run([e[1], { ...e[0], at: "2026-11-17T03:00:00Z" }]).state).toBe("failure");
   });
-  it("人間の上書きラベルで success（DECISIONS.md 記録を要求）", () => {
+  it("相談役の上書きラベルで success（DECISIONS.md 記録を要求）", () => {
     const r = run([], ["audit:human-override"]);
     expect(r.state).toBe("success");
     expect(r.description).toContain("DECISIONS.md");

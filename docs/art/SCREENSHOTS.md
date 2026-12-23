@@ -59,7 +59,7 @@ npm run art:shots
 
 ## 実機確認との関係
 
-- ここでの撮影は Chromium のエミュレーションで、**実機の確認ではない**。iPhone（Safari）・Android の実機での確認は `docs/gates/GATE_0_DEVICE_CHECK.md` の手順で人間が行う
+- ここでの撮影は Chromium のエミュレーションで、**実機の確認ではない**。iPhone（Safari）・Android の実機での確認は `docs/gates/GATE_0_DEVICE_CHECK.md` の手順で相談役が行う
 - PR・報告では「エミュレーションで確認」と書き、「実機で確認」と書かない
 
 ## 必要なもの
