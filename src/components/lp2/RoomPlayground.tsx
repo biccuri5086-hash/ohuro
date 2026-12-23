@@ -1,34 +1,52 @@
 "use client";
 
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { FURNITURE, type FurnitureId } from "@/components/lp/Furniture";
-import { BG } from "@/components/lp2/assets";
-import { CharacterImage } from "@/components/lp/Characters";
+import { BG, CHAR } from "@/components/lp2/assets";
+import { CHARACTERS, type CharacterId } from "@/components/lp/Characters";
 import { BATTLE_ART } from "@/components/lp2/battle/art";
 import { useCapeUnlocked } from "@/components/lp2/battle/demoState";
 import s from "./playground.module.css";
 
 // 「湯宿を試す」体験版（開発中のデモ）。家具を置いて動かすだけで、通信も記録もしない（端末の画面の中だけで動く）。
+// お湯わらしも家具と同じように置いて動かせる（家具と同じ仕組み）。
 // 製品版の家具の種類・置ける場所・数は未確定なので、ここでは自由に動かせるイメージだけを見せる。
 // 横視点の2Dルームと家具の配置は PRODUCT_REQUIREMENTS.md の GAME-2（確定）に沿う。
 
-type Kind = Extract<FurnitureId, "marumado" | "hanakazari" | "bookshelf" | "andon" | "chabudai" | "rattan-chair" | "tansu" | "kago">;
+type FurnKind = Extract<FurnitureId, "marumado" | "hanakazari" | "bookshelf" | "andon" | "chabudai" | "rattan-chair" | "tansu" | "kago">;
+type WaraKind = "yuno" | "awamoko" | "mizuhane" | "asahigitsune" | "yuzunyan" | "yuzukapi";
+type Kind = FurnKind | WaraKind;
+
+type Piece = { id: Kind; w: number; ratio: number; name: string; src: StaticImageData; wara: boolean };
 
 // 幅は部屋の横幅に対する % 。縦横比は画像の比（部屋は 390:330）から出す。
-const KINDS: { id: Kind; w: number; ratio: number }[] = [
-  { id: "marumado", w: 24, ratio: 512 / 493 },
-  { id: "hanakazari", w: 9, ratio: 512 / 327 },
-  { id: "bookshelf", w: 32, ratio: 485 / 512 },
-  { id: "andon", w: 11, ratio: 508 / 343 },
-  { id: "chabudai", w: 31, ratio: 297 / 512 },
-  { id: "rattan-chair", w: 26, ratio: 499 / 503 },
-  { id: "tansu", w: 26, ratio: 434 / 512 },
-  { id: "kago", w: 20, ratio: 335 / 512 },
+const furn = (id: FurnKind, w: number, ratio: number): Piece => ({ id, w, ratio, name: FURNITURE[id].name, src: FURNITURE[id].src, wara: false });
+const wara = (id: WaraKind, w: number, src: StaticImageData, name: string): Piece => ({ id, w, ratio: src.height / src.width, name, src, wara: true });
+const ch = (id: CharacterId) => CHARACTERS[id].src;
+
+const KINDS: Piece[] = [
+  furn("marumado", 24, 512 / 493),
+  furn("hanakazari", 9, 512 / 327),
+  furn("bookshelf", 32, 485 / 512),
+  furn("andon", 11, 508 / 343),
+  furn("chabudai", 31, 297 / 512),
+  furn("rattan-chair", 26, 499 / 503),
+  furn("tansu", 26, 434 / 512),
+  furn("kago", 20, 335 / 512),
 ];
+const WARA: Piece[] = [
+  wara("yuno", 17, CHAR.yuno, "ゆのすけ"),
+  wara("awamoko", 17, CHAR.awamoko, "あわもこ"),
+  wara("mizuhane", 17, ch("mizuhane"), "みずはね"),
+  wara("asahigitsune", 17, ch("asahigitsune"), "あさひぎつね"),
+  wara("yuzunyan", 17, ch("yuzunyan"), "ゆずにゃん"),
+  wara("yuzukapi", 20, ch("yuzukapi"), "ゆずかぴ"),
+];
+const ALL = [...KINDS, ...WARA];
 const STAGE = 390 / 330; // 部屋の 横 ÷ 縦
-const heightPct = (k: (typeof KINDS)[number]) => k.w * k.ratio * STAGE;
+const heightPct = (k: Piece) => k.w * k.ratio * STAGE;
 
 type Item = { uid: number; kind: Kind; x: number; b: number }; // x: 左端 %, b: 下端 %
 
@@ -39,10 +57,12 @@ const START: Item[] = [
   { uid: 4, kind: "andon", x: 35, b: 30 },
   { uid: 5, kind: "chabudai", x: 44, b: 7 },
   { uid: 6, kind: "rattan-chair", x: 72, b: 16 },
+  { uid: 7, kind: "yuzunyan", x: 52, b: 27 },
+  { uid: 8, kind: "yuzukapi", x: 8, b: 5 },
 ];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const spec = (k: Kind) => KINDS.find((q) => q.id === k)!;
+const spec = (k: Kind) => ALL.find((q) => q.id === k)!;
 
 export function RoomPlayground() {
   const stage = useRef<HTMLDivElement>(null);
@@ -121,7 +141,6 @@ export function RoomPlayground() {
         <Image src={BG.yadoRoom} alt="" fill sizes="(min-width: 600px) 560px, 100vw" className={s.bg} style={{ objectPosition: "50% 62%" }} />
         {items.map((it) => {
           const k = spec(it.kind);
-          const f = FURNITURE[it.kind];
           return (
             <button
               key={it.uid}
@@ -129,32 +148,43 @@ export function RoomPlayground() {
               data-play="item"
               className={`${s.item} ${sel === it.uid ? s.on : ""}`}
               style={{ left: `${it.x}%`, bottom: `${it.b}%`, width: `${k.w}%`, zIndex: 100 - Math.round(it.b) }}
-              aria-label={`${f.name}。ドラッグか矢印キーで動かせます`}
+              aria-label={`${k.name}。ドラッグか矢印キーで動かせます`}
               onPointerDown={(e) => onDown(e, it)}
               onPointerMove={onMove}
               onPointerUp={onUp}
               onPointerCancel={onUp}
               onKeyDown={(e) => onKey(e, it)}
             >
-              <Image src={f.src} alt="" sizes="140px" draggable={false} className={s.itemImg} />
+              <Image src={k.src} alt="" sizes="140px" draggable={false} className={s.itemImg} />
             </button>
           );
         })}
-        <CharacterImage id="yuzunyan" className={s.petA} sizes="120px" />
-        <CharacterImage id="yuzukapi" className={s.petB} sizes="110px" />
       </div>
 
       <p className={s.hint}>
-        <span className={s.nb}>家具をタップして置いて、</span>
+        <span className={s.nb}>家具もお湯わらしも、タップして置いて、</span>
         <span className={s.nb}>ドラッグで動かそう。</span>
       </p>
 
+      <p className={s.trayHead}>家具</p>
       <ul className={s.tray} aria-label="置ける家具（イメージ）">
         {KINDS.map((k) => (
           <li key={k.id}>
             <button type="button" data-play="pick" className={s.pick} onClick={() => add(k.id)}>
-              <Image src={FURNITURE[k.id].src} alt="" sizes="56px" className={s.pickImg} />
-              <span>{FURNITURE[k.id].name}</span>
+              <Image src={k.src} alt="" sizes="56px" className={s.pickImg} />
+              <span>{k.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <p className={s.trayHead}>お湯わらし</p>
+      <ul className={s.tray} aria-label="置けるお湯わらし（イメージ）">
+        {WARA.map((k) => (
+          <li key={k.id}>
+            <button type="button" data-play="pick" className={s.pick} onClick={() => add(k.id)}>
+              <Image src={k.src} alt="" sizes="56px" className={s.pickImg} />
+              <span>{k.name}</span>
             </button>
           </li>
         ))}
