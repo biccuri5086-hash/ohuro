@@ -96,7 +96,7 @@
 
 .hud {
   display: grid;
-  grid-template-columns: 1fr 58px 1fr;
+  grid-template-columns: 1fr 64px 1fr;
   align-items: stretch;
   gap: 6px;
 }
@@ -139,13 +139,15 @@
 }
 
 .turn small {
+  white-space: nowrap;
   font-size: 13.5px;
   font-weight: 800;
 }
 
 .turn b {
   font-family: var(--disp);
-  font-size: 24px;
+  white-space: nowrap;
+  font-size: 18px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -160,6 +162,26 @@
   font-style: normal;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+/* 体力バー：参考にした戦闘画面のように、太いバーの上に数字を重ねる */
+.bar.bigBar {
+  position: relative;
+  height: 20px;
+  margin-top: 3px;
+}
+
+.bigBar span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 3px rgb(20 26 69 / 0.75);
+  paint-order: stroke fill;
 }
 
 .weakRow {
@@ -201,8 +223,8 @@
   transition: width 0.35s ease;
 }
 
-.bossBar {
-  height: 16px;
+.bar.bossBar {
+  height: 20px;
   background:
     repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgb(255 255 255 / 0.7) calc(10% - 2px) 10%),
     #d9dcef;
@@ -402,8 +424,8 @@
 .allies {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin: 10px 0 0;
+  gap: 5px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
