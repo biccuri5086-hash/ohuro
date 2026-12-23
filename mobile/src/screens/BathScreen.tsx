@@ -17,6 +17,7 @@ import {
   normalizeTimeZone,
   parsePlannedTime,
 } from "../shared/app";
+import { homePreview } from "../shared/homePreview";
 import { Button } from "./LoginScreen";
 
 type BathRecordRow = {
@@ -37,7 +38,7 @@ function deviceTimeZone(): string {
   }
 }
 
-export function BathScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
+export function BathScreen({ supabase, session, home }: { home: boolean; supabase: SupabaseClient; session: Session }) {
   const userId = session.user.id;
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -159,12 +160,13 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>おふろ</Text>
+      <Text style={styles.title}>{home ? "ホーム" : "おふろ"}</Text>
+      {home && <Text>今日の入浴予定　{!loaded ? "読み込み中…" : loadFailed ? "取得できませんでした" : plannedTime ?? "未設定"}</Text>}
 
       {openRecord ? (
         <Button label="おふろから出た" onPress={() => finishBath(openRecord.id)} disabled={disabled} />
       ) : (
-        <Button label="いまからおふろに入る" onPress={startBath} disabled={disabled} />
+        <Button label="入浴を始める" onPress={startBath} disabled={disabled} />
       )}
 
       {message && (
@@ -174,6 +176,13 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       )}
       {loadFailed && <Button label="再読み込み" onPress={reload} disabled={busy} />}
 
+      {home ? (
+        <View style={styles.section}>
+          <Text style={styles.subtitle}>お湯わらし</Text>
+          <Text>{homePreview.pet}（仮）</Text>
+          <Text>コイン残高　{homePreview.coins} 枚（仮）</Text>
+        </View>
+      ) : <>
       <View style={styles.section}>
         <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>
         <TextInput
@@ -204,6 +213,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
         )}
         <Text style={styles.note}>記録は自己申告です。</Text>
       </View>
+      </>}
     </ScrollView>
   );
 }

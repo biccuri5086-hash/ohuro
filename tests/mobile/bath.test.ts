@@ -66,9 +66,12 @@ describe("入浴の記録の画面（#138）", () => {
 });
 
 describe("App の入口（#138）", () => {
-  it("ログイン後に入浴の記録の画面を最初に出す（ログイン前は出さない）", () => {
+  it("ログイン後にホームの入浴開始を最初に出す（ログイン前は出さない）", () => {
     const app = read("App.tsx");
-    expect(app).toMatch(/useState<Tab>\("bath"\)/);
+    expect(app).toMatch(/useState<Tab>\("ホーム"\)/);
+    expect(app).toContain("onPress={() => setTab(label)}");
+    expect(app).toContain('home={tab === "ホーム"}');
+    expect(app).toContain('["ホーム", "おふろ", "ガチャ", "マイホーム", "図鑑", "設定", "プロフィール"]');
     expect(app.indexOf("<BathScreen")).toBeGreaterThan(app.indexOf("<LoginScreen"));
     expect(app.indexOf("<BathScreen")).toBeGreaterThan(app.indexOf("} else if (!session) {"));
   });
