@@ -60,7 +60,7 @@ function SignedInScreens({ session }: { session: Session }) {
       <Text style={styles.prototype}>試作画面</Text>
       <View style={styles.fill}>
         {tab === "ホーム" || tab === "おふろ" ? (
-          <BathScreen home={tab === "ホーム"} supabase={supabase} session={session} />
+          <BathScreen key={tab} home={tab === "ホーム"} supabase={supabase} session={session} />
         ) : tab === "プロフィール" ? (
           <ProfileScreen supabase={supabase} session={session} />
         ) : (
