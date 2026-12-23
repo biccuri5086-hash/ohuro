@@ -212,6 +212,22 @@ describe("新LP（/yado）の文言", () => {
     expect(page).not.toContain("広告に使いません");
   });
 
+  it("ヘッダーのアプリ名は、ロゴ画像（代替テキストは「おふろクエスト」）で出し、文字では二重に出さない", () => {
+    expect(page).toContain("LOGO_WORDMARK");
+    expect(page).toContain('alt="おふろクエスト"');
+    // ヘッダーの中で、アプリ名の文字を、もう一度出さない（読み上げが2回にならない）
+    const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+    expect(header).not.toContain(">おふろクエスト<");
+  });
+
+  it("見出しのふち文字の共通の装飾（.heroTitle・.beatWord・.titleLight）が残っている", () => {
+    const css = readFileSync("src/app/yado/yado.module.css", "utf8");
+    const m = css.match(/\.heroTitle,\s*\.beatWord,\s*\.titleLight\s*\{([^}]*)\}/);
+    expect(m).not.toBeNull();
+    expect(m![1]).toContain("-webkit-text-stroke: 3px #3b1f4a");
+    expect(m![1]).toContain("text-shadow");
+  });
+
   it("おためしバトルは、タオルの説明（#key）のあと・湯宿の広がり（#yado）の前に置き、案内は「登録はいりません」", () => {
     const key = page.indexOf('id="key"');
     const battle = page.indexOf('id="battle"');

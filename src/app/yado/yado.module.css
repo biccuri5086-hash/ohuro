@@ -46,8 +46,7 @@
 /* ふち文字：暖かい黄色の文字を、濃い紫茶の太い縁と段差の影で囲む（絵と同じ「やわらかい茶系の線」の考え方） */
 .heroTitle,
 .beatWord,
-.titleLight,
-.logo {
+.titleLight {
   color: #ffe9a8;
   -webkit-text-stroke: 3px #3b1f4a;
   paint-order: stroke fill;
@@ -153,25 +152,12 @@
   margin-bottom: 18px;
 }
 
-.lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.logoImg {
-  width: 78px;
+/* アプリ名のロゴ画像（ヘッダー左上）。夜の背景に、紺の縁取りが映える */
+.wordmark {
+  width: 138px;
   height: auto;
   flex: none;
-  filter: drop-shadow(0 3px 0 rgb(59 31 74 / 0.55));
-}
-
-.logo {
-  font-family: var(--disp);
-  white-space: nowrap;
-  font-size: 19px;
-  letter-spacing: 0.04em;
-  -webkit-text-stroke-width: 5px;
+  filter: drop-shadow(0 3px 0 rgb(59 31 74 / 0.45));
 }
 
 .devText {

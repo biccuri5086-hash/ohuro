@@ -383,6 +383,26 @@
       "processing": "透明な余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換",
       "size": "526x560",
       "bytes": 58608
+    },
+    {
+      "id": "logo-wordmark",
+      "nameJa": "アプリ名ロゴ「おふろクエスト」（ふわふわの毛並みの文字・湯気・木桶・タオル）",
+      "file": "src/assets/lp2/logo-wordmark.webp",
+      "sha256": "ef248d4c056d10d0ad625a6e7a152da08a6206811b000ccda75c3d09c05f2e81",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-23",
+        "originalFile": "29.webp（チャットに添付）",
+        "originalSha256": "4010caadf25e4f815b35f7132340c9aed39dbe2babc0540f5da6066593d6d44f",
+        "originalSize": "1536x1024",
+        "promptTemplate": "所有者が用意したロゴ（ゆのすけの毛並みと温泉を合わせた案。ChatGPT 用の指示文は、私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）。商標の確認は未実施。"
+      },
+      "processing": "透明な余白を切り詰め、幅 720px の WebP（品質 88）に変換",
+      "size": "720x579",
+      "bytes": 92290
     }
   ]
 }
