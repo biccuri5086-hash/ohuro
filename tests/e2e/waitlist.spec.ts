@@ -81,10 +81,13 @@ test.describe("事前登録の流れ（G0-2 / G0-3 / G0-5）", () => {
     await page.goto("/");
     await submitSignup(page, email);
     const mail = await waitForEmail(email);
-    for (let i = 0; i < 2; i++) {
-      await page.goto(mail.confirmUrl);
-      await page.getByRole("button", { name: "登録を確認する" }).click();
-    }
+    await page.goto(mail.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    // 1 回目の送信（POST → 303 → 結果ページ）が完了するまで待つ。待たずに次の goto に進むと、
+    // 送信と遷移が競合し、どちらの確認が先に届くかがブラウザごとに変わる（Issue #179）
+    await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
+    await page.goto(mail.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
     await expect(page.locator("h1")).toHaveText("この登録は確認済みです");
   });
 
