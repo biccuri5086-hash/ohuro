@@ -14,7 +14,7 @@ import { BattleDemo } from "@/components/lp2/battle/Battle";
 import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
 import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
-import { BG, CHAR, PROP, LOGO } from "@/components/lp2/assets";
+import { BG, CHAR, PROP, LOGO_WORDMARK } from "@/components/lp2/assets";
 import { Ph } from "@/components/lp2/Ph";
 import { Portrait } from "@/components/lp2/battle/art";
 import s from "./yado.module.css";
@@ -54,10 +54,7 @@ export default function YadoLp() {
       <header className={s.hero}>
         <div className={s.inner}>
           <div className={s.topbar}>
-            <span className={s.lockup}>
-              <Image src={LOGO} alt="" width={78} height={86} priority className={s.logoImg} />
-              <span className={s.logo}>おふろクエスト</span>
-            </span>
+            <Image src={LOGO_WORDMARK} alt="おふろクエスト" width={150} height={121} priority className={s.wordmark} />
             <span className={s.devText}>
               <span className={s.nb}>開発中の</span>
               <span className={s.nb}>アプリです</span>
