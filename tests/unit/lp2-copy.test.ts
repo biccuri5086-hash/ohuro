@@ -254,4 +254,14 @@ describe("新LP（/yado）の文言", () => {
     expect(ui).toContain("登録はいりません");
     expect(ui).not.toContain("登録も写真もいりません");
   });
+  it("湯宿を試すでは、家具だけでなくお湯わらしも置いて動かせる（#217）", () => {
+    const play = readFileSync("src/components/lp2/RoomPlayground.tsx", "utf8");
+    for (const id of ["yuno", "awamoko", "mizuhane", "asahigitsune", "yuzunyan", "yuzukapi"]) {
+      expect(play, id).toContain(`wara("${id}"`);
+    }
+    // 固定の飾りだった2体も、動かせる（置いた物と同じ仕組み）
+    expect(play).not.toContain("petA");
+    expect(play).toContain('kind: "yuzunyan"');
+    expect(play).toContain("家具もお湯わらしも、タップして置いて、");
+  });
 });
