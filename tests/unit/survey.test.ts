@@ -42,4 +42,12 @@ describe("計測イベントの検査", () => {
     expect(isValidSessionId("short")).toBe(false);
     expect(isValidSessionId("a@b.c.d.e.f.g")).toBe(false);
   });
+
+  it("衣装の価格の質問は、決めた選択肢だけを受け付ける", () => {
+    expect(parseSurveyAnswers({ costume_price: "up_to_600" })).toEqual({ costume_price: "up_to_600" });
+    expect(parseSurveyAnswers({ costume_price: "over_1000" })).toEqual({ costume_price: "over_1000" });
+    expect(parseSurveyAnswers({ costume_price: "up_to_99999" })).toBeNull();
+    expect(parseSurveyAnswers({ costume_price: "__proto__" })).toBeNull();
+    expect(parseSurveyAnswers({ costume_price: ["up_to_600"] })).toBeNull();
+  });
 });
