@@ -41,11 +41,13 @@ export function CatalogScreen({ supabase, session }: { supabase: SupabaseClient;
       renderItem={({ item }) => {
         if (!data) return null;
         const status = ownershipOf(item, data);
+        const stateLabel = status === "owned" ? "出会った（仮対応）" : status === "unowned" ? "まだ出会っていない（仮対応）" : "所持品との対応が未設定";
+        const displayLabel = data.source === "preview" ? `見本・${stateLabel}` : stateLabel;
         return <View style={styles.card}>
-          <Image source={catalogArt[item.id]} style={[styles.art, status !== "owned" && styles.silhouette]} resizeMode="contain" />
+          <Image source={catalogArt[item.id]} style={[styles.art, status !== "owned" && styles.silhouette]} resizeMode="contain" accessible accessibilityLabel={`${item.name}・${displayLabel}${status === "owned" ? "" : "・シルエット"}`} />
           <Text style={styles.name}>{item.name}</Text>
           <Text>{item.tier === null ? "レア度 未設定" : `レア度 ${item.tier}（仮）`}</Text>
-          <Text>{status === "owned" ? "出会った（仮対応）" : status === "unowned" ? "まだ出会っていない（仮対応）" : "所持品との対応が未設定"}</Text>
+          <Text>{displayLabel}</Text>
         </View>;
       }}
     />
