@@ -12,7 +12,7 @@
       "gemini": ["codex", "claude"]
     },
     "minRemaining": 0.1,
-    "_branchRules": "Audit Gate（.github/audit-gate.json）がブランチごとに信頼する監査担当（D-039）。only: true のブランチでは、それ以外の AI を監査に選ばない。合わない監査担当を選んだときは、所有者が結果を確かめて audit:human-override を判断する",
+    "_branchRules": "Audit Gate（.github/audit-gate.json）がブランチごとに信頼する監査担当（D-039）。only: true のブランチでは、それ以外の AI を監査に選ばない。合わない監査担当を選んだときは、所有者が結果を確かめて audit:human-override を判断する。audit-gate.json との二重管理は、agents.<AI>.auditLogin（その AI の監査結果を投稿する GitHub ログイン）を介して tests/harness/agent-router.test.mjs が一致を確かめる",
     "branchRules": [
       { "prefix": "codex/", "gateTrusts": ["gemini"], "only": true },
       { "prefix": "", "gateTrusts": ["codex"], "only": false }
@@ -42,12 +42,14 @@
     "codex": {
       "label": "Codex",
       "branchPrefix": "codex/",
+      "auditLogin": "chatgpt-codex-connector[bot]",
       "billingEnvVars": ["OPENAI_API_KEY", "CODEX_API_KEY"],
       "launch": { "implement": "handoff-prompt", "audit": "github-comment" }
     },
     "gemini": {
       "label": "Gemini（Antigravity CLI）",
       "branchPrefix": "antigravity/",
+      "auditLogin": "biccuri5086-hash",
       "modelPattern": "gemini",
       "billingEnvVars": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
       "launch": { "implement": "handoff-prompt", "audit": "handoff-prompt" }
