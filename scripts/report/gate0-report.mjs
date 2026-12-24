@@ -483,6 +483,7 @@ export function renderReport({ rows, survey, generatedAt, surveyRows = [], testS
     `- 確認済み登録（合計）: ${int(total("signups_confirmed"))}`,
     ...(csvTotal ? [`- CSV の合計行（照合用）: 広告費 ${yen(csvTotal.spend)}・表示回数 ${int(csvTotal.impressions)}・クリック ${int(csvTotal.clicks)}`] : []),
     "",
+    ...renderByLp(rows),
     ...renderStages(rows),
     ...renderDaily(daily),
     ...render7Day(rows),
@@ -515,6 +516,30 @@ export function renderReport({ rows, survey, generatedAt, surveyRows = [], testS
 }
 
 /** 段階別の件数と通過率（広告別。分母は LP ビュー） */
+/** utm_content の末尾の目印（src/lib/waitlist/attribution.ts の LP_TAGS）から、/yado2 の記録かを調べる */
+export const isYado2 = (utmContent) => utmContent === "yado2" || utmContent.endsWith(".yado2");
+
+/** LP 別の内訳。/yado2 とほかの LP は登録の条件が違うため、登録率を混ぜて読まない（D-233-1） */
+function renderByLp(rows) {
+  const line = (label, list) => {
+    const lp = sumKnown(list.map((r) => r.lp_sessions)) ?? (list.length === 0 ? 0 : null);
+    const confirmed = sumKnown(list.map((r) => r.signups_confirmed)) ?? (list.length === 0 ? 0 : null);
+    const rate = rateProblem(confirmed, lp) ? NA : pct(confirmed / lp);
+    return `| ${label} | ${int(lp)} | ${int(confirmed)} | ${rate} |`;
+  };
+  return [
+    "## LP 別の内訳（D-233-1）",
+    "",
+    "| LP | LP訪問（セッション） | 確認済み登録 | 登録率（確認済み/LP訪問） |",
+    "|---|---|---|---|",
+    line("/yado2", rows.filter((r) => isYado2(r.utm_content))),
+    line("/yado2 以外", rows.filter((r) => !isYado2(r.utm_content))),
+    "",
+    "- `/yado2` には人数のおまけと登録者数の表示があり、登録の条件が違う。ほかの集計の「合計」は全 LP の合計なので、LP の登録率はこの表で分けて読む",
+    "",
+  ];
+}
+
 function renderStages(rows) {
   return [
     "## 段階別の件数と通過率（D-017）",
