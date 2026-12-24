@@ -340,7 +340,7 @@
 }
 
 .beat {
-  min-height: 190px;
+  min-height: 270px;
   background: var(--ai);
   color: #fff;
 }
@@ -360,6 +360,22 @@
   white-space: nowrap;
 }
 
+.beatNote {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  max-width: 88%;
+  margin-top: 10px;
+  text-wrap: balance;
+  padding: 7px 13px;
+  border-radius: 12px;
+  background: rgba(35, 20, 60, 0.68);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
 .beatArt {
   position: absolute;
   inset: 0;
@@ -374,23 +390,23 @@
 }
 
 .beat1 {
-  min-height: 165px;
+  min-height: 250px;
 }
 
 .beat2 {
-  min-height: 175px;
+  min-height: 260px;
 }
 
 .beat3 {
-  min-height: 240px;
+  min-height: 300px;
 }
 
 .beat4 {
-  min-height: 235px;
+  min-height: 330px;
 }
 
 .beat5 {
-  min-height: 190px;
+  min-height: 270px;
 }
 
 .b1Phone {
@@ -533,10 +549,10 @@
 }
 
 .footLogo {
-  margin: 0 0 8px;
-  font-family: var(--disp);
-  font-size: 18px;
-  color: #ffe9a8;
+  display: block;
+  width: 120px;
+  height: auto;
+  margin: 0 0 10px;
 }
 
 .title {
@@ -624,12 +640,38 @@
   color: var(--text);
 }
 
-.worldLead {
-  margin-top: 10px;
+.storyRows {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.storyRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--ai);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ai);
   font-size: 16px;
   font-weight: 700;
-  line-height: 1.7;
-  color: var(--ai);
+  line-height: 1.6;
+}
+
+.storyBad {
+  background: #f1e9fb;
+  border-color: #5a3a7a;
+}
+
+.storyThumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
 }
 
 .tri {
@@ -733,14 +775,6 @@
   background: #bcd9f6;
 }
 
-.storyLine {
-  display: block;
-}
-
-.storyLine + .storyLine {
-  margin-top: 6px;
-}
-
 .keyLead {
   margin-top: 10px;
   font-size: 15.5px;
@@ -794,6 +828,15 @@
 /* ---------- 5. 湯宿の広がり ---------- */
 .yado {
   padding: 40px 0 48px;
+}
+
+.flowLead {
+  margin: 14px 0 0;
+  font-family: var(--disp);
+  font-size: 19px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--ai);
 }
 
 .cuts {
@@ -1078,6 +1121,19 @@
 }
 
 /* 写真の説明の見出しは、ほかの見出しより控えめにする（目立たせすぎて身構える人がいたため） */
+/* 撮影のボーナスの名前（パシャリボーナス）。見出しの前に、名前の札として出す */
+.bonusName {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 3px 14px;
+  border: 2px solid #e8a53a;
+  border-radius: 999px;
+  background: #ffe9a8;
+  font-family: var(--disp);
+  font-size: 15px;
+  color: #7a3f06;
+}
+
 .keyTitle {
   margin: 0 0 14px;
   font-size: 20px;
