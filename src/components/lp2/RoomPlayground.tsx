@@ -8,6 +8,7 @@ import { BG, CHAR } from "@/components/lp2/assets";
 import { CHARACTERS, type CharacterId } from "@/components/lp/Characters";
 import { BATTLE_ART } from "@/components/lp2/battle/art";
 import { useCapeUnlocked } from "@/components/lp2/battle/demoState";
+import { isFull } from "./room-limits";
 import s from "./playground.module.css";
 
 // 「湯宿を試す」体験版（開発中のデモ）。家具を置いて動かすだけで、通信も記録もしない（端末の画面の中だけで動く）。
@@ -82,13 +83,16 @@ export function RoomPlayground() {
     );
 
   const add = (kind: Kind) => {
+    // 上限まで置いてあるときは増やさず、置いてある物を選ぶ（どこにあるか分かるように）
+    if (isFull(items, kind)) {
+      setSel(items.findLast((it) => it.kind === kind)?.uid ?? null);
+      return;
+    }
     const n = items.length;
     const uid = nextUid.current++;
     const k = spec(kind);
-    setItems((cur) => [
-      ...cur,
-      { uid, kind, x: clamp(34 + (n % 4) * 5, 0, 100 - k.w), b: clamp(12 + (n % 3) * 4, 0, 100 - heightPct(k)) },
-    ]);
+    const item: Item = { uid, kind, x: clamp(34 + (n % 4) * 5, 0, 100 - k.w), b: clamp(12 + (n % 3) * 4, 0, 100 - heightPct(k)) };
+    setItems((cur) => (isFull(cur, kind) ? cur : [...cur, item])); // 続けて速くタップしても上限を超えない
     setSel(uid);
   };
 
@@ -124,6 +128,25 @@ export function RoomPlayground() {
     if (sel === null) return;
     setItems((cur) => cur.filter((q) => q.uid !== sel));
     setSel(null);
+  };
+
+  const picker = (k: Piece) => {
+    const full = isFull(items, k.id);
+    return (
+      <li key={k.id}>
+        <button
+          type="button"
+          data-play="pick"
+          data-full={full || undefined}
+          className={s.pick}
+          aria-label={full ? `${k.name}。置いてあります。押すと選べます` : `${k.name}を置く`}
+          onClick={() => add(k.id)}
+        >
+          <Image src={k.src} alt="" sizes="56px" className={s.pickImg} />
+          <span>{k.name}</span>
+        </button>
+      </li>
+    );
   };
 
   return (
@@ -168,26 +191,12 @@ export function RoomPlayground() {
 
       <p className={s.trayHead}>家具</p>
       <ul className={s.tray} aria-label="置ける家具（イメージ）">
-        {KINDS.map((k) => (
-          <li key={k.id}>
-            <button type="button" data-play="pick" className={s.pick} onClick={() => add(k.id)}>
-              <Image src={k.src} alt="" sizes="56px" className={s.pickImg} />
-              <span>{k.name}</span>
-            </button>
-          </li>
-        ))}
+        {KINDS.map(picker)}
       </ul>
 
       <p className={s.trayHead}>お湯わらし</p>
       <ul className={s.tray} aria-label="置けるお湯わらし（イメージ）">
-        {WARA.map((k) => (
-          <li key={k.id}>
-            <button type="button" data-play="pick" className={s.pick} onClick={() => add(k.id)}>
-              <Image src={k.src} alt="" sizes="56px" className={s.pickImg} />
-              <span>{k.name}</span>
-            </button>
-          </li>
-        ))}
+        {WARA.map(picker)}
       </ul>
 
       <div className={s.actions}>
