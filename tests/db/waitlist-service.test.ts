@@ -358,3 +358,29 @@ describe("配信停止・削除（G0-3）", () => {
     expect((await svc.unsubscribe(tokenOf(sent[0]!.unsubscribeUrl), "unsubscribe")).status).toBe("unsubscribed");
   });
 });
+
+describe("LP に出す登録者数の集計（D-233-1）", () => {
+  it("確認まで終えた人だけを数え、未確認・配信停止・削除・テスト登録は数えない", async () => {
+    const svc = service();
+    const confirmed = async (email: string) => {
+      await svc.register(input({ email }));
+      const mail = sent.at(-1)!;
+      expect((await svc.confirm(tokenOf(mail.confirmUrl))).status).toBe("confirmed");
+      return mail;
+    };
+    expect(await svc.countConfirmedActive()).toBe(0);
+    await confirmed("a@ohuro-mail.jp");
+    const b = await confirmed("b@ohuro-mail.jp");
+    const c = await confirmed("c@ohuro-mail.jp");
+    await svc.register(input({ email: "unconfirmed@ohuro-mail.jp" }));
+    expect(await svc.countConfirmedActive()).toBe(3);
+
+    await svc.unsubscribe(tokenOf(b.unsubscribeUrl), "unsubscribe");
+    expect(await svc.countConfirmedActive()).toBe(2);
+    await svc.unsubscribe(tokenOf(c.unsubscribeUrl), "delete");
+    expect(await svc.countConfirmedActive()).toBe(1);
+
+    await sql`update waitlist.signups set is_test = true where email_normalized = 'a@ohuro-mail.jp'`;
+    expect(await svc.countConfirmedActive()).toBe(0);
+  });
+});

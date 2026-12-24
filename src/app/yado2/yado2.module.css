@@ -1,0 +1,1623 @@
+/* おふろクエスト 事前登録LP（/yado2）。ゼロから設計し直した版。
+   考え方: 絵本の紙芝居。夜の紺（#141a45）から、朝の紙の色（#fbf4e6）へ。文字は紙の札に載せ、絵の上に直接は載せない。
+   書体は2種類だけ: 見出し・場面の言葉 = Mochiy Pop One／本文 = Zen Maru Gothic。ふち文字・影文字は使わない。 */
+
+.page {
+  --yoru: #141a45;
+  --ai: #262c78;
+  --amber: #f4a73b;
+  --amber-deep: #b9741a;
+  --paper: #fbf4e6;
+  --paper-deep: #f3e7cf;
+  --text: #22283a;
+  --muted: #3f4862;
+  --disp: "Mochiy Pop One", "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+
+  max-width: 560px;
+  margin: 0 auto;
+  font-family: var(--body);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  background: var(--paper);
+  font-feature-settings: "palt";
+  line-break: strict;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  overflow-x: clip;
+}
+
+.page * {
+  box-sizing: border-box;
+}
+
+.page h1,
+.page h2,
+.page h3 {
+  font-family: var(--disp);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+.page :focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.nb {
+  display: inline-block;
+}
+
+.fill {
+  object-fit: cover;
+  z-index: 0;
+}
+
+/* 登録ボタン（共通部品）を、この LP の琥珀色にそろえる */
+.page :global(.button-primary) {
+  background: linear-gradient(180deg, #ffc468 0%, var(--amber) 100%);
+  color: var(--yoru);
+  border: 2px solid var(--yoru);
+  box-shadow: 0 3px 0 var(--amber-deep);
+  font-family: var(--body);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.page :global(.button-primary:active) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--amber-deep);
+}
+
+/* ───────── 共通の見出し ───────── */
+.h2 {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: 24px;
+  line-height: 1.45;
+  color: var(--ai);
+}
+
+.h2Light {
+  color: #ffe9a8;
+}
+
+.chip {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 10px;
+  padding: 3px 16px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--yoru);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* ───────── 1. 最初の画面 ───────── */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-bottom: 36px;
+  background: var(--yoru);
+}
+
+/* 1枚絵：上の約28%は、ロゴを重ねるための夜空 */
+.heroArt {
+  position: relative;
+  height: 304px;
+  overflow: hidden;
+}
+
+.heroArtImg {
+  object-position: 50% 30%;
+}
+
+.heroShade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 58% 20% at 50% 11%, rgb(20 26 69 / 0.82), rgb(20 26 69 / 0) 100%),
+    linear-gradient(180deg, rgb(20 26 69 / 0.72) 0%, rgb(20 26 69 / 0.2) 30%, rgb(20 26 69 / 0) 42%),
+    linear-gradient(0deg, rgb(20 26 69 / 0.55) 0%, rgb(20 26 69 / 0) 22%);
+}
+
+.logoBox {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  width: 168px;
+  margin: 0 auto;
+}
+
+.logo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgb(20 26 69 / 0.6));
+}
+
+.logoGlow {
+  position: absolute;
+  inset: -20% -25%;
+  background: radial-gradient(closest-side, rgb(255 196 104 / 0.5), rgb(255 196 104 / 0));
+}
+
+.steam {
+  position: absolute;
+  bottom: 62%;
+  width: 34px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0));
+  filter: blur(5px);
+  opacity: 0;
+}
+
+.steam1 {
+  left: 24%;
+}
+
+.steam2 {
+  left: 48%;
+}
+
+.steam3 {
+  left: 70%;
+}
+
+/* キャッチは、ロゴの真下に、ロゴの続きとして付ける（枠は細く、ロゴと同じ幅の帯） */
+.h1 {
+  margin: 0 0 2px;
+  color: var(--ai);
+  text-align: center;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.heroCard {
+  position: relative;
+  z-index: 2;
+  margin: 8px 10px 0;
+  padding: 10px 14px 8px;
+  border-radius: 22px;
+  background: rgb(251 244 230 / 0.97);
+  box-shadow: 0 12px 28px -10px rgb(20 26 69 / 0.7);
+}
+
+.genre {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: #7a4306;
+  letter-spacing: 0.06em;
+}
+
+.genre b {
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--amber);
+  color: var(--yoru);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+
+.bonusLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 2px 10px;
+  border-radius: 14px;
+  background: #fff1cf;
+  color: var(--ai);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.bonusLink img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex: none;
+}
+
+.bonusLink span {
+  flex: 1;
+}
+
+.devNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.devNote b {
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--ai);
+  color: #fff3d1;
+  font-size: 14px;
+}
+
+/* ───────── 2. 紙芝居（横にスワイプ） ───────── */
+.flow {
+  padding: 24px 0 10px;
+  background: var(--paper);
+}
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 9 / 9.4;
+  margin: 0 12px 24px;
+  border-radius: 26px;
+  box-shadow: 0 16px 28px -16px rgb(20 26 69 / 0.75);
+}
+
+/* 背景だけを丸く切り抜く。手前の絵は、枠からはみ出してよい（シール感をなくすため） */
+.bgClip {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--yoru);
+}
+
+/* 背景と手前の絵をなじませる：周りを少し暗く、真ん中に灯りの色 */
+.bgClip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgb(255 214 140 / 0.22), rgb(255 214 140 / 0) 70%),
+    linear-gradient(180deg, rgb(20 26 69 / 0.28) 0%, rgb(20 26 69 / 0) 30%, rgb(20 26 69 / 0) 55%, rgb(20 26 69 / 0.4) 100%);
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* 小物・キャラの縁に灯りの色を少し回し、足もとに影を落とす */
+.art img {
+  position: absolute;
+  height: auto;
+  filter: drop-shadow(0 0 1.5px rgb(255 236 190 / 0.9)) drop-shadow(0 9px 6px rgb(20 26 69 / 0.38));
+}
+
+/* 鍵は、枠の上にはみ出して、手前に飛び出す */
+
+/* かげの精も、枠の上にはみ出す */
+
+/* 5枚目：コインで、湯宿が変わる（左：よごれた湯宿／右：にぎやかな湯宿） */
+
+/* ───────── 3. まとめ ───────── */
+
+/* 流れの4つの絵：絵そのままを大きく見せる（丸い台座は外した） */
+
+/* 絵の足元の木の台座 */
+
+/* 試遊は、補助のボタン（線だけ）。登録ボタンが主役 */
+
+/* ───────── 4. パシャリボーナス ───────── */
+.pasha {
+  padding: 22px 0 28px;
+  background: var(--paper);
+}
+
+.pTowel {
+  left: 22%;
+  top: 6%;
+  width: 56%;
+  transform: rotate(-7deg);
+}
+
+.chip {
+  margin: 0 0 8px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--yoru);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+}
+
+/* 控えめなタグ：25%アップは、シールではなく、線だけのタグ */
+
+/* ───────── 5. 遊んでみよう ───────── */
+.play {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 30px 0 28px;
+  scroll-margin-top: 8px;
+}
+
+.play > div {
+  position: relative;
+  z-index: 1;
+}
+
+.play > .veil {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, #1b2260, #141a45);
+}
+
+.onDark {
+  padding: 0 16px;
+}
+
+.tabBar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0 12px 14px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(251 244 230 / 0.18);
+}
+
+.tab {
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff3d1;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.tabOn {
+  position: relative;
+  background: var(--amber);
+  color: var(--yoru);
+}
+
+.tabOn::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--yoru);
+}
+
+.paperPlay {
+  margin: 0 12px;
+  padding: 14px 0 12px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--text);
+}
+
+/* 共通の部品（湯宿を試す）の、押せる大きさの不足を、この LP の中だけで直す */
+.play :global([data-play="item"]) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* おためしバトルの最初のカード：白い箱をやめ、背景の絵に溶ける暗い紙に（共通の部品の見た目を、この LP の中だけで上書き） */
+.play :global(#battle-demo) > div:has(> .battleKey) {
+  border: 1px solid rgb(255 233 168 / 0.35);
+  background: rgb(20 26 69 / 0.6);
+  backdrop-filter: blur(3px);
+  box-shadow: none;
+  color: #fff8e6;
+}
+
+.play :global(#battle-demo) > div:has(> .battleKey) p {
+  color: #fff8e6;
+}
+
+.play :global(#battle-demo) > div:has(> .battleKey) p:first-child {
+  color: #ffe9a8;
+}
+
+/* ───────── 6. 世界観 ＋ 特典 ＋ 登録 ───────── */
+.night {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 28px 16px 24px;
+  scroll-margin-top: 8px;
+}
+
+.nightIn {
+  position: relative;
+  z-index: 1;
+}
+
+.h2Gap {
+  margin-top: 44px;
+}
+
+/* 1項目1行 */
+.lore {
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.lore li {
+  position: relative;
+  padding: 0 0 6px 20px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: #fff8e6;
+}
+
+.lore li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.75em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+/* 三すくみ：1列に大きく並べ、最後から最初へ戻る矢印をつける */
+.triWrap {
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+  aspect-ratio: 320 / 290;
+  margin: 0 auto;
+}
+
+.triArrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.triTop,
+.triLeft,
+.triRight {
+  position: absolute;
+}
+
+.triTop {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.triLeft {
+  bottom: 0;
+  left: 0;
+}
+
+.triRight {
+  right: 0;
+  bottom: 0;
+}
+
+.triNode {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 94px;
+}
+
+.triNode em {
+  padding: 0 14px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--yoru);
+}
+
+.triImg {
+  width: 90px;
+  height: 90px;
+  padding: 5px;
+  object-fit: contain;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, #f3ecff);
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.6);
+}
+
+.elW {
+  background: #9cc7f2;
+}
+
+.elH {
+  background: #ffc468;
+}
+
+.elF {
+  background: #c5e6ff;
+}
+
+.triNote {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff8e6;
+}
+
+.gifts {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+}
+
+.gift {
+  position: relative;
+  width: 150px;
+  margin: 0;
+  text-align: center;
+}
+
+.giftGlow {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 150px;
+  height: 150px;
+  margin-left: -75px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 214 140 / 0.55), rgb(255 214 140 / 0));
+}
+
+.giftImg {
+  position: relative;
+  width: 100px;
+  height: auto;
+  margin: 0 auto;
+  filter: drop-shadow(0 8px 6px rgb(0 0 0 / 0.4));
+}
+
+.gift figcaption {
+  position: relative;
+  display: grid;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #fff8e6;
+}
+
+.gift figcaption b {
+  font-size: 17px;
+  color: #ffe9a8;
+}
+
+.gift figcaption small {
+  font-size: 14px;
+}
+
+.plus {
+  margin-top: 40px;
+  font-family: var(--disp);
+  font-size: 26px;
+  color: var(--amber);
+}
+
+.asahi {
+  margin: 14px 0 26px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff8e6;
+}
+
+/* 人数のおまけ（予定）。フォームの下に、3つの小さな絵つきカードで置く */
+.extra {
+  margin: 20px 0 0;
+  color: #fff8e6;
+}
+
+.extra p {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.extra ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.extra li {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 10px 4px 10px;
+  border: 1px solid rgb(255 233 168 / 0.35);
+  border-radius: 16px;
+  background: rgb(20 26 69 / 0.55);
+  line-height: 1.45;
+}
+
+.extraArt {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 2px;
+}
+
+.extraArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.4));
+}
+
+.coin {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff0b0, #f4a73b 60%, #b9741a);
+  box-shadow:
+    inset 0 0 0 3px #e0952a,
+    inset 0 0 0 5px rgb(255 240 176 / 0.8),
+    0 4px 4px rgb(0 0 0 / 0.4);
+}
+
+.extra b {
+  font-family: var(--disp);
+  font-weight: 400;
+  font-size: 18px;
+  color: var(--amber);
+}
+
+.extra li > span:last-child {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.formBox {
+  padding: 20px 16px 16px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--text);
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  scroll-margin-top: 12px;
+}
+
+.formBox :global(.field-label) {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ai);
+}
+
+.formBox :global(.field-input) {
+  border-color: var(--ai);
+}
+
+.formBox :global(.field-group) {
+  margin-bottom: 14px;
+}
+
+.formBox :global(.consent-list) {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.formBox :global(.check-card input[type="checkbox"]) {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.formBox :global(.check-card) {
+  min-height: 56px;
+  padding: 12px 12px;
+  border-color: rgb(38 44 120 / 0.28);
+}
+
+.formBox :global(.check-card.is-optional) {
+  background: #f3f4fc;
+  border-color: rgb(38 44 120 / 0.18);
+}
+
+.formBox :global(.consent-badge) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.page :global(.sticky-cta-caption) {
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.formBox :global(.consent-badge.is-req) {
+  background: var(--amber);
+  color: #3b1f4a;
+}
+
+.formBox :global(.consent-badge.is-opt) {
+  background: #dfe2fa;
+  color: var(--ai);
+}
+
+.formBox :global(.field-help),
+.formBox :global(.form-note),
+.formBox :global(.check-text),
+.formBox :global(.form-error) {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.formBox :global(.form-note) {
+  margin-top: 12px;
+}
+
+.formBox :global(.form-error) {
+  color: #a32117;
+}
+
+/* ───────── 7. FAQ（カードにせず、細い線で区切る） ───────── */
+.faqSection {
+  padding: 22px 16px 12px;
+}
+
+.faq {
+  border-top: 1.5px solid rgb(38 44 120 / 0.2);
+}
+
+.faqItem {
+  border-bottom: 1.5px solid rgb(38 44 120 / 0.2);
+}
+
+.faqQ {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ai);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faqQ::-webkit-details-marker {
+  display: none;
+}
+
+.faqQ::after {
+  content: "＋";
+  flex: none;
+  color: var(--amber-deep);
+}
+
+.faqItem[open] .faqQ::after {
+  content: "－";
+}
+
+.faqA {
+  margin: 0;
+  padding: 0 4px 14px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+/* ───────── フッター ───────── */
+.footer {
+  padding: 24px 20px 64px; /* 下の固定の帯の高さぶん、末尾に余白 */
+  background: var(--yoru);
+  color: #d3d9ff;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.footer p {
+  margin: 0 0 8px;
+}
+
+.footLogo {
+  width: 110px;
+  height: auto;
+  margin: 0 auto 8px;
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  color: #ffe9a8;
+  text-decoration: underline;
+}
+
+/* ───────── 動き（「動きを減らす」設定のときは、すべて止める） ───────── */
+@media (prefers-reduced-motion: no-preference) {
+  .logo {
+    animation: logoIn 1.1s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+  }
+
+  .logoGlow {
+    animation: glow 2.4s ease-out both;
+  }
+
+  .steam {
+    animation: rise 2.2s ease-out both;
+  }
+
+  .steam1 {
+    animation-delay: 0.2s;
+  }
+
+  .steam2 {
+    animation-delay: 0.45s;
+  }
+
+  .steam3 {
+    animation-delay: 0.7s;
+  }
+
+  .h1 {
+    animation: fadeUp 0.6s 0.55s ease-out both;
+  }
+}
+
+@keyframes logoIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.82);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes glow {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.7);
+  }
+  35% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60px) scale(1.4);
+  }
+}
+
+@keyframes fadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .page {
+    box-shadow: 0 0 60px -20px rgb(20 26 69 / 0.5);
+  }
+}
+
+.waraLead {
+  margin: 0 auto 8px;
+  max-width: 320px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: #fff8e6;
+}
+
+/* ───────── 1.5 お湯わらしの説明（最初の画面のすぐ下） ───────── */
+.wara {
+  position: relative;
+  padding: 18px 16px 20px;
+  background: linear-gradient(180deg, var(--yoru) 0%, #1d2766 100%);
+}
+
+.waraIn {
+  position: relative;
+}
+
+/* ───────── 1.2 実際のゲーム画面 ───────── */
+
+/* 上の切れ込み（ノッチ） */
+
+/* パシャリ：絵はそのまま見せ、文は絵の下の別のカードに */
+.panelPhoto {
+  width: 70%;
+  max-width: 300px;
+  margin: 0 auto 18px;
+  aspect-ratio: 9 / 5.2;
+}
+
+.pashaCard {
+  margin: 0 12px;
+  padding: 14px 16px 12px;
+  border-radius: 20px;
+  background: var(--paper-deep);
+  box-shadow: 0 8px 18px -12px rgb(20 26 69 / 0.5);
+}
+
+.pashaCard .chip {
+  display: block;
+  width: fit-content;
+  margin: 0 0 8px;
+}
+
+/* 節の境目：上の色から下の色へ、約48pxかけて混ぜる */
+.blend {
+  position: relative;
+  z-index: 5;
+  height: 0;
+  pointer-events: none;
+}
+
+.blend::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -24px;
+  height: 48px;
+  background: linear-gradient(180deg, var(--a), var(--b));
+}
+
+/* 場面ごとに形を変える：平ら／斜め／波 */
+.blend_flat::before {
+  display: none;
+}
+
+.blend_slant::before {
+  top: -30px;
+  height: 60px;
+  background: linear-gradient(174deg, var(--a) 49.4%, var(--b) 50.6%);
+}
+
+/* 境目の絵：高さのある帯として、節と節のあいだに挟む（文字に重ならない）。
+   前後の節の余白に少しだけ食い込ませて、ページが伸びすぎないようにする。 */
+.blendHasArt {
+  height: auto;
+  margin: -14px 0;
+  background: linear-gradient(180deg, var(--a) 0 50%, var(--b) 50% 100%);
+}
+
+.blendArt {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 登録フォームの下：「仮」「予定」の凡例 */
+
+/* 下に付く帯：上にぼかしの余白をつくり、内容と重ならないように */
+.page :global(.sticky-cta) {
+  padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 0;
+  box-shadow: none;
+}
+
+.page :global(.sticky-cta-inner) {
+  gap: 1px;
+}
+
+.page :global(.sticky-cta-btn) {
+  min-height: 44px;
+  padding: 7px 20px;
+}
+
+.page :global(.sticky-cta)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -22px;
+  height: 22px;
+  background: linear-gradient(180deg, rgb(253 246 236 / 0), rgb(253 246 236 / 0.95));
+  pointer-events: none;
+}
+
+/* お湯わらしの名前 */
+.triName {
+  font-size: 15px;
+  line-height: 1.3;
+  color: #fff3d1;
+}
+
+/* 特典の前の、安心の3行（夜の背景に） */
+
+/* 同意文・注記：折り返しを、日本語として自然に（文言は共通の部品のまま） */
+.formBox :global(.check-text),
+.formBox :global(.form-note),
+.formBox :global(.field-help),
+.formBox :global(.form-error) {
+  text-wrap: wrap;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+  line-break: strict;
+}
+
+.formBox :global(.check-card) {
+  padding-right: 10px;
+}
+
+.formBox :global(.check-text) {
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+/* 遊んでみようの上の、実画面のサムネ */
+
+/* パシャリの1行説明 */
+
+/* 最初の画面：ジャンルのチップ（集める・育てる・戦う） */
+
+/* チェックは、カード全体を押せる（label 全体が対象） */
+.formBox :global(.check-card) {
+  cursor: pointer;
+}
+
+/* 最初の画面の直下の1行 */
+
+/* 実画面：枠は付けず、角丸の1枚絵に、細い縁と影だけ */
+
+/* 背景は、夜の紺〜紺紫のグラデーションと、クリームの2系統 */
+.play > .veil {
+  background: linear-gradient(180deg, #1b2260, #141a45);
+}
+
+.night::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, rgb(27 31 107 / 0.35) 0%, rgb(34 36 100 / 0.75) 100%);
+  pointer-events: none;
+}
+
+/* フッター */
+.footer {
+  padding: 18px 20px 58px;
+  background: #1d2766;
+  color: #e6eaff;
+}
+
+.footLogo {
+  width: 84px;
+}
+
+/* 下に付く帯：不透明の紺に、明るい文字 */
+.page :global(.sticky-cta) {
+  background: #141a45;
+  border-top: 1.5px solid rgb(244 167 59 / 0.6);
+}
+
+.page :global(.sticky-cta)::before {
+  display: none;
+}
+
+.page :global(.sticky-cta-caption) {
+  color: #fff3d1;
+  font-weight: 700;
+}
+
+/* おためしバトルの「バトル開始」：登録ボタン（オレンジ）と取り違えないよう、藍色の枠ボタンにする */
+/* 入口のカードの「バトル開始」だけ。遊び方の「はじめる」には効かせない（白地で見えなくなるため） */
+.page .battleKey ~ button {
+  border-color: #fff3d1;
+  background: transparent;
+  color: #fff3d1;
+  box-shadow: none;
+}
+
+/* ───────── ゲームの流れ：縦の1本（番号つき。4つとも一度に見える） ───────── */
+.vflow {
+  display: grid;
+  gap: 0;
+  max-width: 420px;
+  margin: 8px auto 4px;
+  padding: 0 16px;
+  list-style: none;
+}
+
+.vcard {
+  position: relative;
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 8px;
+  border: 2px solid rgb(244 167 59 / 0.4);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 10px 18px -14px rgb(20 26 69 / 0.7);
+}
+
+.vno {
+  position: absolute;
+  top: -10px;
+  left: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: var(--yoru);
+  font-family: var(--disp);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.vdisc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 84px;
+}
+
+.vplatform {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 88px;
+  height: auto;
+  transform: translateX(-50%);
+}
+
+.vimg {
+  position: relative;
+  z-index: 1;
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.vtext {
+  display: grid;
+  gap: 2px;
+}
+
+.vtext b {
+  font-family: var(--disp);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--ai);
+}
+
+.vtext span {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink, #2a2a4a);
+}
+
+.varrow {
+  display: grid;
+  place-items: center;
+  height: 26px;
+}
+
+.varrow i {
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--amber-deep, #c77a10);
+}
+
+/* 遊んでみようの下：登録へ戻る小さなリンク */
+.backToSignup {
+  margin: 14px 0 0;
+  text-align: center;
+}
+
+.backToSignup a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: #fff3d1;
+  font-size: 15.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* パシャリ：脱衣所の絵の、低い台の上にタオルをのせる */
+.panelPhoto {
+  aspect-ratio: 1 / 0.92;
+}
+
+.pTowel {
+  left: 30%;
+  top: 38%;
+  width: 40%;
+  transform: rotate(-4deg);
+}
+
+/* v24：読みやすさの手直し（濃さ・大きさ） */
+.genre {
+  font-size: 17.5px;
+  font-weight: 800;
+  color: #5c3204;
+}
+
+.extra p {
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.6;
+  color: #fff3d1;
+}
+
+.faqQ {
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(38 44 120 / 0.06);
+  margin-top: 8px;
+}
+
+.faqQ::after {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.faqItem[open] .faqQ {
+  background: rgb(38 44 120 / 0.1);
+}
+
+/* v25：フォームまでを短く。紺が続く節は、境目の絵を置かずにそのままつなぐ */
+.hero {
+  padding-bottom: 20px;
+}
+
+.asahi {
+  margin-bottom: 10px;
+}
+
+.night::after {
+  background: linear-gradient(180deg, rgb(27 31 107 / 0.35) 0%, rgb(34 36 100 / 0.75) 70%, #22246a 100%);
+}
+
+.pasha {
+  background: linear-gradient(180deg, #22246a, #1b2260);
+}
+
+.pashaSafe {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-top: 1.5px dashed rgb(38 44 120 / 0.25);
+  list-style: none;
+}
+
+.pashaSafe li {
+  position: relative;
+  padding-left: 26px;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ai);
+}
+
+.pashaSafe li::before {
+  content: "✓";
+  position: absolute;
+  left: 4px;
+  font-weight: 900;
+  color: var(--amber-deep);
+}
+
+.play {
+  padding-top: 14px;
+}
+
+/* おためしバトルの入口の絵：カードの上端いっぱいに */
+.battleKey {
+  position: relative;
+  display: block;
+  margin: -26px -18px 14px;
+  overflow: hidden;
+  border-radius: 19px 19px 0 0;
+}
+
+.battleKey img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 2.55;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+.battleKey small {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(20 26 69 / 0.75);
+  color: #fff8e6;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 遊んだあとの登録への戻り道：背景（.veil）の裏に隠れていたのを前に出し、押せるボタンの形にする */
+.backToSignup {
+  position: relative;
+  z-index: 1;
+  margin: 18px 16px 0;
+}
+
+.backToSignup a {
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffc468 0%, var(--amber) 100%);
+  color: var(--yoru);
+  text-decoration: none;
+}
+
+/* よくある質問：行に地色を付けたので、二重の線は消す */
+.faq,
+.faqItem {
+  border: 0;
+}
+
+.faqA {
+  padding: 10px 12px 14px;
+}
+
+/* v27 */
+.loop {
+  margin: 12px 0 6px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ai);
+}
+
+.extraArt {
+  height: 48px;
+  margin-bottom: 10px;
+}
+
+.extraArt img {
+  height: 48px;
+}
+
+.lore {
+  margin-bottom: 0;
+}
+
+.night {
+  padding-bottom: 8px;
+}
+
+/* 遊んでいる間は、操作ボタンのすぐ下の登録ボタンを隠す（押し間違いを防ぐ） */
+.play:has([data-playing="true"]) .backToSignup {
+  display: none;
+}
+
+/* 流れの説明は、言葉の途中で折り返さない */
+.vtext span {
+  white-space: pre-line;
+}
+
+/* v29 */
+.triImg {
+  padding: 1px;
+}
+
+.triLeft .triImg {
+  background: radial-gradient(closest-side, #eaf5ff, #8fc3f0);
+}
+
+.triTop .triImg {
+  background: radial-gradient(closest-side, #fff3dc, #f6bd6c);
+}
+
+.triRight .triImg {
+  background: radial-gradient(closest-side, #eefaff, #9adcf2);
+}
+
+/* v30 */
+.vkey {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  z-index: 2;
+  width: 38px;
+  height: auto;
+  transform: rotate(18deg);
+  filter: drop-shadow(0 2px 3px rgb(60 30 0 / 0.4));
+}
+
+/* 最初の絵の下端：紺へなじませ、カードを少し重ねる */
+.heroShade::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 70px;
+  background: linear-gradient(0deg, #141a45 0%, rgb(20 26 69 / 0) 100%);
+}
+
+.heroCard {
+  margin-top: -14px;
+}
+
+/* 最初のボタンから飛んできた人にも、特典が見えるように */
+.formGift {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: -6px 0 14px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: #ffefc9;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ai);
+}
+
+.formGift img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.pasha {
+  padding-top: 36px;
+}
+
+.pashaSafe {
+  margin-top: 6px;
+  padding-top: 8px;
+}
+
+/* 決着後は、結果の中に登録ボタンがあるので、下のボタンは出さない */
+.play:has([role="tabpanel"]:not([hidden]) [role="status"]) .backToSignup {
+  display: none;
+}
+
+.pasha .h2 .nb {
+  display: block;
+}
+
+/* v32：カギをかかげる絵（1024×985）を、切れないように縦横比どおりに見せる */
+.heroArt {
+  height: auto;
+  aspect-ratio: 1024 / 985;
+}
+
+.heroArtImg {
+  object-position: 50% 100%;
+}
+
+.town {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 14px;
+  border-radius: 18px;
+}
+
+.pashaWhy {
+  margin: 8px 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.65;
+  color: var(--ai);
+}
+
+.pashaWhy span {
+  display: block;
+}
+
+/* いまの登録者数（30人以上のときだけ出る）と、人数の数え方 */
+.extra .nowCount {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.nowCount b {
+  margin: 0 4px;
+  font-size: 30px;
+}
+
+.extraMore {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.extraMore summary {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.extra .extraMore p {
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}

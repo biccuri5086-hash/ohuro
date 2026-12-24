@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { captureUtm } from "@/lib/waitlist/attribution";
+import { captureUtm, withLpTag } from "@/lib/waitlist/attribution";
 import { CONSENT_TEXT_MARKETING } from "@/lib/waitlist/consent";
 import { isValidEmail, type Utm } from "@/lib/waitlist/validation";
 
@@ -37,7 +37,7 @@ export function SignupForm({ onEvent }: { onEvent?: (name: SignupFormEvent) => v
     } catch {
       storage = undefined;
     }
-    utm.current = captureUtm(window.location.search, storage);
+    utm.current = withLpTag(captureUtm(window.location.search, storage), window.location.pathname);
     // フォームが画面に入ったら1回だけ「フォーム表示」を記録（G0-5）
     const el = formRef.current;
     if (!el || !onEvent || typeof IntersectionObserver === "undefined") return;
