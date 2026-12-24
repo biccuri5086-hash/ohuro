@@ -464,10 +464,6 @@
   z-index: 1;
 }
 
-.h2Gap {
-  margin-top: 44px;
-}
-
 /* 1項目1行 */
 .lore {
   margin: 0 0 24px;
@@ -987,6 +983,12 @@
 
 .waraIn {
   position: relative;
+}
+
+/* 1.6 物語：お湯わらしの説明と同じ夜の色で続ける */
+.story {
+  padding: 24px 16px 26px;
+  background: #1d2766;
 }
 
 /* ───────── 1.2 実際のゲーム画面 ───────── */

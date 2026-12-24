@@ -25,8 +25,8 @@ describe("作り直した LP（/yado2）", () => {
     for (const bad of ["getUserMedia", 'type="file"', "fetch("]) expect(page, bad).not.toContain(bad);
   });
 
-  it("順番：お湯わらし → 流れ → 特典と登録 → 物語 → パシャリ → 遊ぶ → 質問", () => {
-    const order = ['id="wara-title"', 'id="flow-title"', 'id="signup-title"', 'id="signup"', 'id="world-title"', 'id="pasha-title"', 'id="play-title"', 'id="faq-title"'].map(at);
+  it("順番：お湯わらし → 物語 → 流れ → 特典と登録 → パシャリ → 遊ぶ → 質問", () => {
+    const order = ['id="wara-title"', 'id="world-title"', 'id="flow-title"', 'id="signup-title"', 'id="signup"', 'id="pasha-title"', 'id="play-title"', 'id="faq-title"'].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
