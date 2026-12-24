@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gacha from "@/assets/props/gacha.webp";
@@ -42,7 +43,10 @@ type Pop = {
 const nameOf = (id: AllyId | "boss") =>
   id === "boss" ? BOSS_SPEC.name : ALLY_SPECS.find((a) => a.id === id)!.name;
 
-export function BattleDemo() {
+/** 決着したら、結果の見出しが見える位置へ動かす（coachOnStage のときだけ） */
+const showResult = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: "center" });
+
+export function BattleDemo({ introArt, coachOnStage = false }: { introArt?: ReactNode; coachOnStage?: boolean } = {}) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [battle, setBattle] = useState<Battle>(newBattle); // ターン開始時の状態
   const [view, setView] = useState<Battle>(battle); // 見せている状態（1コマずつ進む）
@@ -159,7 +163,32 @@ export function BattleDemo() {
     setPhase("select");
   };
 
+  // あそびかた。coachOnStage のときは盤面の上に重ねる（盤面の下だと、最初の画面に入りきらないため）
+  const coach = (
+                <div className={s.coach}>
+                  <p className={s.coachTitle}>あそびかた</p>
+                  <ol className={s.coachSteps}>
+                    <li>光っているスキルのボタンを押す</li>
+                    <li>使う相手をタップ</li>
+                    <li>番人のHPを0にしたら勝ち！</li>
+                  </ol>
+                  <p className={s.coachHint}>
+                    <span className={s.nb}>番人は水属性。</span>
+                    <span className={s.nb}>お湯は水に強い！</span>
+                  </p>
+                  <p className={s.coachNote}>
+                    <span className={s.nb}>選ばないと、</span>
+                    <span className={s.nb}>8秒で通常攻撃になります。</span>
+                  </p>
+                  <button type="button" className={s.start} onClick={begin}>
+                    はじめる
+                  </button>
+                </div>
+  );
+
   const plan = bossPlan(battle);
+  // 最初の1手だけ、押すカードを1枚にしぼって光らせる（ほかのカードも押せる）
+  const firstMove = coachOnStage && log.length === 0;
   const targets = skillUser ? skillTargets(battle, skillUser) : [];
   const selecting = phase === "select" || phase === "target";
   const partyHp = view.allies.reduce((n, a) => n + Math.max(0, a.hp), 0);
@@ -173,14 +202,15 @@ export function BattleDemo() {
     if (a.usesLeft <= 0) return "使いきった";
     if (a.mp < SKILL_COST) return "MPたりない";
     if (skillTargets(battle, id).length === 0)
-      return id === "mizuhane" ? "回復なし" : "対象なし";
+      return id === "mizuhane" ? "まだ元気" : "対象なし";
     return "";
   };
 
   return (
-    <div className={s.wrap} id="battle-demo">
+    <div className={`${s.wrap} ${coachOnStage ? s.steady : ""}`} id="battle-demo" data-playing={phase !== "intro" && phase !== "over"}>
       {phase === "intro" ? (
         <div className={s.intro}>
+          {introArt}
           <p className={s.introTitle}>
             <span className={s.nb}>湯けむりの洞窟の</span>
             <span className={s.nb}>番人に挑もう！</span>
@@ -206,6 +236,7 @@ export function BattleDemo() {
               style={{ objectPosition: "50% 20%" }}
             />
             <div className={s.stageShade} />
+            {coachOnStage && phase === "ready" ? <div className={s.coachLayer}>{coach}</div> : null}
 
             {/* 上の帯：味方みんなのHP｜ターンと残り時間｜番人のHP */}
             <section className={s.hud} aria-label="戦況">
@@ -330,7 +361,7 @@ export function BattleDemo() {
 
             <ul className={s.log} aria-live="polite" aria-label="戦闘のようす">
               {log.length === 0 ? (
-                <li>作戦を立てよう。</li>
+                <li>{coachOnStage ? "まずは、光っている「あわもこ」を押そう。" : "作戦を立てよう。"}</li>
               ) : (
                 log.map((t, i) => <li key={`${i}-${t}`}>{t}</li>)
               )}
@@ -347,7 +378,7 @@ export function BattleDemo() {
                 const pickable = phase === "target" && targets.includes(a.id);
                 const why = reason(a.id);
                 const live = battle.allies.find((x) => x.id === a.id)!;
-                const ready = selecting && why === "";
+                const ready = selecting && why === "" && (!firstMove || a.id === "awamoko");
                 return (
                   <li
                     key={a.id}
@@ -421,25 +452,7 @@ export function BattleDemo() {
           {phase !== "over" && (
             <div className={s.controls}>
               {phase === "ready" ? (
-                <div className={s.coach}>
-                  <p className={s.coachTitle}>あそびかた</p>
-                  <ol className={s.coachSteps}>
-                    <li>光っているスキルのボタンを押す</li>
-                    <li>使う相手をタップ</li>
-                    <li>番人のHPを0にしたら勝ち！</li>
-                  </ol>
-                  <p className={s.coachHint}>
-                    <span className={s.nb}>番人は水属性。</span>
-                    <span className={s.nb}>お湯は水に強い！</span>
-                  </p>
-                  <p className={s.coachNote}>
-                    <span className={s.nb}>選ばないと、</span>
-                    <span className={s.nb}>8秒で通常攻撃になります。</span>
-                  </p>
-                  <button type="button" className={s.start} onClick={begin}>
-                    はじめる
-                  </button>
-                </div>
+                coachOnStage ? null : coach
               ) : phase === "target" && skillUser ? (
                 <div className={s.targetSheet}>
                   <p>
@@ -470,6 +483,9 @@ export function BattleDemo() {
                 </div>
               ) : (
                 <>
+                  {coachOnStage && canSkill && selecting && (
+                    <p className={s.autoText}>光っているカードを、1枚えらぼう。</p>
+                  )}
                   {!canSkill && selecting && (
                     <p className={s.autoText}>
                       使えるスキルがないので、自動で進みます
@@ -477,7 +493,7 @@ export function BattleDemo() {
                   )}
                   <button
                     type="button"
-                    className={s.normal}
+                    className={`${s.normal} ${coachOnStage ? s.normalQuiet : ""}`}
                     disabled={!selecting}
                     onClick={() => advance({ type: "normal" })}
                   >
@@ -493,6 +509,7 @@ export function BattleDemo() {
             <div
               className={`${s.result} ${battle.result === "win" ? s.win : s.lose}`}
               role="status"
+              ref={coachOnStage ? showResult : undefined}
             >
               {battle.result === "win" ? (
                 <>
@@ -521,7 +538,7 @@ export function BattleDemo() {
                 </>
               )}
               <div className={s.resultBtns}>
-                <a href="#yado" className={s.ghost}>
+                <a href="#yado" data-play-tab="yado" className={s.ghost}>
                   湯宿に帰る
                 </a>
                 <button type="button" className={s.ghost} onClick={start}>

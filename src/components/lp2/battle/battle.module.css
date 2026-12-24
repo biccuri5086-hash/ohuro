@@ -921,3 +921,39 @@
   line-height: 1.6;
   color: var(--ai, #262c78);
 }
+
+/* あそびかたを盤面の上に重ねる（coachOnStage のときだけ） */
+.coachLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  align-items: center;
+  padding: 12px;
+  background: rgb(20 26 69 / 0.72);
+}
+
+/* 「通常攻撃で進める」を控えめに（スキルのカードを主役にする。coachOnStage のときだけ） */
+.normal.normalQuiet {
+  border: 2px solid #fff3d1;
+  background: transparent;
+  box-shadow: none;
+  color: #fff3d1;
+}
+
+/* 記録が増えてもバリアが付いても、カードと下のボタンの位置が動かないように、最初から場所を空けておく */
+.steady .log {
+  min-height: 75px;
+}
+
+.steady .ally {
+  min-height: 246px;
+}
+
+.steady .autoText {
+  min-height: 21px;
+}
+
+.steady .skillChip small {
+  color: var(--muted);
+}
