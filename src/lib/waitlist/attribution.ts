@@ -29,3 +29,23 @@ export function captureUtm(search: string, storage: Pick<Storage, "getItem" | "s
     return fromUrl;
   }
 }
+
+/**
+ * /yado と混ぜずに集計する LP（D-233-1）。パス → utm_content の末尾に付ける目印。
+ * 目印は、訪問などのイベントと登録の両方に付ける。集計ビューは utm_content ごとなので、行が自然に分かれる
+ */
+const LP_TAGS: Readonly<Record<string, string>> = { "/yado2": "yado2" };
+const UTM_MAX = 100;
+
+export function lpTagFor(pathname: string): string | null {
+  const path = pathname.replace(/\/+$/, "");
+  return Object.hasOwn(LP_TAGS, path) ? LP_TAGS[path]! : null;
+}
+
+/** 目印のある LP なら utm_content を「元の値.目印」（UTM なしなら「目印」）にする。ほかの LP では何も変えない */
+export function withLpTag(utm: Utm, pathname: string): Utm {
+  const tag = lpTagFor(pathname);
+  if (!tag) return utm;
+  const content = utm.utm_content;
+  return { ...utm, utm_content: content ? `${content.slice(0, UTM_MAX - tag.length - 1)}.${tag}` : tag };
+}
