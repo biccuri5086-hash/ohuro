@@ -21,22 +21,23 @@ function run(policy: (b: Battle) => Action): Battle {
 const hp = (b: Battle, id: string) => b.allies.find((a) => a.id === id)!.hp;
 
 describe("おためしバトルの計算", () => {
-  it("属性の相性：水→お湯→泡→水は1.5倍、逆は0.75倍、同じは1倍", () => {
-    expect(elementMultiplier("water", "hot")).toBe(1.5);
-    expect(elementMultiplier("hot", "foam")).toBe(1.5);
-    expect(elementMultiplier("foam", "water")).toBe(1.5);
-    expect(elementMultiplier("hot", "water")).toBe(0.75);
-    expect(elementMultiplier("water", "foam")).toBe(0.75);
+  it("属性の相性：水→泡→お湯→水は1.5倍、逆は0.75倍、同じは1倍", () => {
+    expect(elementMultiplier("water", "foam")).toBe(1.5);
+    expect(elementMultiplier("foam", "hot")).toBe(1.5);
+    expect(elementMultiplier("hot", "water")).toBe(1.5);
+    expect(elementMultiplier("water", "hot")).toBe(0.75);
+    expect(elementMultiplier("foam", "water")).toBe(0.75);
+    expect(elementMultiplier("hot", "foam")).toBe(0.75);
     expect(elementMultiplier("water", "water")).toBe(1);
   });
 
-  it("最初のターン：全員満タンで、通常攻撃は 42・46・65、番人の通常攻撃はゆのすけに78", () => {
+  it("最初のターン：全員満タンで、通常攻撃は 85・46・33、番人の通常攻撃はゆのすけに47", () => {
     const b = newBattle();
     expect(b.allies.every((a) => a.hp === a.maxHp && a.mp === a.maxMp)).toBe(true);
     const { steps, end } = playTurn(b, { type: "normal" });
-    expect(steps.map((s) => s.fx?.n)).toEqual([42, 46, 65, 78]);
-    expect(end.boss.hp).toBe(1060 - 153);
-    expect(hp(end, "yuno")).toBe(270 - 78);
+    expect(steps.map((s) => s.fx?.n)).toEqual([85, 46, 33, 47]);
+    expect(end.boss.hp).toBe(950 - 164);
+    expect(hp(end, "yuno")).toBe(270 - 47);
     expect(end.turn).toBe(2);
   });
 
@@ -51,8 +52,12 @@ describe("おためしバトルの計算", () => {
     const end = run((b) => (b.turn === 3 ? { type: "skill", user: "awamoko", target: "yuno" } : { type: "normal" }));
     expect(end.result).toBe("win");
     expect(end.boss.hp).toBe(0);
-    expect(hp(end, "yuno")).toBe(0); // 途中で倒れても、最後の生存者が倒せば勝ち
-    expect(hp(end, "awamoko")).toBeGreaterThan(0);
+    expect(end.allies.every((a) => a.hp > 0)).toBe(true); // ゆのすけを守ると、6ターン目の大しぶきの前に倒せる
+    // 途中で倒れても、最後の生存者が倒せば勝ち
+    const last = run((b) => (b.turn === 1 ? { type: "skill", user: "awamoko", target: "mizuhane" } : { type: "normal" }));
+    expect(last.result).toBe("win");
+    expect([hp(last, "yuno"), hp(last, "awamoko")]).toEqual([0, 0]);
+    expect(hp(last, "mizuhane")).toBeGreaterThan(0);
   });
 
   it("通常攻撃だけだと、番人のHPがわずかに残って負ける", () => {
@@ -69,12 +74,15 @@ describe("おためしバトルの計算", () => {
 
   it("あわのまゆ：125まで吸収し、残りはHPから引く。バリアは次のターンにも続く", () => {
     const { end } = playTurn(newBattle(), { type: "skill", user: "awamoko", target: "yuno" });
-    // 番人の通常攻撃78をバリアが吸収し、HPは減らず、バリアは125→47に減って残る
+    // 番人の通常攻撃47をバリアが吸収し、HPは減らず、バリアは125→78に減って残る
     expect(hp(end, "yuno")).toBe(270);
-    expect(end.allies.find((a) => a.id === "yuno")!.barrier).toBe(BARRIER_CAP - 78);
+    expect(end.allies.find((a) => a.id === "yuno")!.barrier).toBe(BARRIER_CAP - 47);
     const next = playTurn(end, { type: "normal" }).end;
-    expect(next.allies.find((a) => a.id === "yuno")!.barrier).toBe(0); // 47を吸収して消える
-    expect(hp(next, "yuno")).toBe(270 - (78 - 47));
+    expect(next.allies.find((a) => a.id === "yuno")!.barrier).toBe(78 - 47);
+    expect(hp(next, "yuno")).toBe(270);
+    const third = playTurn(next, { type: "normal" }).end; // 3ターン目の岩くだき123。残り31を吸収して消える
+    expect(third.allies.find((a) => a.id === "yuno")!.barrier).toBe(0);
+    expect(hp(third, "yuno")).toBe(270 - (123 - 31));
   });
 
   it("スキルの対象：回復はHP65%以下だけ、バリアは付いていない味方だけ、MP・回数が尽きたら使えない", () => {
@@ -100,7 +108,7 @@ describe("おためしバトルの計算", () => {
     const b = newBattle();
     b.allies[0]!.hp = 100;
     const { end } = playTurn(b, { type: "skill", user: "mizuhane", target: "yuno" });
-    expect(hp(end, "yuno")).toBe(100 + 108 - 78); // 回復108のあと、番人の通常攻撃78を受ける
+    expect(hp(end, "yuno")).toBe(100 + 108 - 47); // 回復108のあと、番人の通常攻撃47を受ける
     const near = newBattle();
     near.allies[0]!.maxHp = 200;
     near.allies[0]!.hp = 130; // 65%ちょうどは対象。回復は残りの70だけ
@@ -111,8 +119,8 @@ describe("おためしバトルの計算", () => {
   it("ゆけむり隠し：次の単体攻撃を半分に、番人の次の攻撃を25%弱め、全体攻撃では消費しない", () => {
     const b = newBattle();
     const t1 = playTurn(b, { type: "skill", user: "yuno", target: "boss" });
-    // 弱体化（×0.75）と単体軽減（×0.5）が同時にかかる：通常攻撃 78 → 29
-    expect(hp(t1.end, "yuno")).toBe(270 - 29);
+    // 弱体化（×0.75）と単体軽減（×0.5）が同時にかかる：通常攻撃 47 → 18
+    expect(hp(t1.end, "yuno")).toBe(270 - 18);
     expect(t1.end.boss.weakened).toBe(false);
     expect(t1.end.allies[0]!.guard).toBe(false);
     // 全体攻撃（6ターン目）には軽減が適用されず、消費もされない
@@ -121,7 +129,7 @@ describe("おためしバトルの計算", () => {
     const r = playTurn(t6, { type: "normal" });
     expect(r.end.allies[0]!.guard).toBe(true);
     expect(r.steps.find((s) => s.fx?.target === "yuno" && s.fx.kind === "dmg" && s.text.includes("大しぶき"))?.fx?.n).toBe(
-      Math.round(((134 * 3 * 100) / 180) * 1.5),
+      Math.round(((160 * 3 * 100) / 180) * 0.75),
     );
   });
 
