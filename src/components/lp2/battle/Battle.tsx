@@ -430,7 +430,7 @@ export function BattleDemo() {
                   </ol>
                   <p className={s.coachHint}>
                     <span className={s.nb}>番人は水属性。</span>
-                    <span className={s.nb}>泡は水に強い！</span>
+                    <span className={s.nb}>お湯は水に強い！</span>
                   </p>
                   <p className={s.coachNote}>
                     <span className={s.nb}>選ばないと、</span>

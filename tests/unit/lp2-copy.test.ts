@@ -211,8 +211,8 @@ describe("新LP（/yado）の文言", () => {
     for (const part of ["湯けむりから生まれた、", "湯宿の小さな住人たち。", "近ごろ、水を汚す", "「かげの精」が暴れ、", "町はお風呂どころではない…！", "ゆのすけたちと町を直し、", "元凶を倒そう。"]) {
       expect(page, part).toContain(part);
     }
-    // 三すくみ（水→お湯→泡→水）の図。バトル仕様書の相性と同じ向き
-    expect(page).toContain("属性は三すくみ。水はお湯に強く、お湯は泡に強く、泡は水に強い。");
+    // 三すくみ（水→泡→お湯→水）の図。D-016 とおためしバトルの相性と同じ向き
+    expect(page).toContain("属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。");
     // 入らないと町が汚れる、のような責める・焦らせる言い方はしない
     for (const bad of ["入らないと", "入らなかったら", "さぼると"]) {
       expect(page, bad).not.toContain(bad);
@@ -227,9 +227,9 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("撮らなくてもOK");
     expect(page).toContain("写真は端末の外に出しません");
     const ui = readFileSync("src/components/lp2/battle/Battle.tsx", "utf8");
-    // 属性の相性（仕様書 §6：水→お湯→泡→水）をあそびかたで一言だけ見せる
+    // 属性の相性（D-016：水→泡→お湯→水）をあそびかたで一言だけ見せる
     expect(ui).toContain("番人は水属性。");
-    expect(ui).toContain("泡は水に強い！");
+    expect(ui).toContain("お湯は水に強い！");
   });
 
   it("登録欄の近くに、お知らせの頻度・解除・メールの使い道（プライバシーポリシーに沿う）を短く書く", () => {
