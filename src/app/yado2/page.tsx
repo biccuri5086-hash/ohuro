@@ -203,6 +203,19 @@ export default async function Yado2Lp() {
           <p className={s.triNote}>矢印の先に、強い。</p>
         </div>
       </section>
+
+      {/* ───── 1.6 物語（だれの話かを知ったすぐ後に。カギの理由が、次の「流れ」へつながる） ───── */}
+      <section className={s.story} aria-labelledby="world-title">
+        <h2 id="world-title" className={`${s.h2} ${s.h2Light}`}>
+          おふろクエストの物語
+        </h2>
+        <Image src={STORY_TOWN} alt="夜の温泉の町。左半分は洞窟の番人の黒いもやに包まれ、右の手前から、ゆのすけが町を見つめている（開発中のイメージ）" sizes="(min-width: 600px) 520px, 100vw" className={s.town} />
+        <ul className={s.lore}>
+          <li>「やみの精」が、町のお湯をよごしている。</li>
+          <li>すみかの夜の洞窟へ行くには、カギが必要。</li>
+          <li>「湯の力」で、町を取り戻そう。</li>
+        </ul>
+      </section>
       <Seam from="#1d2766" to="#fbf4e6" shape="flat" art={DIVIDER.roofSteam} />
 
       {/* ───── 2. ゲームの流れ：1本の縦の流れ（全部が一度に見える） ───── */}
@@ -277,16 +290,6 @@ export default async function Yado2Lp() {
             <TrackedSignupForm />
           </div>
           <Milestones count={signupCount} />
-
-          <h2 id="world-title" className={`${s.h2} ${s.h2Light} ${s.h2Gap}`}>
-            おふろクエストの物語
-          </h2>
-          <Image src={STORY_TOWN} alt="夜の温泉の町。左半分は洞窟の番人の黒いもやに包まれ、右の手前から、ゆのすけが町を見つめている（開発中のイメージ）" sizes="(min-width: 600px) 520px, 100vw" className={s.town} />
-          <ul className={s.lore}>
-            <li>「やみの精」が、町のお湯をよごしている。</li>
-            <li>すみかの夜の洞窟へ行くには、カギが必要。</li>
-            <li>「湯の力」で、町を取り戻そう。</li>
-          </ul>
         </div>
       </section>
 
