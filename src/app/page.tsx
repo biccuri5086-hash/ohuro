@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import gacha from "@/assets/props/gacha.webp";
 import { CharacterImage, type CharacterId } from "@/components/lp/Characters";
 import { FurnitureImage, type FurnitureId } from "@/components/lp/Furniture";
+import { REWARD_LP_LINE } from "@/lib/waitlist/reward";
 import { CoinIcon, PhoneIcon, TowelIcon } from "@/components/lp/Illustrations";
 import { NorenIntro } from "@/components/lp/NorenIntro";
 import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
@@ -347,6 +348,7 @@ export default function Home() {
           </p>
         </div>
 
+        <p className="signup-condition">{REWARD_LP_LINE}</p>
         <TrackedSignupForm />
       </section>
 

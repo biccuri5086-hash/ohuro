@@ -1043,6 +1043,16 @@ h3 {
   color: var(--ink-soft);
 }
 
+/* 特典の対象になる条件（#258） */
+.signup-condition {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
 .signup-done {
   padding: 18px 16px;
   background: #eaf7ee;
