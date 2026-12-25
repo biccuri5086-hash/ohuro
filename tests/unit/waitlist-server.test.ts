@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { buildConfirmationEmail, createConsoleSender, createResendSender, maskEmail, redactUrlSecrets } from "@/server/waitlist/email";
 import {
@@ -167,5 +168,23 @@ describe("リクエスト検査", () => {
   it("x-forwarded-for の先頭を送信元とする", () => {
     expect(clientKeyFrom(new Headers({ "x-forwarded-for": "203.0.113.5, 10.0.0.1" }))).toBe("203.0.113.5");
     expect(clientKeyFrom(new Headers())).toBe("unknown");
+  });
+});
+
+describe("公開時期の表記（D-191-1 の「2027年春ごろ予定」に合わせる。#251）", () => {
+  const when = "公開は2027年春ごろの予定です（変わる場合があります）。";
+
+  it("確認メール（テキスト版・HTML版）", () => {
+    const m = buildConfirmationEmail("https://ohuro.example/confirm?token=c", "https://ohuro.example/unsubscribe?token=u", { operatorName: "運営", contact: "a@example.com" });
+    for (const body of [m.text, m.html]) {
+      expect(body).toContain(when);
+      expect(body).not.toContain("公開日は未定");
+    }
+  });
+
+  it("登録完了の画面", () => {
+    const page = readFileSync(new URL("../../src/app/confirm/result/page.tsx", import.meta.url), "utf8");
+    expect(page).toContain(when);
+    expect(page).not.toContain("公開日は未定");
   });
 });

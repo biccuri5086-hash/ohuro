@@ -24,7 +24,7 @@ export function buildConfirmationEmail(confirmUrl: string, unsubscribeUrl: strin
     "",
     "このメールに心当たりがない場合は、何もしないでください。確認されない登録は完了しません。",
     "",
-    "おふろクエストは開発中のサービスです。公開日は未定です。",
+    "おふろクエストは開発中のサービスです。公開は2027年春ごろの予定です（変わる場合があります）。",
     "",
     "配信停止・登録データの削除はこちら:",
     unsubscribeUrl,
@@ -39,7 +39,7 @@ export function buildConfirmationEmail(confirmUrl: string, unsubscribeUrl: strin
 <p><a href="${esc(confirmUrl)}" style="display:inline-block;padding:12px 20px;background:#2b7bb9;color:#fff;border-radius:8px;text-decoration:none">確認ページを開く</a></p>
 <p style="font-size:12px;color:#555">ボタンが開けない場合: ${esc(confirmUrl)}</p>
 <p>このメールに心当たりがない場合は、何もしないでください。確認されない登録は完了しません。</p>
-<p>おふろクエストは開発中のサービスです。公開日は未定です。</p>
+<p>おふろクエストは開発中のサービスです。公開は2027年春ごろの予定です（変わる場合があります）。</p>
 <p style="font-size:12px;color:#555">配信停止・登録データの削除: <a href="${esc(unsubscribeUrl)}">${esc(unsubscribeUrl)}</a></p>
 <hr><p style="font-size:12px;color:#555">送信者: ${esc(sender.operatorName)}<br>お問い合わせ: ${esc(sender.contact)}</p>
 </body></html>`;
