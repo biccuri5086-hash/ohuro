@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const MESSAGES: Record<string, { title: string; body: string }> = {
   confirmed: {
     title: "事前登録が完了しました",
-    body: "ありがとうございます。おふろクエストの公開が決まったら、登録したメールアドレスにお知らせします。公開日は未定です。",
+    body: "ありがとうございます。おふろクエストの公開が決まったら、登録したメールアドレスにお知らせします。公開は2027年春ごろの予定です（変わる場合があります）。",
   },
   already_confirmed: {
     title: "この登録は確認済みです",
