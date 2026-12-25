@@ -60,34 +60,43 @@ def pulls(coins):
 
 
 def simulate(bathes, days=180, photo=0.5):
-    total = streak = areas = boss = week = 0
+    """アプリは毎日開く前提。ログイン日数と入浴日数は別々に数える。"""
+    logins = baths = login_streak = bath_streak = areas = boss = week = 0
     done = set()
     coins = dict(bath=0.0, mission=0, battle=0)
     wins_total = 0
+
+    def streak_reward(kind, length):
+        if length in STREAK and (kind, length) not in done:
+            done.add((kind, length))
+            coins["mission"] += STREAK[length]
+
     for d in range(days):
         if d % 7 == 0:
             week = 0
         if d == 0:
             coins["mission"] += ONE * 2  # 初めてのバトル・初めての強化
+        logins += 1
+        login_streak += 1
+        coins["mission"] += cumulative(logins)  # 累計ログイン
+        streak_reward("login", login_streak)  # 連続ログイン
         if bathes(d):
-            total += 1
-            streak += 1
+            baths += 1
+            bath_streak += 1
             week += 1
             coins["bath"] += 1000 + 250 * photo
-            if total == 1:
+            if baths == 1:
                 coins["mission"] += TEN
-            coins["mission"] += cumulative(total) * 2  # 累計ログインと累計入浴
-            if streak in STREAK and streak not in done:
-                done.add(streak)
-                coins["mission"] += STREAK[streak] * 2  # 連続ログインと連続入浴
+            coins["mission"] += cumulative(baths)  # 累計入浴
+            streak_reward("bath", bath_streak)  # 連続入浴
             if week == 4:
                 coins["mission"] += ONE
-            if total % 5 == 0 and areas < 6:
+            if baths % 5 == 0 and areas < 6:
                 areas += 1
                 coins["mission"] += ONE + (TEN if areas == 6 else 0)
             wins = 5
         else:
-            streak = 0
+            bath_streak = 0
             wins = 1
         coins["battle"] += wins * 20
         wins_total += wins
