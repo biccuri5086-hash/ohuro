@@ -113,15 +113,15 @@ describe("public.bath_plans・bath_records（Issue #119）", () => {
     const r = await asUser(sql, alice, async (tx) => {
       await tx`select public.set_bath_plan(${"23:50"}::time, ${tz})`;
       const [row] = await tx`
-        select rec.*, (now() at time zone ${tz})::date as local_today
+        select rec.*, ((now() at time zone 'Asia/Tokyo') - interval '4 hours')::date as app_day
         from public.record_bath_start(${tz}) rec`;
       return row!;
     });
     // 0 時台に実行していることの確認（テストの前提）
     expect(r.delay_seconds).toBeGreaterThan(0);
     expect(r.delay_seconds).toBeLessThan(70 * 60 + 5);
-    const yesterday = new Date((r.local_today as Date).getTime() - 24 * 3600 * 1000);
-    expect((r.bath_date as Date).toISOString().slice(0, 10)).toBe(yesterday.toISOString().slice(0, 10));
+    // 入浴日は予定の日付ではなく、日本時間の朝 4 時区切り（D-263-3）。境目の確認は bath-day.test.ts
+    expect((r.bath_date as Date).toISOString().slice(0, 10)).toBe((r.app_day as Date).toISOString().slice(0, 10));
   });
 
   it("同じ入浴日に二度押しても、記録は 1 件で開始時刻は変わらない", async () => {
