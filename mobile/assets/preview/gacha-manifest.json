@@ -1,0 +1,26 @@
+[
+  {
+    "source": "src/assets/characters/asahigitsune.webp",
+    "ledger": "art/characters.json",
+    "ledgerKey": "characters",
+    "sourceSha256": "ca3af287dc66bd0db8bb5b32db9814b083803c567f98212f75c2dd566d588f39",
+    "asset": "mobile/assets/preview/asahigitsune.png",
+    "sha256": "a6ffacc5e06bae5d1d22de96d3eafe24363c6c07bd09eaa57f574232cebc6db7"
+  },
+  {
+    "source": "src/assets/furniture/furoisu.webp",
+    "ledger": "art/furniture.json",
+    "ledgerKey": "furniture",
+    "sourceSha256": "ea84424797518407d650d548f6f06d1a03d10e01de24d0a9ec4e386773e5a030",
+    "asset": "mobile/assets/preview/furoisu.png",
+    "sha256": "3f069d3bfd17dbe1e7505ee145228757f9425c9b4b989a626a96a8d9dc81b73a"
+  },
+  {
+    "source": "src/assets/props/gacha.webp",
+    "ledger": "art/props.json",
+    "ledgerKey": "props",
+    "sourceSha256": "5d123733e304fe4be4da55d01825c87c53644a4da3faff114041e151ad062b53",
+    "asset": "mobile/assets/preview/gacha.png",
+    "sha256": "93bff9d2fae2b9227a07c62d614f721cfce19b6412b9849b1723df212b905715"
+  }
+]
