@@ -1,0 +1,50 @@
+[
+  {
+    "source": "src/assets/lp2/bg-yado-room.webp",
+    "ledger": "art/lp2.json",
+    "ledgerKey": "assets",
+    "sourceSha256": "2c3d816e2215544c90275ce891cd83e2783d21ad312e7fc81397a5362ccf5ce6",
+    "asset": "mobile/assets/preview/home/bg-yado-room.png",
+    "sha256": "c740e16638b85b61ba3cf90a18846fce74c6f15aab6ebaad6185f63527514ae7"
+  },
+  {
+    "source": "src/assets/characters/asahigitsune.webp",
+    "ledger": "art/characters.json",
+    "ledgerKey": "characters",
+    "sourceSha256": "ca3af287dc66bd0db8bb5b32db9814b083803c567f98212f75c2dd566d588f39",
+    "asset": "mobile/assets/preview/home/asahigitsune.png",
+    "sha256": "a6ffacc5e06bae5d1d22de96d3eafe24363c6c07bd09eaa57f574232cebc6db7"
+  },
+  {
+    "source": "src/assets/furniture/furoisu.webp",
+    "ledger": "art/furniture.json",
+    "ledgerKey": "furniture",
+    "sourceSha256": "ea84424797518407d650d548f6f06d1a03d10e01de24d0a9ec4e386773e5a030",
+    "asset": "mobile/assets/preview/home/furoisu.png",
+    "sha256": "2bd761b0221c1c291541b37eabc181b302add3f161927e8b9cf45820ad51d318"
+  },
+  {
+    "source": "src/assets/furniture/kago.webp",
+    "ledger": "art/furniture.json",
+    "ledgerKey": "furniture",
+    "sourceSha256": "dc463da40c57eccc2c9c5f7558b76786f17e7c7eab04db2e3811fbb2cdd0fb87",
+    "asset": "mobile/assets/preview/home/kago.png",
+    "sha256": "972101c6fecd2814805f7233aac195a07f17cfd2d83733c3ca5dc6959cd1da0f"
+  },
+  {
+    "source": "src/assets/furniture/tansu.webp",
+    "ledger": "art/furniture.json",
+    "ledgerKey": "furniture",
+    "sourceSha256": "f779ef18e705ab0f7a0c96534155636ee9d1fe77710349956e81eca2fa294db7",
+    "asset": "mobile/assets/preview/home/tansu.png",
+    "sha256": "0265b622a5b81ad9148ecaefe3e9da3f13849c1f5beb9cf7548ba5a22a4e8e3d"
+  },
+  {
+    "source": "src/assets/furniture/marumado.webp",
+    "ledger": "art/furniture.json",
+    "ledgerKey": "furniture",
+    "sourceSha256": "020400e7ad66897b6d439f7f567f9bd30296a7c81944269af431c28e888a00f4",
+    "asset": "mobile/assets/preview/home/marumado.png",
+    "sha256": "d8110fff4db8dc7f8c1355b0db98a97edc01f97c19dccdc57dfa9b5bb28dae8b"
+  }
+]
