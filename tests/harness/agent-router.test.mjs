@@ -6,21 +6,30 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   assessSnapshot,
+  fetchAgyUsage,
   fetchCodexAppServer,
   fromClaudeRateLimitEvent,
   fromClaudeStatusline,
   fromCodexRateLimits,
+  killTree,
   latestClaudeRateLimitEvent,
+  launchSpec,
   parseAgyUsage,
 } from "../../scripts/harness/agent-quota.mjs";
+import { auditorsFor } from "../../scripts/harness/audit-gate.mjs";
 import {
   acquireLock,
+  auditBranch,
   billingBlockers,
   branchMatches,
+  branchRule,
   findOverlaps,
   isLimitMessage,
   newState,
+  parseAuditCounts,
   parseHandoffState,
+  parseNameOnlyZ,
+  parsePorcelainZ,
   releaseLock,
   renderHandoff,
   selectAuditor,
@@ -370,12 +379,12 @@ describe("残量の取得と評価（模擬データ）", () => {
 
   it("模擬 Codex App Server と JSONL でやり取りできる・失敗や無応答は不明（null）", async () => {
     const fake = fileURLToPath(new URL("./fixtures/fake-codex-app-server.mjs", import.meta.url));
-    const ok = await fetchCodexAppServer({ command: process.execPath, args: [fake, "ok"], timeoutMs: 5000 });
+    const ok = await fetchCodexAppServer({ command: process.execPath, args: [fake, "ok"], timeoutMs: 5000, viaCmd: false });
     expect(ok.windows.map((w) => w.window)).toEqual(["short-300m", "weekly-10080m"]);
     expect(ok.windows[1].remaining).toBeCloseTo(0.36);
-    expect(await fetchCodexAppServer({ command: process.execPath, args: [fake, "error"], timeoutMs: 5000 })).toBeNull();
-    expect(await fetchCodexAppServer({ command: process.execPath, args: [fake, "silent"], timeoutMs: 300 })).toBeNull();
-    expect(await fetchCodexAppServer({ command: "/nonexistent/codex", timeoutMs: 1000 })).toBeNull();
+    expect(await fetchCodexAppServer({ command: process.execPath, args: [fake, "error"], timeoutMs: 5000, viaCmd: false })).toBeNull();
+    expect(await fetchCodexAppServer({ command: process.execPath, args: [fake, "silent"], timeoutMs: 300, viaCmd: false })).toBeNull();
+    expect(await fetchCodexAppServer({ command: "/nonexistent/codex", timeoutMs: 1000, viaCmd: false })).toBeNull();
   });
 
   it("Antigravity CLI の usage: 対象モデル群の行だけを読み、意味が決まらない行は使わない", () => {
@@ -414,37 +423,284 @@ describe("残量の取得と評価（模擬データ）", () => {
     expect(parseAgyUsage(["Model  Quota", "Gemini 3 Pro  80%"].join("\n"), { observedAt: NOW_ISO }).windows).toEqual([]);
   });
 
+  it("Antigravity CLI の usage: 別のモデル群の行・注記が見出しの意味を上書きしない", () => {
+    // 見出しは「Left」。数字のある別のモデル群の行（used を含む）や注記で「使用」に変わらない
+    const text = [
+      "Model group        Limit     Left    Resets",
+      "Claude/GPT         5h        used 90%",
+      "Credits used this month: 12",
+      "Gemini 3 Pro       5h        42%     2026-12-12T15:00Z",
+    ].join("\n");
+    const w = parseAgyUsage(text, { observedAt: NOW_ISO }).windows;
+    expect(w).toHaveLength(1);
+    expect(w[0].remaining).toBeCloseTo(0.42);
+    // 意味のない見出し（新しい表）では、前の表の意味を持ち越さない
+    const next = ["Model group  Limit  Left", "Gemini 3 Pro  5h  42%", "Model group  Limit  Quota", "Gemini 3 Pro  weekly  30%"].join("\n");
+    expect(parseAgyUsage(next, { observedAt: NOW_ISO }).windows).toHaveLength(1);
+  });
+
+  it("Antigravity CLI の usage: タイムゾーンのないリセット時刻は読まない（端末の地域の時刻と取り違えない）", () => {
+    const at = (reset) => parseAgyUsage(`Gemini 3 Pro  left 60%  ${reset}`, { observedAt: NOW_ISO }).windows[0];
+    expect(at("2026-12-12T15:00").resetsAt).toBeNull();
+    expect(at("2026-12-12 15:00:00").resetsAt).toBeNull();
+    expect(at("2026-12-12T15:00Z").resetsAt).toBe("2026-12-12T15:00:00.000Z");
+    expect(at("2026-12-12T15:00:00+0900").resetsAt).toBe("2026-12-12T06:00:00.000Z");
+    expect(at("2026-12-12 15:00+09:00").resetsAt).toBe("2026-12-12T06:00:00.000Z");
+  });
+
   it("利用上限の文言を検出する（設定の正規表現）", () => {
     expect(isLimitMessage("You've reached your usage limit. Try again later.", config)).toBe(true);
     expect(isLimitMessage("Didn't find any major issues", config)).toBe(false);
   });
 });
 
+describe("起動の方法（Windows の cmd.exe 経由と、子プロセスの終了）", () => {
+  it("viaCmd が偽ならコマンドを直接起動する（シェルを使わない）", () => {
+    expect(launchSpec("/usr/bin/codex", ["app-server"], { viaCmd: false })).toEqual({ file: "/usr/bin/codex", args: ["app-server"], options: {} });
+  });
+
+  it("cmd.exe 経由では、空白を含む実行ファイルのパスを引用して起動する", () => {
+    const spec = launchSpec("C:\\Program Files\\nodejs\\codex.cmd", ["app-server"], { viaCmd: true });
+    expect(spec.args.slice(0, 3)).toEqual(["/d", "/s", "/c"]);
+    expect(spec.args[3]).toBe('""C:\\Program Files\\nodejs\\codex.cmd" app-server"');
+    expect(spec.options).toMatchObject({ windowsVerbatimArguments: true, windowsHide: true });
+    // 空白のない値は引用しない
+    expect(launchSpec("agy", ["usage"], { viaCmd: true }).args[3]).toBe('"agy usage"');
+  });
+
+  it("cmd.exe の引用で安全に表せない文字を含む値は起動しない", () => {
+    for (const bad of ['a"b', "a&b", "a|b", "100%", "a^b", "a>b", "a\nb"]) {
+      expect(() => launchSpec("codex", [bad], { viaCmd: true })).toThrow();
+      expect(() => launchSpec(bad, [], { viaCmd: true })).toThrow();
+    }
+  });
+
+  it("killTree: cmd.exe 経由では taskkill /t /f で子ごと終わらせ、終了済みには触らない", () => {
+    const calls = [];
+    const exec = (...a) => calls.push(a);
+    let killed = 0;
+    const child = { pid: 4321, exitCode: null, signalCode: null, kill: () => killed++ };
+    killTree(child, { viaCmd: true, exec });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].slice(0, 2)).toEqual(["taskkill", ["/pid", "4321", "/t", "/f"]]);
+    expect(killed).toBe(1);
+    killTree(child, { viaCmd: false, exec });
+    expect(calls).toHaveLength(1); // 直接起動では taskkill を使わない
+    expect(killed).toBe(2);
+    killTree({ ...child, exitCode: 0 }, { viaCmd: true, exec });
+    expect(calls).toHaveLength(1);
+    expect(killed).toBe(2);
+  });
+
+  it("模擬 agy usage: 正常な表を読み、失敗・読めない出力・応答なし（時間切れ）は不明（null）", async () => {
+    const fake = fileURLToPath(new URL("./fixtures/fake-agy.mjs", import.meta.url));
+    const run = (mode, timeoutMs = 5000) => fetchAgyUsage({ command: process.execPath, args: [fake, mode], timeoutMs, viaCmd: false });
+    const ok = await run("ok");
+    expect(ok.windows[0].remaining).toBeCloseTo(0.42);
+    expect(ok.windows[0].resetsAt).toBe("2026-12-12T15:00:00.000Z");
+    expect(await run("fail")).toBeNull();
+    expect(await run("garbage")).toBeNull();
+    const t0 = Date.now();
+    expect(await run("hang", 300)).toBeNull();
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(await fetchAgyUsage({ command: "/nonexistent/agy", timeoutMs: 1000, viaCmd: false })).toBeNull();
+  });
+});
+
+describe("監査の件数（audit-result）", () => {
+  it("3 つの件数がすべてあれば整数として読む", () => {
+    expect(parseAuditCounts({ critical: "0", high: "2", medium: "10" })).toEqual({ critical: 0, high: 2, medium: 10 });
+  });
+
+  it("省略・値なしの指定・数値以外・負数・小数は拒否する（0 件と取り違えない）", () => {
+    expect(() => parseAuditCounts({ critical: "0", high: "1" })).toThrow(/medium/);
+    expect(() => parseAuditCounts({})).toThrow(/critical/);
+    for (const bad of [true, "", "abc", "-1", "1.5", "1e3", "０"]) {
+      expect(() => parseAuditCounts({ critical: "0", high: bad, medium: "0" })).toThrow(/high/);
+    }
+  });
+
+  it("状態遷移でも、数値以外の件数を 0 件として扱わない", () => {
+    const all = { claude: known(0.8), codex: known(0.8), gemini: known(0.8) };
+    const audited = transition(started(all).state, { type: "impl-done" }, ctx(all)).state;
+    expect(() => transition(audited, { type: "audit-result", critical: "abc" }, ctx(all))).toThrow(/critical/);
+    expect(() => transition(audited, { type: "audit-result", high: -1 }, ctx(all))).toThrow(/high/);
+    expect(transition(audited, { type: "audit-result", high: "1" }, ctx(all)).state.status).toBe("fixing");
+  });
+});
+
+describe("監査担当の設定の整合（agent-routing.json と audit-gate.json）", () => {
+  const gate = JSON.parse(readFileSync(new URL("../../.github/audit-gate.json", import.meta.url), "utf8"));
+
+  it("どのブランチでも、branchRules が示す監査担当のログインと、Audit Gate が信頼するログインが一致する", () => {
+    for (const branch of ["codex/issue-1-x", "claude/issue-1-x", "antigravity/issue-1-x", "feature/y", "main"]) {
+      const rule = branchRule(branch, config);
+      const logins = rule.gateTrusts.map((a) => config.agents[a].auditLogin);
+      expect(logins.every(Boolean), `${branch}: auditLogin が設定にない`).toBe(true);
+      expect([...new Set(logins.map((l) => l.toLowerCase()))].sort(), branch).toEqual([...auditorsFor(gate, branch)].sort());
+    }
+  });
+
+  it("Audit Gate の branchAuditors の接頭辞は、すべて branchRules にも書かれている", () => {
+    for (const r of gate.branchAuditors ?? []) {
+      expect(config.auditor.branchRules.some((x) => x.prefix === r.prefix), r.prefix).toBe(true);
+    }
+  });
+
+  it("select auditor の対象ブランチは --branch か現在のブランチ。決められなければ止める", () => {
+    expect(auditBranch({ branch: "codex/x" })).toBe("codex/x");
+    expect(auditBranch({}, () => "claude/issue-1")).toBe("claude/issue-1");
+    expect(() => auditBranch({}, () => "")).toThrow(/ブランチ/);
+    expect(() => auditBranch({}, () => "HEAD")).toThrow(/ブランチ/); // 切り離された HEAD
+    expect(() => auditBranch({ branch: true }, () => "")).toThrow(/ブランチ/); // 値なしの --branch
+  });
+});
+
+describe("変更ファイルの検出（git の -z 出力）", () => {
+  it("diff --name-only -z: 空白・日本語・改行を含む名前もそのまま読む", () => {
+    expect(parseNameOnlyZ("a b.ts\0日本語.md\0x\ny.txt\0")).toEqual(["a b.ts", "日本語.md", "x\ny.txt"]);
+    expect(parseNameOnlyZ("")).toEqual([]);
+  });
+
+  it("status --porcelain -z: 引用なし・名前の変更は前後の両方・未追跡も読む", () => {
+    const out = [" M src/a b.ts", "?? 新しい/ファイル.md", "R  new.ts", "old.ts", "A  \"quoted\".ts", ""].join("\0");
+    expect(parsePorcelainZ(out)).toEqual(["src/a b.ts", "新しい/ファイル.md", "new.ts", "old.ts", '"quoted".ts']);
+    expect(parsePorcelainZ("")).toEqual([]);
+  });
+});
+
 describe("CLI（作業ツリーの外の一時ディレクトリで実行）", () => {
-  it("start → event の流れで引き継ぎファイルを書き、二重起動を拒否する", async () => {
+  const script = fileURLToPath(new URL("../../scripts/harness/agent-router.mjs", import.meta.url));
+  const cfgPath = fileURLToPath(new URL("../../.github/agent-routing.json", import.meta.url));
+  const snap = (agent, remaining) =>
+    JSON.stringify({ agent, source: "test", observedAt: new Date().toISOString(), windows: [{ window: "w", remaining, resetsAt: null }] });
+
+  /** 空のコミットだけがある git リポジトリの一時ディレクトリで、ルーターの CLI を動かす道具を作る */
+  async function sandbox({ git = true, quotas = { claude: 0.2, codex: 0.7 } } = {}) {
     const { execFileSync } = await import("node:child_process");
     const dir = mkdtempSync(join(tmpdir(), "router-cli-"));
-    const script = fileURLToPath(new URL("../../scripts/harness/agent-router.mjs", import.meta.url));
-    const cfgPath = fileURLToPath(new URL("../../.github/agent-routing.json", import.meta.url));
-    const run = (...a) => execFileSync(process.execPath, [script, ...a, "--config", cfgPath], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH } });
-    const snap = (agent, remaining) =>
-      JSON.stringify({ agent, source: "test", observedAt: new Date().toISOString(), windows: [{ window: "w", remaining, resetsAt: null }] });
+    if (git) {
+      const g = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...a], { cwd: dir, stdio: "ignore" });
+      g("init", "-q");
+      g("commit", "-q", "--allow-empty", "-m", "init");
+    }
+    const run = (...a) => execFileSync(process.execPath, [script, ...a, "--config", cfgPath], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { PATH: process.env.PATH } });
+    /** 失敗を期待する実行。終了コードと標準エラー出力を返す */
+    const fail = (...a) => {
+      try {
+        run(...a);
+      } catch (err) {
+        return { status: err.status, stderr: String(err.stderr ?? "") };
+      }
+      throw new Error("失敗するはずのコマンドが成功しました");
+    };
     mkdirSync(join(dir, ".agent-router/quota"), { recursive: true });
-    writeFileSync(join(dir, ".agent-router/quota/claude.json"), snap("claude", 0.2));
-    writeFileSync(join(dir, ".agent-router/quota/codex.json"), snap("codex", 0.7));
+    for (const [agent, remaining] of Object.entries(quotas)) writeFileSync(join(dir, `.agent-router/quota/${agent}.json`), snap(agent, remaining));
+    return { dir, run, fail, read: (f) => readFileSync(join(dir, f), "utf8") };
+  }
+
+  it("start → event の流れで引き継ぎファイルを書き、二重起動を拒否する", async () => {
+    const { dir, run, fail, read } = await sandbox();
     // Codex が選ばれるのに claude/ ブランチを指定したら止め、状態を残さない
-    expect(() => run("start", "--task", "テスト", "--branch", "claude/t", "--base", "HEAD")).toThrow();
+    fail("start", "--task", "テスト", "--branch", "claude/t", "--base", "HEAD");
     expect(existsSync(join(dir, ".agent-router/tasks/claude--t.json"))).toBe(false);
     // --slug なら選ばれた担当の接頭辞でブランチ名を作る
     const out = JSON.parse(run("start", "--task", "テスト", "--slug", "t", "--base", "HEAD"));
     expect(out.action).toMatchObject({ type: "launch-implementer", agent: "codex" });
     expect(out.launch.prompt).toContain("リポジトリ全体は読まない");
-    const handoff = readFileSync(join(dir, "docs/state/handoff/codex--t.md"), "utf8");
-    expect(handoff).toContain("状態: 実装中");
-    expect(() => run("start", "--task", "テスト", "--branch", "codex/t")).toThrow();
+    expect(read("docs/state/handoff/codex--t.md")).toContain("状態: 実装中");
+    fail("start", "--task", "テスト", "--branch", "codex/t");
     const done = JSON.parse(run("event", "impl-done", "--branch", "codex/t", "--tests", "verify 成功"));
     // Codex が実装したため監査は Antigravity（Gemini）だけ。残量不明でも監査は設定により候補になる
     expect(done.action).toMatchObject({ type: "launch-auditor", agent: "gemini", gateTrusted: true });
     expect(done.launch.prompt).toContain("コードを変更・commit・push しません");
+  });
+
+  it("引き継ぎの変更ファイル: 空白・日本語の名前と、未追跡のディレクトリの中のファイルも数える", async () => {
+    const { dir, run, read } = await sandbox({ quotas: { claude: 0.8 } });
+    mkdirSync(join(dir, "新しい フォルダ/sub"), { recursive: true });
+    writeFileSync(join(dir, "新しい フォルダ/sub/メモ 1.md"), "x");
+    writeFileSync(join(dir, "plain.txt"), "x");
+    run("start", "--task", "テスト", "--branch", "claude/t", "--base", "HEAD");
+    const handoff = read("docs/state/handoff/claude--t.md");
+    expect(handoff).toContain("新しい フォルダ/sub/メモ 1.md");
+    expect(handoff).toContain("plain.txt");
+    expect(handoff).not.toContain('\\'); // 引用符つきのパス（"\\346..." など）にならない
+  });
+
+  it("git が失敗したときは、変更ファイルを空にせずエラーにして状態を残さない", async () => {
+    const { dir, fail } = await sandbox({ git: false, quotas: { claude: 0.8 } });
+    const r = fail("start", "--task", "テスト", "--branch", "claude/t", "--base", "HEAD");
+    expect(r.stderr).toContain("git");
+    expect(existsSync(join(dir, ".agent-router/tasks/claude--t.json"))).toBe(false);
+    expect(existsSync(join(dir, "docs/state/handoff/claude--t.md"))).toBe(false);
+  });
+
+  it("audit-result は 3 つの件数が必須で、数値以外は拒否し、状態を変えない", async () => {
+    const { dir, run, fail, read } = await sandbox({ quotas: { claude: 0.8, codex: 0.8 } });
+    run("start", "--task", "テスト", "--branch", "claude/t", "--base", "HEAD");
+    run("event", "impl-done", "--branch", "claude/t");
+    const before = read(".agent-router/tasks/claude--t.json");
+    for (const args of [[], ["--critical", "0", "--high", "1"], ["--critical", "0", "--high", "x", "--medium", "0"], ["--critical", "--high", "1", "--medium", "0"]]) {
+      expect(fail("event", "audit-result", "--branch", "claude/t", ...args).stderr).toMatch(/件数|critical|high|medium/);
+    }
+    expect(read(".agent-router/tasks/claude--t.json")).toBe(before);
+    const ok = JSON.parse(run("event", "audit-result", "--branch", "claude/t", "--critical", "0", "--high", "1", "--medium", "0"));
+    expect(ok.status).toBe("fixing");
+    expect(existsSync(dir)).toBe(true);
+  });
+
+  it("select auditor: --branch がなければ現在のブランチで選び、対象のブランチを決められなければ止める", async () => {
+    const { dir, run, fail } = await sandbox({ quotas: { claude: 0.8, codex: 0.8, gemini: 0.8 } });
+    const { execFileSync } = await import("node:child_process");
+    const sel = (...a) => JSON.parse(run("select", "auditor", ...a));
+    // Codex の実装で、codex/ ブランチなら Gemini（Audit Gate が信頼する監査担当）
+    expect(sel("--implementer", "codex", "--branch", "codex/x")).toMatchObject({ agent: "gemini", gateTrusted: true });
+    expect(sel("--implementer", "codex", "--branch", "claude/x")).toMatchObject({ agent: "gemini", gateTrusted: false });
+    // --branch なしは現在のブランチ。codex/ のブランチにいれば、その規則で選ぶ
+    execFileSync("git", ["checkout", "-q", "-b", "codex/here"], { cwd: dir });
+    expect(sel("--implementer", "codex")).toMatchObject({ agent: "gemini", gateTrusted: true });
+    execFileSync("git", ["checkout", "-q", "-b", "claude/here"], { cwd: dir });
+    expect(sel("--implementer", "codex")).toMatchObject({ gateTrusted: false });
+    // 切り離された HEAD ではブランチを決められないため、黙って既定の規則にせず止める
+    execFileSync("git", ["checkout", "-q", "--detach"], { cwd: dir });
+    expect(fail("select", "auditor", "--implementer", "codex").stderr).toContain("ブランチ");
+  });
+
+  describe("秘密情報らしき文字列は、状態の JSON にも引き継ぎにも書かない", () => {
+    // 検査にかかる文字列は実行時に組み立てる（このファイル自体を secret-scan に検出させない）
+    const token = ["gh", "p_"].join("") + "a".repeat(36);
+    // 引き継ぎ文は 300 文字で切り詰められる。切り詰めの後ろに置いた秘密も、状態の JSON（全文を保存）で検出する
+    const pad = "x".repeat(400);
+
+    it("実装担当の側（impl-limit）: 切り詰めの後ろにある秘密と、secret-scan:allow の印つきの秘密を拒否し、何も書かない", async () => {
+      const { run, fail, read } = await sandbox({ quotas: { claude: 0.8, codex: 0.8 } });
+      run("start", "--task", "テスト", "--branch", "claude/t", "--base", "HEAD");
+      const state = read(".agent-router/tasks/claude--t.json");
+      const handoff = read("docs/state/handoff/claude--t.md");
+      for (const value of [`${pad} ${token}`, `${token} secret-scan:allow`]) {
+        const r = fail("event", "impl-limit", "--branch", "claude/t", "--done", value);
+        expect(r.stderr).toContain("秘密情報");
+        expect(r.stderr).not.toContain(token); // 検出した値そのものを出力しない
+        expect(read(".agent-router/tasks/claude--t.json")).toBe(state);
+        expect(read("docs/state/handoff/claude--t.md")).toBe(handoff);
+      }
+      // 秘密のない引数なら交代できる
+      expect(JSON.parse(run("event", "impl-limit", "--branch", "claude/t", "--done", "画面の骨組み")).action).toMatchObject({ type: "launch-implementer", agent: "codex" });
+    });
+
+    it("監査担当の側（audit-limit）: 同じ検査が働き、状態を変えない", async () => {
+      const { run, fail, read } = await sandbox({ quotas: { claude: 0.8, codex: 0.8, gemini: 0.8 } });
+      run("start", "--task", "テスト", "--branch", "claude/t", "--base", "HEAD");
+      run("event", "impl-done", "--branch", "claude/t");
+      const state = read(".agent-router/tasks/claude--t.json");
+      const handoff = read("docs/state/handoff/claude--t.md");
+      const r = fail("event", "audit-limit", "--branch", "claude/t", "--tests", `${pad} ${token}`);
+      expect(r.stderr).toContain("秘密情報");
+      expect(r.stderr).not.toContain(token);
+      expect(read(".agent-router/tasks/claude--t.json")).toBe(state);
+      expect(read("docs/state/handoff/claude--t.md")).toBe(handoff);
+      expect(JSON.parse(run("event", "audit-limit", "--branch", "claude/t", "--tests", "verify 成功")).action).toMatchObject({ type: "launch-auditor", agent: "gemini" });
+    });
   });
 });

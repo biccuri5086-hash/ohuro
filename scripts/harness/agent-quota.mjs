@@ -28,9 +28,41 @@ const num = (v) => {
   return null;
 };
 
-// Windows では npm で入れた CLI が codex.cmd・agy.cmd になり、シェルなしでは起動できない。
-// コマンドと引数は設定ファイルの固定値だけで、利用者の入力は渡さない。
-const WIN_SHELL = process.platform === "win32";
+// Windows では npm で入れた CLI が codex.cmd・agy.cmd になり、直接は起動できない。
+// シェルに任せず（shell: true は実行ファイルのパスの空白で失敗し、時間切れでシェルだけが終わって子が残る）、
+// 固定のコマンドを自前で引用して `cmd.exe /d /s /c` で起動し、終了は `taskkill /t` で子ごと行う。
+// コマンドと引数は設定ファイルの固定値だけで、利用者の入力は渡さない。テストでは viaCmd: false にして使わない。
+const IS_WIN = process.platform === "win32";
+
+// cmd.exe の引用では安全に表せない文字（含む値は起動しない）
+const CMD_UNSAFE = /["%^&|<>()!\r\n\0]/;
+
+/**
+ * 起動の仕様（spawn の引数）を作る。viaCmd が偽なら、コマンドをそのまま直接起動する。
+ * @returns {{file: string, args: string[], options: object}}
+ */
+export function launchSpec(command, args = [], { viaCmd = IS_WIN } = {}) {
+  if (!viaCmd) return { file: command, args, options: {} };
+  const quote = (v) => {
+    const t = String(v);
+    if (CMD_UNSAFE.test(t)) throw new Error("cmd.exe 経由で安全に起動できない文字を含むため起動しません");
+    return t === "" || /\s/.test(t) ? `"${t}"` : t;
+  };
+  const line = [command, ...args].map(quote).join(" ");
+  // /s は先頭と末尾の引用符を 1 組だけ外すため、全体をもう一度引用符で包む。windowsVerbatimArguments で再引用を防ぐ
+  return { file: process.env.ComSpec || "cmd.exe", args: ["/d", "/s", "/c", `"${line}"`], options: { windowsVerbatimArguments: true, windowsHide: true } };
+}
+
+/** 子プロセスを終わらせる。Windows の cmd.exe 経由では孫（codex・agy 本体）も含めて taskkill /t /f で終える */
+export function killTree(child, { viaCmd = IS_WIN, exec = execFile } = {}) {
+  if (!child || child.exitCode !== null || child.signalCode) return; // 終了済みの pid は再利用されうるため触らない
+  try {
+    if (viaCmd && child.pid) exec("taskkill", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true }, () => {});
+    child.kill();
+  } catch {
+    /* 終了済み */
+  }
+}
 
 const fromUsedPercent = (p) => {
   const n = num(p);
@@ -113,7 +145,7 @@ export function fromCodexRateLimits(result, observedAt = new Date().toISOString(
  * 認証は所有者がすでに行った Codex のログイン（ChatGPT のサブスクリプション）を Codex 自身が使う。
  * 失敗・時間切れは null（不明）を返し、推測しない。
  */
-export function fetchCodexAppServer({ command = "codex", args = ["app-server"], timeoutMs = 20_000, now = () => new Date() } = {}) {
+export function fetchCodexAppServer({ command = "codex", args = ["app-server"], timeoutMs = 20_000, now = () => new Date(), viaCmd = IS_WIN } = {}) {
   return new Promise((resolve) => {
     let done = false;
     let buf = "";
@@ -122,16 +154,13 @@ export function fetchCodexAppServer({ command = "codex", args = ["app-server"], 
       if (done) return;
       done = true;
       clearTimeout(timer);
-      try {
-        child?.kill();
-      } catch {
-        /* 終了済み */
-      }
+      killTree(child, { viaCmd });
       resolve(value);
     };
     const timer = setTimeout(() => finish(null), timeoutMs);
     try {
-      child = spawn(command, args, { stdio: ["pipe", "pipe", "ignore"], shell: WIN_SHELL });
+      const spec = launchSpec(command, args, { viaCmd });
+      child = spawn(spec.file, spec.args, { stdio: ["pipe", "pipe", "ignore"], ...spec.options });
     } catch {
       finish(null);
       return;
@@ -182,17 +211,20 @@ export function parseAgyUsage(text, { modelPattern = "gemini", observedAt = new 
   const windows = [];
   const USED = /\bused\b|使用/i;
   const LEFT = /\b(left|remaining)\b|残り/i;
-  let header = null; // 表の見出し行が「残り」か「使用」の一方だけを書いていれば、その意味を下の行に使う
+  // 表の見出し行（数字がなく、列が 2 つ以上ある行）が「残り」か「使用」の一方だけを書いていれば、その意味を下の行に使う。
+  // 数字のある行（別のモデル群の行・注記）で見出しの意味を上書きしない。意味のない見出し（新しい表）では意味を持ち越さない
+  let header = null;
+  const isTableHeader = (l) => !/\d/.test(l) && l.split(/\s{2,}|\t|\|/).map((x) => x.trim()).filter(Boolean).length >= 2;
   for (const raw of String(text ?? "").split(/\r?\n/).slice(0, 200)) {
     const line = raw.trim();
     if (!line) continue;
-    if (!re.test(line)) {
+    if (isTableHeader(line)) {
       const hu = USED.test(line);
       const hl = LEFT.test(line);
-      if (hu !== hl) header = hu ? "used" : "left";
-      else if (hu && hl) header = null;
+      header = hu === hl ? null : hu ? "used" : "left";
       continue;
     }
+    if (!re.test(line)) continue;
     let usedWord = USED.test(line);
     let leftWord = LEFT.test(line);
     if (!usedWord && !leftWord && header) [usedWord, leftWord] = [header === "used", header === "left"];
@@ -213,20 +245,45 @@ export function parseAgyUsage(text, { modelPattern = "gemini", observedAt = new 
       if (b > 0 && a <= b) remaining = usedWord ? 1 - a / b : a / b; // 分子が分母を超える表記は読まない
     }
     if (remaining === null) continue;
-    const reset = line.match(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?/);
+    // リセット時刻は、タイムゾーン（Z か ±hh:mm）が書かれているものだけ読む。なければ端末の地域の時刻と取り違えるため不明にする
+    const reset = line.match(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(Z|[+-]\d{2}:?\d{2})/);
+    const resetsAt = reset ? toIso(reset[0].replace(" ", "T").replace(/([+-]\d{2})(\d{2})$/, "$1:$2")) : null;
     const name = line.split(/\s{2,}|\t|\|/).map((s) => s.trim()).filter(Boolean).slice(0, 2).join(" ") || "gemini";
-    windows.push({ window: name.slice(0, 60), remaining, resetsAt: reset ? toIso(reset[0].replace(" ", "T")) : null });
+    windows.push({ window: name.slice(0, 60), remaining, resetsAt });
   }
   return snapshot("gemini", "antigravity-cli-usage", observedAt, windows);
 }
 
-/** `agy usage` を実行して読む。失敗・時間切れ・読めない出力は null（不明） */
-export function fetchAgyUsage({ command = "agy", args = ["usage"], timeoutMs = 20_000, modelPattern } = {}) {
+/** `agy usage` を実行して読む。失敗・時間切れ・読めない出力は null（不明）。時間切れでは子ごと終わらせる */
+export function fetchAgyUsage({ command = "agy", args = ["usage"], timeoutMs = 20_000, modelPattern, viaCmd = IS_WIN } = {}) {
   return new Promise((resolve) => {
-    execFile(command, args, { timeout: timeoutMs, maxBuffer: 256 * 1024, shell: WIN_SHELL }, (err, stdout) => {
-      if (err) return resolve(null);
-      const snap = parseAgyUsage(stdout, { modelPattern });
-      resolve(snap.windows.length ? snap : null);
+    let done = false;
+    let out = "";
+    let child;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      killTree(child, { viaCmd });
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    try {
+      const spec = launchSpec(command, args, { viaCmd });
+      child = spawn(spec.file, spec.args, { stdio: ["ignore", "pipe", "ignore"], ...spec.options });
+    } catch {
+      finish(null);
+      return;
+    }
+    child.on("error", () => finish(null));
+    child.stdout.on("data", (chunk) => {
+      out += chunk.toString("utf8");
+      if (out.length > 256 * 1024) finish(null); // 想定外に大きい出力は読まない
+    });
+    child.on("close", (code) => {
+      if (code !== 0) return finish(null);
+      const snap = parseAgyUsage(out, { modelPattern });
+      finish(snap.windows.length ? snap : null);
     });
   });
 }
