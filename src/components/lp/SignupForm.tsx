@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { captureUtm, withLpTag } from "@/lib/waitlist/attribution";
 import { CONSENT_TEXT_MARKETING } from "@/lib/waitlist/consent";
+import { CONFIRMATION_SUBJECT } from "@/lib/waitlist/reward";
 import { isValidEmail, type Utm } from "@/lib/waitlist/validation";
 
 type ErrorTarget = "email" | "consent" | "general";
@@ -108,9 +109,15 @@ export function SignupForm({ onEvent }: { onEvent?: (name: SignupFormEvent) => v
         <span className="signup-done-badge">あと1ステップ</span>
         <p className="signup-done-title">確認メールを送りました</p>
         <p className="signup-done-body">
-          24時間以内に、届いたメール内のリンクから<strong>「登録を確認する」</strong>を押すと事前登録が完了します。
+          <strong>メールのボタンを押すまで、登録は完了しません。</strong>
+          <br />
+          24時間以内に、メール内のリンクから「登録を確認する」を押してください。
         </p>
-        <p className="signup-done-sub">※届かない場合は、迷惑メールフォルダもご確認ください。</p>
+        <p className="signup-done-body">
+          件名：<strong>{CONFIRMATION_SUBJECT}</strong>
+        </p>
+        <p className="signup-done-body">登録が完了した方は、無料10連ガチャ＋限定お湯わらし「あさひぎつね」の対象になる予定です。</p>
+        <p className="signup-done-sub">※届かない場合は、迷惑メールフォルダもご確認ください。期限が切れたら、もう一度登録してください。</p>
       </div>
     );
   }
