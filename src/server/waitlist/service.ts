@@ -344,7 +344,15 @@ export function createWaitlistService(deps: WaitlistDeps) {
     });
   }
 
-  return { register, lookupConfirmation, confirm, unsubscribe, recordEvent, submitSurvey };
+  /** 確認まで終え、解除していない登録の合計（テスト登録を除く）。個人の情報は返さない */
+  async function countConfirmedActive(): Promise<number> {
+    const [row] = await deps.sql<{ n: number }[]>`
+      select count(*)::int as n from waitlist.signups
+      where confirmed_at is not null and unsubscribed_at is null and not is_test`;
+    return row?.n ?? 0;
+  }
+
+  return { register, lookupConfirmation, confirm, unsubscribe, recordEvent, submitSurvey, countConfirmedActive };
 }
 
 function nullUtm(utm: Utm) {

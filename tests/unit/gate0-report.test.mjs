@@ -122,3 +122,17 @@ describe("サンプル数の限界の表示", () => {
     expect(md).not.toContain("上限 10,000円");
   });
 });
+
+describe("LP 別の内訳（D-233-1）", () => {
+  const funnel = (utm_content, lp, confirmed) => ({ utm_content, lp_sessions: lp, form_view_sessions: lp, form_submit_sessions: confirmed, signups_created: confirmed, signups_confirmed: confirmed });
+  it("/yado2 の訪問・登録を、ほかの LP と分けて出す", () => {
+    const rows = computeRows({ funnel: [funnel("ad_x_v1", 100, 4), funnel("ad_x_v1.yado2", 50, 5), funnel("yado2", 10, 1), funnel("(none)", 20, 2)], summary: [], adMetrics: [] });
+    const md = renderReport({ rows, survey: aggregateSurvey([]), generatedAt: "t" });
+    expect(md).toContain("| /yado2 | 60 | 6 | 10.0% |");
+    expect(md).toContain("| /yado2 以外 | 120 | 6 | 5.0% |");
+  });
+  it("/yado2 の記録がなければ 0 件で、率は未取得にする", () => {
+    const rows = computeRows({ funnel: [funnel("ad_x_v1", 100, 4)], summary: [], adMetrics: [] });
+    expect(renderReport({ rows, survey: aggregateSurvey([]), generatedAt: "t" })).toContain("| /yado2 | 0 | 0 | 未取得 |");
+  });
+});

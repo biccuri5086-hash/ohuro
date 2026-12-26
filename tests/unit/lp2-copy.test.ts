@@ -45,7 +45,7 @@ describe("新LP（/yado）の文言", () => {
     // ボーナスの量は仮の値（所有者の指示）。ボーナスの理由も書く
     expect(page).toContain("コインは25％アップ（1.25倍）で考えています（仮）");
     // 「写真は撮らなくてOK」の前に、なぜタオルの写真を撮るのか（入浴の一歩を応援したい）を先に伝える
-    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたら、もうお風呂へ一歩ふみ出せているよね。その一歩を応援したくて、「パシャリボーナス」を出します。");
+    expect(page).toContain("お風呂に入る前に、タオルの写真を1枚。撮れたなら、もう一歩目は踏み出せている。その一歩を応援したくて、「パシャリボーナス」を出します。");
     expect(page.indexOf("その一歩を応援したくて")).toBeLessThan(page.indexOf("<dl className={s.reassure}"));
     expect(page).not.toContain("コインが少し多め");
     // 撮影を条件にする旧文言は戻さない
@@ -93,6 +93,18 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("ガチャで仲間と衣装を");
     expect(page).toContain("お店で家具を買って、飾る");
     expect(page).not.toContain("家具や衣装をそろえる");
+  });
+
+  it("流れが1本につながる：おふろ→カギ→冒険→コイン→使い道（お湯わらしの育成も使い道に入る）", () => {
+    // 場面と「1・2・3…」をつなぐ1行
+    expect(page).toContain("おふろ → 冒険 → コイン → つかう");
+    // カギの出どころ（自己申告に基づく言い方。入浴の証明とは書かない）
+    expect(page).toContain("入ったら、冒険のカギがもらえる。");
+    expect(page).toContain("カギで、ダンジョンの扉が開く。");
+    // コインの使い道：ガチャ・家具・お湯わらしの成長（決定済みの内容）
+    expect(page).toContain("おふろの後、冒険でコインを集める");
+    expect(page).toContain("お湯わらしを育てる");
+    expect(page).toContain("冒険でためたコインで、汚れた湯宿を賑やかな町へ。");
   });
 
   it("人数のおまけは、所有者が決めた3段階（50人・100人・150人）だけ。「予定」で、数え方も書く", () => {
@@ -196,11 +208,11 @@ describe("新LP（/yado）の文言", () => {
 
   it("お湯わらしの世界観：町をよごす「かげの精」を倒す筋と、属性の三すくみの図がある（責める言い方にしない）", () => {
     // 文は、意味のまとまりごとに折り返す（途中で切れない）よう、句ごとに分けて書いている
-    for (const part of ["湯けむりから生まれた、", "湯宿の小さな住人たち。", "ちかごろ、水をよごす", "「かげの精」があばれて、", "町はおふろどころじゃない…！", "ゆのすけたちと、", "町をなおして、", "おおもとをたおそう。"]) {
+    for (const part of ["湯けむりから生まれた、", "湯宿の小さな住人たち。", "近ごろ、水を汚す", "「かげの精」が暴れ、", "町はお風呂どころではない…！", "ゆのすけたちと町を直し、", "元凶を倒そう。"]) {
       expect(page, part).toContain(part);
     }
-    // 三すくみ（水→お湯→泡→水）の図。バトル仕様書の相性と同じ向き
-    expect(page).toContain("属性は三すくみ。水はお湯に強く、お湯は泡に強く、泡は水に強い。");
+    // 三すくみ（水→泡→お湯→水）の図。D-016 とおためしバトルの相性と同じ向き
+    expect(page).toContain("属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。");
     // 入らないと町が汚れる、のような責める・焦らせる言い方はしない
     for (const bad of ["入らないと", "入らなかったら", "さぼると"]) {
       expect(page, bad).not.toContain(bad);
@@ -215,9 +227,9 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("撮らなくてもOK");
     expect(page).toContain("写真は端末の外に出しません");
     const ui = readFileSync("src/components/lp2/battle/Battle.tsx", "utf8");
-    // 属性の相性（仕様書 §6：水→お湯→泡→水）をあそびかたで一言だけ見せる
+    // 属性の相性（D-016：水→泡→お湯→水）をあそびかたで一言だけ見せる
     expect(ui).toContain("番人は水属性。");
-    expect(ui).toContain("泡は水に強い！");
+    expect(ui).toContain("お湯は水に強い！");
   });
 
   it("登録欄の近くに、お知らせの頻度・解除・メールの使い道（プライバシーポリシーに沿う）を短く書く", () => {
@@ -254,6 +266,17 @@ describe("新LP（/yado）の文言", () => {
     expect(ui).toContain("登録はいりません");
     expect(ui).not.toContain("登録も写真もいりません");
   });
+  it("湯宿を試すでは、家具だけでなくお湯わらしも置いて動かせる（#217）", () => {
+    const play = readFileSync("src/components/lp2/RoomPlayground.tsx", "utf8");
+    for (const id of ["yuno", "awamoko", "mizuhane", "asahigitsune", "yuzunyan", "yuzukapi"]) {
+      expect(play, id).toContain(`wara("${id}"`);
+    }
+    // 固定の飾りだった2体も、動かせる（置いた物と同じ仕組み）
+    expect(play).not.toContain("petA");
+    expect(play).toContain('kind: "yuzunyan"');
+    expect(play).toContain("家具もお湯わらしも、タップして置いて、");
+  });
+
   it("お湯わらしの説明は、夜の会話（紙芝居の最初）より前にある（#216）", () => {
     expect(page.indexOf('aria-labelledby="world-title"')).toBeGreaterThan(-1);
     expect(page.indexOf('aria-labelledby="world-title"')).toBeLessThan(page.indexOf('aria-labelledby="talk-title"'));
@@ -263,6 +286,6 @@ describe("新LP（/yado）の文言", () => {
   it("紙芝居の5つの場面に、それぞれ一文があり、かげの精が湯宿をよごしたことが分かる（#216）", () => {
     const beats = page.slice(page.indexOf('aria-labelledby="beats-title"'), page.indexOf('id="key"'));
     expect(beats.match(/className=\{s\.beatNote\}/g)?.length).toBe(5);
-    expect(beats).toContain("お湯わらしの湯宿を、よごした「かげの精」");
+    for (const part of ["湯宿を汚した", "「かげの精」が、", "立ちはだかる！"]) expect(beats, part).toContain(part);
   });
 });
