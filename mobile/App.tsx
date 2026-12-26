@@ -1,15 +1,17 @@
 import type { Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, AppState, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./src/auth/client";
+import { SettingsScreen } from "./src/screens/SettingsScreen";
+import { updateReminders, type ReminderStatus } from "./src/shared/localReminders";
 import { BathScreen } from "./src/screens/BathScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 
 // アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
 // ログイン後は「おふろ」（入浴の記録。最初に出す）と「プロフィール」を切り替える。写真チェックは Issue #136 で作る。
-type Tab = "bath" | "profile";
+type Tab = "bath" | "profile" | "settings";
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
@@ -24,6 +26,27 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
+
+  const userId = session?.user.id ?? null;
+  const [reminderStatus, setReminderStatus] = useState<ReminderStatus | null>(null);
+  const refreshReminders = useCallback(async (enabled?: boolean, confirmedPlan?: string | null) => {
+    if (loading) return;
+    setReminderStatus(null);
+    setReminderStatus(await updateReminders(supabase, userId, enabled, confirmedPlan));
+  }, [loading, userId]);
+
+  useEffect(() => {
+    void refreshReminders();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshReminders();
+    });
+    return () => subscription.remove();
+  }, [refreshReminders]);
+
+  async function logout() {
+    await refreshReminders(false);
+    await supabase?.auth.signOut({ scope: "local" });
+  }
 
   let body;
   if (!supabase) {
@@ -46,12 +69,15 @@ export default function App() {
       <SafeAreaView style={styles.fill}>
         <View style={styles.tabs} accessibilityRole="tablist">
           <TabButton label="おふろ" selected={tab === "bath"} onPress={() => setTab("bath")} />
+          <TabButton label="設定" selected={tab === "settings"} onPress={() => setTab("settings")} />
           <TabButton label="プロフィール" selected={tab === "profile"} onPress={() => setTab("profile")} />
         </View>
         {tab === "bath" ? (
-          <BathScreen supabase={supabase} session={session} />
+          <BathScreen supabase={supabase} session={session} onPlanChanged={(plan) => refreshReminders(undefined, plan)} />
+        ) : tab === "settings" ? (
+          <SettingsScreen status={reminderStatus} onEnable={() => refreshReminders(true)} onDisable={() => refreshReminders(false)} onLogout={logout} />
         ) : (
-          <ProfileScreen supabase={supabase} session={session} />
+          <ProfileScreen supabase={supabase} session={session} beforeLogout={() => refreshReminders(false)} />
         )}
       </SafeAreaView>
     );

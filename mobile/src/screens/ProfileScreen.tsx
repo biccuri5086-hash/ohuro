@@ -6,7 +6,7 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { DISPLAY_NAME_MAX, normalizeDisplayName } from "../shared/app";
 import { Button } from "./LoginScreen";
 
-export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
+export function ProfileScreen({ supabase, session, beforeLogout }: { supabase: SupabaseClient; session: Session; beforeLogout?: () => Promise<void> }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -48,6 +48,7 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
   async function logout() {
     setBusy(true);
     // この端末のログイン状態だけを消す（ほかの端末はログインしたまま）
+    await beforeLogout?.();
     await supabase.auth.signOut({ scope: "local" });
     setBusy(false);
   }
