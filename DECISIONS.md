@@ -1581,3 +1581,18 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 変更理由: 承認済みの D-247-4（月額パスの中身の案に町の建物の見た目がある）との食い違いをなくすため
 - 影響する文書・コード: GAME_DESIGN.md（4.1.3）。コードは変更しない。販売の実装は Gate 5 で、価格は未確定
 - 保留: 町の中で購入を促す表示を出すか・出す場所。町と部屋の見た目が「家具はお金で売らない」（D-191-3）に当たるか（D-247-4 の保留のまま）
+
+## D-266-1: Superpowers の考え方 3 点を既存の Skill に足す（プラグインは導入しない。Issue #266）
+- 日付: 2026-12-26
+- 状態: 提案
+- 種別: ハーネス
+- 提案者: Claude Code
+- 承認者: 未承認（相談役）
+- 承認の証跡: 未記録。相談役のセッション内の発言（2026-12-26）: 3 点を足す変更を作り Draft PR を出してよいかの質問に「ではそれをお願いします」
+- Issue: https://github.com/biccuri5086-hash/ohuro/issues/266
+- 変更内容: 次の 3 点を既存の Skill に足す。Superpowers のプラグインは導入しない
+  1. 不具合は原因を特定してから直す。仮説は 1 つずつ確かめ、変更は最小にする（`qa-ci-investigator`・`dev-implementer`。同じ指摘への修正は 2 回までのまま）
+  2. 監査の指摘が複数あるときは、全部を理解してから直し始め、不明な点は直す前に相談役に確認する（`qa-codex-liaison`）
+  3. 計画は小さな作業に分け、それぞれに対象ファイルと確認方法を書く（`dev-issue-planner`）
+- 変更理由: 原因を確かめない修正、指摘の一部だけを理解した修正、確認方法のない大きな作業を減らすため（効果は未検証）。考え方の出典は obra/superpowers の systematic-debugging・receiving-code-review・writing-plans（本文は取り込んでいない）
+- 影響する文書・コード: `.claude/skills/` の `qa-ci-investigator`・`dev-implementer`・`qa-codex-liaison`・`dev-issue-planner`、DECISIONS.md、`docs/state/DECISIONS_INDEX.md`。コードは変更しない
