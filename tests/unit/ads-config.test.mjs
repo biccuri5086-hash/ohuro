@@ -3,11 +3,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ADS, AUDIO, FORMATS, landingUrl, LP_URL, thumbnailFile, VIDEO, videoFile, VOICE } from "../../scripts/ads/ads.config.mjs";
+import { SCENE_COUNT } from "../../scripts/ads/synth-audio.mjs";
 import { VOICE_DIR, VOICE_MANIFEST, sameVoiceSettings, voiceFile } from "../../scripts/ads/voice-files.mjs";
 
 // 声で読ませる文（narration）も表現ルールの対象にする（Issue #91）
 const textOf = (ad) =>
-  [ad.headline, ad.primaryText, ad.cta, ...ad.scenes.flatMap((s) => [...s.lines, s.sub ?? "", s.narration ?? ""])].join("\n");
+  [ad.headline, ad.primaryText, ad.cta, ...ad.scenes.flatMap((s) => [...s.lines, s.sub ?? "", s.note ?? "", s.foot ?? "", s.narration ?? ""])].join("\n");
 
 // 広告表現のルール（docs/legal/GATE0_LEGAL_CHECKLIST.md 4〜5章）を機械的に確認する。網羅的ではない
 const BANNED = [
@@ -16,13 +17,15 @@ const BANNED = [
   [/No\.?\s?1|ナンバーワン|ランキング|満足度|口コミ|レビュー|万人|ダウンロード数/, "存在しない実績・評価"],
   [/今すぐダウンロード|App Store|Google Play|配信中|リリース済み/, "ストア公開済みに見せる表現"],
   [/必ず|絶対|確実/, "断定・誇張"],
+  // 事前登録特典（Issue #150）: 特典を確約したり、焦らせたりする言い方をしない。「プレゼント予定」と書く
+  [/もらえます|もらえる(?!予定)|全員|先着|期間限定|数量限定|今だけ|今なら|残りわずか|急いで|二度と|ここでしか|今しか/, "特典の確約・煽りの表現"],
   // 未検証の行動変容を断定する言い方（Codex 指摘 PR #18）。「変えたい」「変えることを目指す」のような目標表現は可
   [/(?:変える|変わる|変えます|変わります|なくなる|なくせる|解消)(?:[。、！!）)]|$)/m, "行動変容・効果の断定"],
 ];
 
 describe("広告素材の定義（G0-7）", () => {
-  it("A/B の2本で、識別子が UTM の規則に沿い重複しない", () => {
-    expect(ADS.map((a) => a.id)).toEqual(["ad_a_v1", "ad_b_v1"]);
+  it("A/B の v1（配信中の記録）と、事前登録特典入りの v2 で、識別子が UTM の規則に沿い重複しない", () => {
+    expect(ADS.map((a) => a.id)).toEqual(["ad_a_v1", "ad_b_v1", "ad_a_v2", "ad_b_v2"]);
     for (const ad of ADS) {
       expect(ad.utm.utm_content).toBe(ad.id);
       for (const v of Object.values(ad.utm)) expect(v).toMatch(/^[A-Za-z0-9_.-]{1,100}$/);
@@ -59,9 +62,50 @@ describe("広告素材の定義（G0-7）", () => {
       for (const [re, why] of BANNED) expect(t, why).not.toMatch(re);
     });
     it(`${ad.id}: 最後のシーンは登録への誘導`, () => {
-      expect(ad.scenes.at(-1).art).toBe("cta");
+      expect(ad.scenes.at(-1).art).toMatch(/^cta/);
     });
   }
+  // 事前登録特典入りの v2（Issue #150）
+  const v2 = ADS.filter((a) => a.bonus);
+  it("v2 は v1 と別の utm_content で、v1 の文言・素材を書き換えていない", () => {
+    expect(v2.map((a) => a.id)).toEqual(["ad_a_v2", "ad_b_v2"]);
+    const v1 = ADS.filter((a) => !a.bonus);
+    expect(v1.map((a) => a.id)).toEqual(["ad_a_v1", "ad_b_v1"]);
+    expect(v1.map((a) => a.music)).toEqual(["bright", "night-to-bright"]);
+    expect(v1.every((a) => a.scenes.length === 5)).toBe(true);
+    expect(new Set(ADS.map((a) => a.utm.utm_content)).size).toBe(ADS.length);
+  });
+  for (const ad of v2) {
+    it(`${ad.id}: 特典は「プレゼント予定」と書き、内容・受け取り方は公開時に知らせる・変更の可能性があると明記する`, () => {
+      const t = textOf(ad);
+      expect(ad.headline).toContain("予定");
+      expect(ad.primaryText).toContain("プレゼントする予定");
+      expect(ad.primaryText).toContain("公開時にお知らせ");
+      expect(ad.primaryText).toContain("変更になる場合");
+      // 配信停止・登録データの削除をした人は受け取れない（所有者が 2026-12-13 に決定。D-150-1）
+      expect(ad.primaryText).toContain("配信停止・登録データの削除をした方は受け取れません");
+      expect(ad.primaryText).toContain("あさひぎつね");
+      expect(ad.primaryText).toContain("10連");
+      // 特典の場面は、画面にも「予定」と「変更する場合」を出す。最後の場面の注記に「公開時にお知らせ」を出す
+      const bonusScenes = ad.scenes.filter((s) => s.art === "bonus");
+      expect(bonusScenes.length).toBe(1);
+      for (const s of bonusScenes) {
+        expect(s.lines.join(""), s.art).toContain("プレゼント予定");
+        expect(s.note, s.art).toContain("変更する場合");
+      }
+      expect(ad.scenes.at(-1).foot).toContain("公開時にお知らせ");
+      // 構成: 最後に「限定お湯わらし」と「無料の 10 連ガチャ」のプレゼント予定を 1 つの場面で（2 枚の絵を同時に）見せてから、登録の場面で終わる（所有者の指定 2026-12-13）
+      expect(ad.scenes.slice(-2).map((s) => s.art)).toEqual(["bonus", "cta-bonus"]);
+      const bonusText = ad.scenes.at(-2).lines.join("");
+      expect(bonusText).toContain("限定お湯わらし");
+      expect(bonusText).toContain("10連ガチャ");
+      expect(t).not.toMatch(/PWA/);
+    });
+    it(`${ad.id}: 特典の場面の文字が、特典を確約しない・属性を決めつけない（自動確認）`, () => {
+      for (const s of ad.scenes) expect([...s.lines, s.sub ?? "", s.note ?? "", s.foot ?? ""].join("")).not.toMatch(/もらえ|全員|先着|限定配布中/);
+    });
+  }
+
   it("動画は 9:16（1080×1920）", () => {
     expect(VIDEO.width / VIDEO.height).toBeCloseTo(9 / 16);
   });
@@ -112,8 +156,9 @@ describe("比率ごとの動画（Issue #99・#102）", () => {
   });
 
   it("広告 A の画面の文字に「2D」を入れない（所有者の依頼 2026-12-09。声の台本と画面の文字をそろえる）", () => {
-    const adA = ADS.find((a) => a.id === "ad_a_v1");
-    expect(adA.scenes.flatMap((s) => s.lines).join("")).not.toContain("2D");
+    for (const ad of ADS.filter((a) => a.id.startsWith("ad_a_"))) {
+      expect(ad.scenes.flatMap((s) => s.lines).join(""), ad.id).not.toContain("2D");
+    }
   });
 
   for (const ad of ADS) {
@@ -146,12 +191,13 @@ describe("広告動画の声と音声（Issue #91・D-027）", () => {
       for (const scene of ad.scenes) {
         expect(scene.narration, scene.art).toMatch(/\S/);
         // 最後の場面は「おふろクエスト」と、補足（無料で事前登録受付中・公開日未定）のうち「事前登録受付中」を読む
-        const screen = scene.art === "cta" ? `${scene.lines.join("")}事前登録受付中` : scene.lines.join("");
+        const screen = scene.art.startsWith("cta") ? `${scene.lines.join("")}事前登録受付中` : scene.lines.join("");
         expect(normalize(scene.narration)).toBe(normalize(screen));
       }
     });
     it(`${ad.id}: BGM の雰囲気が定義済み`, () => {
-      expect(["bright", "night-to-bright"]).toContain(ad.music);
+      expect(["bright", "night-to-bright", "bright-bonus", "night-to-bright-bonus"]).toContain(ad.music);
+      expect(SCENE_COUNT[ad.music], ad.id).toBe(ad.scenes.length);
     });
   }
 
