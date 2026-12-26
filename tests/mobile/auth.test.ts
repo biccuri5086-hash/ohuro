@@ -72,7 +72,7 @@ describe("ログインしていないとゲームの画面に入れない", () =
   it("App はセッションがなければログインの画面だけを出す", () => {
     const app = read("App.tsx");
     expect(app).toMatch(/!session\)\s*\{\s*body = <LoginScreen/);
-    expect(app.indexOf("<ProfileScreen")).toBeGreaterThan(app.indexOf("<LoginScreen"));
+    expect(app).toMatch(/!session\)\s*\{\s*body = <LoginScreen[^>]+\/>;\s*\} else \{\s*body = <SignedInScreens[^>]+\/>;/);
   });
 });
 

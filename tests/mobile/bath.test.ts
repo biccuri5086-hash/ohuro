@@ -65,11 +65,29 @@ describe("入浴の記録の画面（#138）", () => {
   });
 });
 
-describe("App の入口（#138）", () => {
-  it("ログイン後に入浴の記録の画面を最初に出す（ログイン前は出さない）", () => {
-    const app = read("App.tsx");
-    expect(app).toMatch(/useState<Tab>\("bath"\)/);
-    expect(app.indexOf("<BathScreen")).toBeGreaterThan(app.indexOf("<LoginScreen"));
-    expect(app.indexOf("<BathScreen")).toBeGreaterThan(app.indexOf("} else if (!session) {"));
+describe("ログイン後のホームとタブ（#182）", () => {
+  const app = read("App.tsx");
+
+  it("未ログイン分岐とログイン後の画面の入口を分ける", () => {
+    expect(app).toMatch(/else if \(!session\) \{\s*body = <LoginScreen[^>]+\/>;\s*\} else \{\s*body = <SignedInScreens[^>]+\/>;/);
+  });
+
+  it("ホームが初期画面で、各タブを選択して切り替えられる", () => {
+    expect(app).toMatch(/useState<Tab>\("ホーム"\)/);
+    expect(app).toContain('["ホーム", "おふろ", "ガチャ", "マイホーム", "図鑑", "設定", "プロフィール"]');
+    expect(app).toContain("onPress={() => setTab(label)}");
+    expect(app).toMatch(/tab === "ホーム" \|\| tab === "おふろ" \? \(\s*<BathScreen key=\{tab\} home=\{tab === "ホーム"\}/);
+    expect(app).toMatch(/tab === "プロフィール" \? \(\s*<ProfileScreen/);
+    expect(app).toContain("<Text>準備中です</Text>");
+    expect(app).toContain(">試作画面</Text>");
+  });
+
+  it("ホームは今日の予定と入浴開始を見本のコイン・お湯わらしより先に出す", () => {
+    expect(bath).toContain('{home && <Text>今日の入浴予定');
+    expect(bath).toContain('label="入浴を始める" onPress={startBath}');
+    expect(bath).toContain("{homePreview.pet}（仮）");
+    expect(bath).toContain("コイン残高　{homePreview.coins} 枚（仮）");
+    expect(bath.indexOf("今日の入浴予定")).toBeLessThan(bath.indexOf('label="入浴を始める"'));
+    expect(bath.indexOf('label="入浴を始める"')).toBeLessThan(bath.indexOf("{homePreview.pet}"));
   });
 });

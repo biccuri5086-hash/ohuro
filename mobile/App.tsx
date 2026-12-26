@@ -7,13 +7,12 @@ import { BathScreen } from "./src/screens/BathScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 
-// アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
-// ログイン後は「おふろ」（入浴の記録。最初に出す）と「プロフィール」を切り替える。写真チェックは Issue #136 で作る。
-type Tab = "bath" | "profile";
+const tabs = ["ホーム", "おふろ", "ガチャ", "マイホーム", "図鑑", "設定", "プロフィール"] as const;
+type Tab = (typeof tabs)[number];
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
-  const [tab, setTab] = useState<Tab>("bath");
+
 
   useEffect(() => {
     if (!supabase) return;
@@ -42,19 +41,7 @@ export default function App() {
   } else if (!session) {
     body = <LoginScreen supabase={supabase} />;
   } else {
-    body = (
-      <SafeAreaView style={styles.fill}>
-        <View style={styles.tabs} accessibilityRole="tablist">
-          <TabButton label="おふろ" selected={tab === "bath"} onPress={() => setTab("bath")} />
-          <TabButton label="プロフィール" selected={tab === "profile"} onPress={() => setTab("profile")} />
-        </View>
-        {tab === "bath" ? (
-          <BathScreen supabase={supabase} session={session} />
-        ) : (
-          <ProfileScreen supabase={supabase} session={session} />
-        )}
-      </SafeAreaView>
-    );
+    body = <SignedInScreens key={session.user.id} session={session} />;
   }
 
   return (
@@ -62,6 +49,30 @@ export default function App() {
       {body}
       <StatusBar style="auto" />
     </>
+  );
+}
+
+function SignedInScreens({ session }: { session: Session }) {
+  const [tab, setTab] = useState<Tab>("ホーム");
+  if (!supabase) return null;
+  return (
+    <SafeAreaView style={styles.fill}>
+      <Text style={styles.prototype}>試作画面</Text>
+      <View style={styles.fill}>
+        {tab === "ホーム" || tab === "おふろ" ? (
+          <BathScreen key={tab} home={tab === "ホーム"} supabase={supabase} session={session} />
+        ) : tab === "プロフィール" ? (
+          <ProfileScreen supabase={supabase} session={session} />
+        ) : (
+          <View style={styles.center}><Text style={styles.title}>{tab}</Text><Text>準備中です</Text></View>
+        )}
+      </View>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {tabs.map((label) => (
+          <TabButton key={label} label={label} selected={tab === label} onPress={() => setTab(label)} />
+        ))}
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -80,8 +91,9 @@ function TabButton({ label, selected, onPress }: { label: string; selected: bool
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: "#fff" },
-  tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: "#ddd" },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 14, minHeight: 48 },
+  prototype: { paddingHorizontal: 24, paddingVertical: 4, color: "#666" },
+  tabs: { flexWrap: "wrap", flexDirection: "row", borderBottomWidth: 1, borderColor: "#ddd" },
+  tab: { width: "25%", alignItems: "center", paddingVertical: 14, minHeight: 48 },
   tabSelected: { borderBottomWidth: 3, borderColor: "#d9633b" },
   tabText: { fontSize: 16, color: "#555" },
   tabTextSelected: { color: "#222", fontWeight: "bold" },
