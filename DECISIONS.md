@@ -1633,6 +1633,32 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 影響する文書・コード: GAME_DESIGN.md（2.1）、`docs/research/gate3/TOWN_DATA.md`。`src/`・`supabase/`・`mobile/` は変更しない
 - 保留: 週・月の区切り（週の始まりの曜日、月替わりの時刻）。スタミナが「朝に戻る」時刻（D-244-2 の保留のまま）。撮り直しの回数を端末とサーバーのどちらで数えるか（写真の判定は端末の中のため）。日本の外で使う人の扱い
 
+## D-266-1: Superpowers の考え方 3 点を既存の Skill に足す（プラグインは導入しない。Issue #266）
+- 日付: 2026-12-26
+- 状態: 提案
+- 種別: ハーネス
+- 提案者: Claude Code
+- 承認者: 未承認（相談役）
+- 承認の証跡: 未記録。相談役のセッション内の発言（2026-12-26）: 3 点を足す変更を作り Draft PR を出してよいかの質問に「ではそれをお願いします」
+- Issue: https://github.com/biccuri5086-hash/ohuro/issues/266
+- 変更内容: 次の 3 点を既存の Skill に足す。Superpowers のプラグインは導入しない
+  1. 不具合は原因を特定してから直す。仮説は 1 つずつ確かめ、変更は最小にする（`qa-ci-investigator`・`dev-implementer`。同じ指摘への修正は 2 回までのまま）
+  2. 監査の指摘が複数あるときは、全部を理解してから直し始め、不明な点は直す前に相談役に確認する（`qa-codex-liaison`）
+  3. 計画は小さな作業に分け、それぞれに対象ファイルと確認方法を書く（`dev-issue-planner`）
+- 変更理由: 原因を確かめない修正、指摘の一部だけを理解した修正、確認方法のない大きな作業を減らすため（効果は未検証）。考え方の出典は obra/superpowers の systematic-debugging・receiving-code-review・writing-plans（本文は取り込んでいない）
+- 影響する文書・コード: `.claude/skills/` の `qa-ci-investigator`・`dev-implementer`・`qa-codex-liaison`・`dev-issue-planner`、DECISIONS.md、`docs/state/DECISIONS_INDEX.md`。コードは変更しない
+
+## D-266-2: D-266-1（Superpowers の考え方 3 点を Skill に足す）の承認（Issue #266）
+- 日付: 2026-12-26
+- 状態: 承認
+- 種別: ハーネス
+- 提案者: Claude Code（相談役の承認コメントを記録）
+- 承認者: biccuri5086-hash（相談役）
+- 承認の証跡: https://github.com/biccuri5086-hash/ohuro/issues/266#issuecomment-8084413114 （「D-266-1 を承認します」）
+- 変更内容: D-266-1 を承認する。D-266-1 の内容は変更しない
+- 変更理由: 相談役が承認のコメントを書いたため
+- 影響する文書・コード: DECISIONS.md、`docs/state/DECISIONS_INDEX.md`
+
 ## D-268-1: 町を広げるときの費用（入浴の回数に、無償コインと素材を加える。D-244-1・D-263-1 の保留。Issue #268）
 - 日付: 2026-12-26
 - 状態: 承認（相談役が Issue #268 のコメントで「D-268-1〜2 を承認します」と承認。「保留」の項目は未決定のまま。数値は仮のまま）
