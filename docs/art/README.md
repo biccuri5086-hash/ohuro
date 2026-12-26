@@ -21,6 +21,7 @@
 | [ASSET_SPEC.md](ASSET_SPEC.md) | 家具・衣装・背景の制作規格 |
 | [PIPELINE.md](PIPELINE.md) | 素材パイプライン（SVG の正本・検査・素材台帳・生成）の手順（Issue #24） |
 | [TOWN_SPEC.md](TOWN_SPEC.md) | 町（箱庭）の絵の規格案。見下ろし視点の 2D イラスト（Issue #204。町の絵の方向と素材の作り方は D-204-1 で承認済み。数値・規格の細部は案） |
+| [town-template.md](../../art/prompts/town-template.md) | 町の絵の生成の依頼文のひな形の下書き（Issue #263。案） |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | 画面スクリーンショット検証と変更前後の比較の手順（Issue #25） |
 | `baseline/` | 変更前の基準画像（現在の絵）。仕様の記録用 |
 
