@@ -108,6 +108,16 @@ describe("画面", () => {
     expect(bath).toContain("{canTakePhoto && <TowelPhotoEntry");
   });
 
+  it("画面を開いたまま日付（朝 4 時区切り）が変わったら、撮影の入口を作り直す（前の日の回数・結果を残さない）", () => {
+    const day = read("src/photo/usePhotoDay.ts");
+    expect(bath).toContain("const today = usePhotoDay();");
+    expect(bath).toContain("r.bath_date === today");
+    expect(bath).toContain("<TowelPhotoEntry key={today}");
+    expect(day).toContain('if (state === "active") update();');
+    expect(day).toContain("setInterval(update, CHECK_INTERVAL_MS)");
+    expect(day).toContain("setDay(photoDay(Date.now()))");
+  });
+
   it("任意であること・人物を撮らないこと・端末の中だけで確かめることを伝える", () => {
     expect(entry).toContain("タオルを撮る（なくても入浴できます）");
     expect(entry).toContain("人や体は写さないでください");
