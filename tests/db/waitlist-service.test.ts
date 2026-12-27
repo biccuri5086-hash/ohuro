@@ -122,7 +122,7 @@ describe("登録（G0-2）", () => {
     advance(61_000);
     await svc.register(input()); // 4 通目: 送らない
     expect(sent).toHaveLength(3);
-    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("invalid"); // 古いリンク
+    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("superseded"); // 古いリンク
     expect((await svc.confirm(tokenOf(sent[2]!.confirmUrl))).status).toBe("confirmed");
     advance(25 * 60 * 60 * 1000);
     await svc.register(input()); // 確認済み: 送らない
@@ -225,7 +225,7 @@ describe("確認（G0-2）", () => {
     // 第三者が他人のアドレスを宣伝メール同意つきで送信
     await svc.register(input({ marketingOptIn: true }));
     const t = tokenOf(sent[0]!.confirmUrl);
-    expect(await svc.lookupConfirmation(t)).toEqual({ marketingOptIn: true }); // 初期表示には使う
+    expect(await svc.lookupConfirmation(t)).toEqual({ status: "usable", marketingOptIn: true }); // 初期表示には使う
     // 受信者が確認ページでチェックを外して確認
     expect((await svc.confirm(t, { marketingOptIn: false })).status).toBe("confirmed");
     const [s] = await sql`select marketing_opt_in, marketing_opt_in_at from waitlist.signups`;
@@ -256,23 +256,23 @@ describe("確認（G0-2）", () => {
     advance(61_000);
     await svc.register(input({ marketingOptIn: false }));
     expect(sent).toHaveLength(2);
-    expect(await svc.lookupConfirmation(tokenOf(sent[1]!.confirmUrl))).toEqual({ marketingOptIn: false });
-    expect(await svc.lookupConfirmation(tokenOf(sent[0]!.confirmUrl))).toBeNull(); // 古いリンクは無効
+    expect(await svc.lookupConfirmation(tokenOf(sent[1]!.confirmUrl))).toEqual({ status: "usable", marketingOptIn: false });
+    expect(await svc.lookupConfirmation(tokenOf(sent[0]!.confirmUrl))).toEqual({ status: "superseded" }); // 古いリンクは無効
   });
 
-  it("確認ページの読み取りは状態を変えず、無効・期限切れ・使用済みでは null", async () => {
+  it("確認ページの読み取りは状態を変えず、無効・期限切れ・使用済みを分けて返す", async () => {
     const svc = service();
     await svc.register(input());
     const t = tokenOf(sent[0]!.confirmUrl);
-    expect(await svc.lookupConfirmation(t)).toEqual({ marketingOptIn: false });
+    expect(await svc.lookupConfirmation(t)).toEqual({ status: "usable", marketingOptIn: false });
     const [s] = await sql`select confirmed_at from waitlist.signups`;
     expect(s!.confirmed_at).toBeNull();
-    expect(await svc.lookupConfirmation("short")).toBeNull();
+    expect(await svc.lookupConfirmation("short")).toEqual({ status: "not_found" });
     await svc.confirm(t);
-    expect(await svc.lookupConfirmation(t)).toBeNull();
+    expect(await svc.lookupConfirmation(t)).toEqual({ status: "already_confirmed" });
     await svc.register(input({ email: "late@ohuro-mail.jp" }));
     advance(24 * 60 * 60 * 1000 + 1);
-    expect(await svc.lookupConfirmation(tokenOf(sent[1]!.confirmUrl))).toBeNull();
+    expect(await svc.lookupConfirmation(tokenOf(sent[1]!.confirmUrl))).toEqual({ status: "expired" });
   });
 
   it("解除済みの人が再登録すると、改めて確認からやり直す", async () => {
@@ -305,7 +305,7 @@ describe("配信停止・削除（G0-3）", () => {
     const [s] = await sql`select unsubscribed_at, marketing_opt_in from waitlist.signups`;
     expect(s!.unsubscribed_at).not.toBeNull();
     expect(s!.marketing_opt_in).toBe(false);
-    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("invalid");
+    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("unsubscribed");
     // 2 回目も同じ結果（解除日時は最初のまま）
     advance(1000);
     expect((await svc.unsubscribe(u, "unsubscribe")).status).toBe("unsubscribed");
@@ -431,7 +431,7 @@ describe("理由別の件数（Issue #272 A-2・A-3）", () => {
       await svc.register(input({ resend: true }));
     }
     expect(sent).toHaveLength(3); // 最初の 1 通 + 再送 2 回で上限
-    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("invalid"); // 古いリンクは無効
+    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("superseded"); // 古いリンクは無効
     expect((await svc.confirm(tokenOf(sent[2]!.confirmUrl))).status).toBe("confirmed");
   });
 
@@ -466,7 +466,7 @@ describe("理由別の件数（Issue #272 A-2・A-3）", () => {
     metrics.length = 0;
     expect((await svc.confirm("short")).status).toBe("invalid");
     expect((await svc.confirm("B".repeat(43))).status).toBe("invalid");
-    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("invalid"); // 古いリンク
+    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("superseded"); // 古いリンク
     expect((await svc.confirm(tokenOf(sent[1]!.confirmUrl))).status).toBe("confirmed");
     expect((await svc.confirm(tokenOf(sent[1]!.confirmUrl))).status).toBe("already_confirmed");
     expect(metrics.map((m) => m.reason)).toEqual(["invalid_malformed", "invalid_not_found", "invalid_superseded", "confirmed", "already_confirmed"]);
@@ -497,5 +497,100 @@ describe("理由別の件数（Issue #272 A-2・A-3）", () => {
     const r = await svc.confirm(tokenOf(sent[0]!.confirmUrl));
     expect(Object.keys(r).sort()).toEqual(["status", "surveyToken"]);
     expect(await svc.confirm("short")).toEqual({ status: "invalid" });
+  });
+});
+
+describe("確認リンクの状態: 確認ページの表示と、押したときの結果が一致する（Issue #283）", () => {
+  type Svc = ReturnType<typeof service>;
+  const DAY = 24 * 60 * 60 * 1000;
+  const snapshot = async () => ({
+    signups: await sql`select * from waitlist.signups order by id`,
+    tokens: await sql`select * from waitlist.tokens order by token_hash`,
+    events: await sql`select * from waitlist.events order by id`,
+  });
+  const link = (i: number) => tokenOf(sent[i]!.confirmUrl);
+
+  const cases: { name: string; prepare: (svc: Svc) => Promise<string>; lookup: string; confirm: string; reason: string }[] = [
+    { name: "届いたばかりのリンク", lookup: "usable", confirm: "confirmed", reason: "confirmed", prepare: async (svc) => {
+      await svc.register(input());
+      return link(0);
+    } },
+    { name: "確認を終えたリンク", lookup: "already_confirmed", confirm: "already_confirmed", reason: "already_confirmed", prepare: async (svc) => {
+      await svc.register(input());
+      await svc.confirm(link(0));
+      return link(0);
+    } },
+    { name: "確認を終えてから期限が過ぎたリンク", lookup: "already_confirmed", confirm: "already_confirmed", reason: "already_confirmed", prepare: async (svc) => {
+      await svc.register(input());
+      await svc.confirm(link(0));
+      advance(2 * DAY);
+      return link(0);
+    } },
+    { name: "再送で無効になった古いリンク", lookup: "superseded", confirm: "superseded", reason: "invalid_superseded", prepare: async (svc) => {
+      await svc.register(input());
+      advance(61_000);
+      await svc.register(input());
+      return link(0);
+    } },
+    { name: "古いリンクで、期限も過ぎている", lookup: "superseded", confirm: "superseded", reason: "invalid_superseded", prepare: async (svc) => {
+      await svc.register(input());
+      advance(61_000);
+      await svc.register(input());
+      advance(2 * DAY);
+      return link(0);
+    } },
+    { name: "古いリンクだが、新しいリンクで確認を終えている", lookup: "already_confirmed", confirm: "already_confirmed", reason: "already_confirmed", prepare: async (svc) => {
+      await svc.register(input());
+      advance(61_000);
+      await svc.register(input());
+      await svc.confirm(link(1));
+      return link(0);
+    } },
+    { name: "期限切れ（ちょうど 24 時間）", lookup: "expired", confirm: "expired", reason: "expired", prepare: async (svc) => {
+      await svc.register(input());
+      advance(DAY);
+      return link(0);
+    } },
+    { name: "確認の前に配信停止した", lookup: "unsubscribed", confirm: "unsubscribed", reason: "unsubscribed", prepare: async (svc) => {
+      await svc.register(input());
+      await svc.unsubscribe(tokenOf(sent[0]!.unsubscribeUrl), "unsubscribe");
+      return link(0);
+    } },
+    { name: "確認の後に配信停止した（登録完了とは言わない）", lookup: "unsubscribed", confirm: "unsubscribed", reason: "unsubscribed", prepare: async (svc) => {
+      await svc.register(input());
+      await svc.confirm(link(0));
+      await svc.unsubscribe(tokenOf(sent[0]!.unsubscribeUrl), "unsubscribe");
+      return link(0);
+    } },
+    { name: "配信停止のあと再登録した人の、前のリンク", lookup: "superseded", confirm: "superseded", reason: "invalid_superseded", prepare: async (svc) => {
+      await svc.register(input());
+      await svc.confirm(link(0));
+      await svc.unsubscribe(tokenOf(sent[0]!.unsubscribeUrl), "unsubscribe");
+      advance(61_000);
+      await svc.register(input());
+      return link(0);
+    } },
+    { name: "登録データを削除した", lookup: "not_found", confirm: "invalid", reason: "invalid_not_found", prepare: async (svc) => {
+      await svc.register(input());
+      await svc.unsubscribe(tokenOf(sent[0]!.unsubscribeUrl), "delete");
+      return link(0);
+    } },
+    { name: "確認用ではないトークン（配信停止用）", lookup: "not_found", confirm: "invalid", reason: "invalid_not_found", prepare: async (svc) => {
+      await svc.register(input());
+      return tokenOf(sent[0]!.unsubscribeUrl);
+    } },
+    { name: "形が違う", lookup: "not_found", confirm: "invalid", reason: "invalid_malformed", prepare: async () => "short" },
+  ];
+
+  it.each(cases)("$name → 表示 $lookup・結果 $confirm", async (c) => {
+    const svc = service();
+    const token = await c.prepare(svc);
+    const before = await snapshot();
+    expect((await svc.lookupConfirmation(token)).status).toBe(c.lookup);
+    expect(await snapshot()).toEqual(before); // 読み取りだけ
+    metrics.length = 0;
+    expect((await svc.confirm(token)).status).toBe(c.confirm);
+    expect(metrics).toEqual([{ metric: "confirm_result", reason: c.reason }]);
+    if (c.confirm !== "confirmed") expect(await snapshot()).toEqual(before); // 使えないリンクでは何も変わらない
   });
 });
