@@ -64,13 +64,14 @@
 - 所持品とレベルの書き込みは、サーバー専用の関数（`grant_item`・`ensure_pet_level`。`SECURITY DEFINER`・`search_path` 固定）だけで、
   実行権限は `service_role` だけに与える。利用者（authenticated）・anon は呼べない。クライアントだけで所持品・レベルを作れない（禁止事項 9・10 の土台）。
 - 例外として、登録のときの「ゆのすけ」だけは、DB のトリガー（`grant_starter_pet`）が付ける（3.6）。
+- 利用者が呼べる家具の購入の関数（`purchase_furniture`。3.7）は、コインを減らしたときだけ、中で `grant_item` を呼ぶ。
 - `pet_levels`・`ensure_pet_level` は今後使わない（Issue #288。レベルはお湯わらしごと。3.6）。表と関数は残している。
 - `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出す処理（コイン #162・ガチャ #164）は別 Issue。
 
 ### 3.4 コイン台帳（Issue #162・D-034）
 
 - テーブル `public.coin_ledger` は RLS を有効にして強制する。利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
-- 台帳への消費の行は、ガチャ（`draw_gacha`。3.5）と節目（`break_pet_milestone`。3.6）の関数だけが作る。
+- 台帳への消費の行は、ガチャ（`draw_gacha`。3.5）・節目（`break_pet_milestone`。3.6）・家具の購入（`purchase_furniture`。3.7）の関数だけが作る。
 - 台帳への付与の行は、サーバー専用の関数 `award_coins`（`SECURITY DEFINER`・`search_path` 固定）だけが作る。実行権限は `service_role` だけで、利用者・anon は呼べない（禁止事項 9）。
 - 入浴のコインは、サーバー専用の関数 `award_bath_finish_coins` が `award_coins` を呼んで付ける（Issue #271）。実行権限は `service_role` だけ。
   利用者が呼べる `record_bath_finish` は、本人の記録を完了にしたときだけ、この関数を中で呼ぶ。サーバーからの付与（`src/server/game/coins.ts`。`import "server-only"`）も同じ関数を通る。
@@ -98,6 +99,17 @@
 - 入浴の経験値は `record_bath_finish` の中でだけ付く。冪等キーは入浴のコインと同じく日付ごとで、(user_id, idempotency_key) の一意制約により 1 日 1 回分まで。同じ日の 2 件目の前に編成を替えても増えない。
 - 節目の消費は、台帳と同じ advisory lock の中で残高を確かめて行う。冪等キーは子と節目から決めるので、同時・再送でも 1 回だけ減る。残高不足・Lv5 未満・Lv10 から先は拒否し、何も変わらない。
 - ゆのすけは 1 人 1 体までを一意インデックスで守る。登録のとき（`profiles` の作成のトリガー）に渡し、登録済みの人にはマイグレーションで渡す。
+
+### 3.7 家具の購入と、部屋に置ける数（Issue #300）
+
+- 家具の設定のテーブル `public.furniture_grades`（グレードと値段）・`public.furniture_sizes`（大小ごとの買える数と枠）・`public.furniture_kinds`（種類と大小）・`public.furniture_items`（品目と、売っているか）と、
+  それらをつないだビュー `public.furniture_catalog`（`security_invoker`）は、ログインした全員が読めるだけ。書き込みはマイグレーションだけ。
+- 購入の履歴 `public.furniture_purchases` は、本人の行だけが読める。直接は書き込めない。どのテーブルも RLS を有効にして強制し、anon には何も与えない。
+- 利用者が呼べる関数は `purchase_furniture`（`SECURITY DEFINER`・`search_path` 固定）だけ。受け取るのは品目と冪等キーだけで、値段・個数・利用者は受け取らず、DB の設定【仮】と `auth.uid()` から決める。
+- 消費・所持品・履歴は 1 つのトランザクション。残高と買える数の確認は、台帳と同じ advisory lock の中で行うので、同時に買っても残高は負にならず、買える数も超えない。
+  同じ冪等キーの再送は最初の結果を返す。同じキーを別の品目に使うと拒否する。台帳には `furniture:` を頭に付けて記録し、ほかの用途のキーと重ならない。
+- 配置（`public.home_furniture`）は、これまでどおり本人が RLS の下で直接書く。枠の番号を大小で分け（小さい 1〜20、大きい 21〜26）、トリガー `check_home_furniture_slot` が、追加と、枠・家具を変える更新で対応を確かめる。
+  枠は主キーで 1 回しか使えないので、同時に書き込んでも大 6 個・小 20 個を超えない。
 
 ## 4. 秘密情報の扱い
 
