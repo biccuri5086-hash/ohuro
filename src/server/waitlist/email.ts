@@ -1,4 +1,5 @@
 import "server-only";
+import { CONFIRMATION_SUBJECT } from "@/lib/waitlist/confirmation-mail";
 
 export type ConfirmationEmailInput = { to: string; confirmUrl: string; unsubscribeUrl: string; oneClickUrl: string };
 
@@ -15,7 +16,7 @@ export type SenderIdentity = {
 
 /** 確認メールの本文（日本語）。登録の確認であり、広告宣伝ではない */
 export function buildConfirmationEmail(confirmUrl: string, unsubscribeUrl: string, sender: SenderIdentity) {
-  const subject = "【おふろクエスト】事前登録の確認をお願いします";
+  const subject = CONFIRMATION_SUBJECT;
   const text = [
     "おふろクエストの事前登録（リリース情報の受け取り）を受け付けました。",
     "",
