@@ -58,4 +58,4 @@ npm run sns:shot -- /yado .sns-out/battle.png "#battle" "バトル開始"
 ## 素材と権利
 キャラ・背景は `art/characters.json`・`art/lp2.json`・`art/props.json` の台帳のもの。文字は OFL の Mochiy Pop One・Zen Maru Gothic（`@fontsource`）。
 BGM は `scripts/sns/bgm.mjs` で合成した自作の音。
-D-015 は、生成画像の使い道を「Gate 0 の LP・広告」としている。SNS の投稿に広げることは、相談役の確認と DECISIONS.md への記録が要る。
+生成画像を SNS の投稿に使うことは D-280-1（DECISIONS.md）に記録している。`art/lp2.json` の絵は、ChatGPT の規約の確認が未実施のまま。
