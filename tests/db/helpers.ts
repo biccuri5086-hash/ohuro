@@ -24,7 +24,13 @@ function adminUrl(): URL {
 const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
 const AUTH_STUB_FILE = join(process.cwd(), "tests", "db", "auth-stub.sql");
 
-export async function createTestDatabase(): Promise<{ sql: Sql; url: string; drop: () => Promise<void> }> {
+/**
+ * stopBefore を渡すと、そのファイル名から後のマイグレーションを適用せずに止める（適用前から居る利用者の埋め戻しの確認用）。
+ * 残りは applyRest で適用する
+ */
+export async function createTestDatabase(
+  opts: { stopBefore?: string } = {},
+): Promise<{ sql: Sql; url: string; drop: () => Promise<void>; applyRest: () => Promise<void> }> {
   const admin = adminUrl();
   const name = `ohuro_test_${randomBytes(6).toString("hex")}`;
   const root = postgres(admin.toString(), { max: 1, onnotice: () => {} });
@@ -45,9 +51,14 @@ export async function createTestDatabase(): Promise<{ sql: Sql; url: string; dro
   const sql = postgres(dbUrl.toString(), { max: 4, onnotice: () => {} });
   // Supabase Auth の最小限の再現（auth.users と auth.uid()）。テスト専用で、マイグレーションには含めない
   await sql.unsafe(readFileSync(AUTH_STUB_FILE, "utf8"));
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
-    await sql.unsafe(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
-  }
+  const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
+  const { stopBefore } = opts;
+  if (stopBefore && !files.includes(stopBefore)) throw new Error(`マイグレーションが見つかりません: ${stopBefore}`);
+  const apply = async (targets: string[]) => {
+    for (const file of targets) await sql.unsafe(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
+  };
+  await apply(files.filter((f) => !stopBefore || f < stopBefore));
+  const applyRest = () => apply(files.filter((f) => stopBefore && f >= stopBefore));
 
   const drop = async () => {
     await sql.end();
@@ -55,7 +66,7 @@ export async function createTestDatabase(): Promise<{ sql: Sql; url: string; dro
     await r.unsafe(`drop database if exists ${name} with (force)`);
     await r.end();
   };
-  return { sql, url: dbUrl.toString(), drop };
+  return { sql, url: dbUrl.toString(), drop, applyRest };
 }
 
 /** 指定ロールに切り替えて実行し、トランザクションを必ず巻き戻す */

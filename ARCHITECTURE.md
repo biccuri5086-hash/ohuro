@@ -41,7 +41,7 @@ flowchart LR
 | 端末 → サーバー | クライアントから届く値は信頼しない。コイン数・抽選結果・付与アイテムは受け取らない。入浴のコインは、完了を記録する DB の関数 `record_bath_finish` の中で付ける（Issue #271） |
 | 画像 | 端末外に出さない。サーバーに送るのは「判定結果・時刻・モデルの版」等の最小限のメタデータのみ（DATA_HANDLING.md） |
 | サーバー → DB | 原則ユーザー JWT で RLS を通す。`service_role` はサーバー専用モジュールでのみ使い、必要性を DECISIONS.md に記録 |
-| 報酬・ガチャ | DB 関数または `src/server/` 内の単一トランザクションで、冪等キー付きで確定する。入浴のコインは、アプリがユーザー JWT で呼ぶ DB 関数 `record_bath_finish` の中で、完了の記録と同時に確定する（Issue #271） |
+| 報酬・ガチャ | DB 関数または `src/server/` 内の単一トランザクションで、冪等キー付きで確定する。入浴のコインは、アプリがユーザー JWT で呼ぶ DB 関数 `record_bath_finish` の中で、完了の記録と同時に確定する（Issue #271）。編成の子の経験値・ゆのすけの凸も同じトランザクションで確定し、節目のコインの消費は、同じくユーザー JWT で呼ぶ DB 関数 `break_pet_milestone` で確定する（Issue #288） |
 
 ### 事前登録（Gate 0）の構成（D-011）
 - 事前登録データは `waitlist` スキーマに置き、Supabase の Data API（PostgREST）には公開しない。`anon` / `authenticated` には権限を与えず、

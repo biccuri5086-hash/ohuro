@@ -42,6 +42,7 @@ policy-check（外部AI API・service_role・ガチャやコインの端末で�
 - 同時実行で残高が負にならないこと
 - 排出率どおりの抽選が統計的に妥当であること（乱数を固定したテスト + 統計テスト）
 - 入浴の完了のコイン（Issue #271。`tests/db/bath-finish-coins.test.ts`）: 完了と付与が両方残るか両方残らないか、1 日 1 回分まで（朝 4 時区切り）、遅延時間で量が変わらないこと
+- お湯わらしの強化の 1 回目（Issue #288。`tests/db/pet-growth.test.ts`・`tests/unit/game-growth.test.ts`）: ゆのすけが 1 人 1 体（登録済みの人への埋め戻しを含む）、編成の検査、経験値が 1 日 1 回分までで遅延時間・入浴の長さで変わらないこと、完了・コイン・経験値が全部残るか残らないか、Lv5 の消費が同時・再送でも 1 回だけ、Lv10 の拒否、凸の回数
 - 写真認証失敗時の挙動（D-231-1: 入浴の記録とコインは残り、撮影ボーナスだけ付かない。撮り直しは 1 日 3 回まで）のうち、撮り直しの回数と「判定できなかったときは減らさない」は `tests/unit/photo-app-port.test.ts`・`tests/mobile/photo.test.ts` で確かめる（Issue #136）。撮影ボーナスの付与は `tests/db/photo-bonus-coins.test.ts`・`tests/unit/photo-pass.test.ts` で確かめる（Issue #284）
 
 ### RLS（Gate 2 以降の全テーブル）
