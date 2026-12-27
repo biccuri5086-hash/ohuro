@@ -229,8 +229,9 @@ export function runPolicyCheck({ base, allowTestRemoval } = {}) {
   ];
   for (const file of files) {
     // ハーネス自身のテストは検出パターンを含むため、テスト規則（.only/.skip）のみ適用する
-    const testRulesOnly = file.startsWith("tests/harness/");
-    errors.push(...checkSource(readFileSync(file, "utf8"), file, { testRulesOnly }));
+    const normalized = file.replaceAll("\\", "/");
+    const testRulesOnly = normalized.startsWith("tests/harness/");
+    errors.push(...checkSource(readFileSync(file, "utf8"), normalized, { testRulesOnly }));
   }
   for (const pkgFile of PACKAGE_FILES) {
     if (existsSync(pkgFile)) errors.push(...checkPackageJson(JSON.parse(readFileSync(pkgFile, "utf8")), pkgFile));
