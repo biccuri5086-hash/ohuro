@@ -15,6 +15,64 @@ as $$
   select 250
 $$;
 
+-- 一意の範囲を「記録ごとに 1 行」から「記録と理由ごとに 1 行」にする（同じ理由の二重付与は今までどおり防ぐ）
+drop index public.coin_ledger_bath_record_uidx;
+create unique index coin_ledger_bath_record_uidx on public.coin_ledger (bath_record_id, reason) where bath_record_id is not null;
+
+-- コインの付与（サーバー専用。引数・返り値・実行権限は変えない。create or replace は権限を保つ）。
+-- 変えたのは重複の判定だけ: 同じ冪等キー、または「同じ入浴の記録で同じ理由」の 2 回目以降は、新しい行を作らず最初の行を返す
+create or replace function public.award_coins(
+  p_user_id uuid,
+  p_amount integer,
+  p_reason text,
+  p_idempotency_key text,
+  p_bath_record_id bigint default null
+)
+returns public.coin_ledger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_row public.coin_ledger;
+  v_record public.bath_records;
+begin
+  if p_user_id is null or p_amount is null or p_reason is null or p_idempotency_key is null then
+    raise exception 'user, amount, reason and idempotency key are required' using errcode = '22023';
+  end if;
+  if p_amount <= 0 then
+    raise exception 'award amount must be positive' using errcode = '22023';
+  end if;
+  if p_bath_record_id is not null then
+    select * into v_record from public.bath_records where id = p_bath_record_id and user_id = p_user_id;
+    if not found then
+      raise exception 'bath record not found' using errcode = 'P0002';
+    end if;
+    if v_record.finished_at is null then
+      raise exception 'bath record is not finished' using errcode = '22023';
+    end if;
+  end if;
+
+  -- 同じ利用者の同時実行を直列にする（二重付与の競合を、一意制約の例外ではなく既存の行の返却で終わらせるため）
+  perform pg_advisory_xact_lock(hashtextextended('coin_ledger:' || p_user_id::text, 0));
+
+  select * into v_row from public.coin_ledger
+    where user_id = p_user_id
+      and (
+        idempotency_key = p_idempotency_key
+        or (p_bath_record_id is not null and bath_record_id = p_bath_record_id and reason = p_reason)
+      );
+  if found then
+    return v_row;
+  end if;
+
+  insert into public.coin_ledger (user_id, amount, reason, idempotency_key, bath_record_id)
+  values (p_user_id, p_amount, p_reason, p_idempotency_key, p_bath_record_id)
+  returning * into v_row;
+  return v_row;
+end;
+$$;
+
 -- 本人の、まだ完了していない入浴の記録に、写真チェックに通ったことを記録する。
 -- 2 回目以降は最初の記録を変えずに返す（再送しても同じ結果になる）
 create function public.record_bath_photo_check(p_record_id bigint, p_model_version text)
@@ -66,7 +124,7 @@ end
 $$;
 
 -- 入浴完了の記録と、入浴のコイン・撮影ボーナスの付与。引数・返り値・実行権限は変えない。
--- 20261227100000 から変えたのは、入浴のコインを付けた直後に、写真チェックに通っていれば撮影ボーナスも付けることだけ
+-- 20261227090000 から変えたのは、入浴のコインをこの記録に付けた直後に、写真チェックに通っていれば撮影ボーナスも付けることだけ
 create or replace function public.record_bath_finish(p_record_id bigint)
 returns public.bath_records
 language plpgsql
@@ -76,14 +134,11 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_row public.bath_records;
+  v_ledger public.coin_ledger;
 begin
   if v_user is null then
     raise exception 'not authenticated' using errcode = '42501';
   end if;
-
-  -- 台帳への書き込みと同じ lock を先に取り、同じ利用者の完了・付与を 1 つずつ処理する（1 日の上限の確認と付与の間に、別の完了を割り込ませない）
-  perform pg_advisory_xact_lock(hashtextextended('coin_ledger:' || v_user::text, 0));
-
   update public.bath_records
     set finished_at = now()
     where id = p_record_id and user_id = v_user and finished_at is null
@@ -91,22 +146,18 @@ begin
   if v_row.id is null then
     raise exception 'record not found or already finished' using errcode = 'P0002';
   end if;
-
-  -- 1 日 1 回分まで（数え方の理由は 20261227100000_bath_finish_coins.sql）。撮影ボーナスも、この中でだけ付ける
-  if not exists (
-    select 1
-    from public.bath_records r
-    join public.coin_ledger l on l.bath_record_id = r.id and l.reason = 'bath_finish'
-    where r.user_id = v_user
-      and r.started_at between v_row.started_at - interval '1 day' and v_row.started_at + interval '1 day'
-      and public.bath_day(r.started_at) = public.bath_day(v_row.started_at)
-  ) then
-    perform public.award_coins(v_user, public.bath_finish_coin_reward(), 'bath_finish', 'bath_record:' || v_row.id::text, v_row.id);
-    if v_row.photo_check_result = 'passed' then
-      perform public.award_coins(v_user, public.bath_photo_bonus_coin_reward(), 'photo_bonus', 'photo_bonus:' || v_row.id::text, v_row.id);
-    end if;
+  -- 失敗したら例外のまま終わらせ、完了の記録ごと巻き戻す（コインの無い完了を残さない）
+  v_ledger := public.award_bath_finish_coins(v_user, v_row.id);
+  -- その日の入浴のコインが別の記録に付いていたとき（同じ日の 2 件目）は、ボーナスも付けない
+  if v_row.photo_check_result = 'passed' and v_ledger.bath_record_id = v_row.id then
+    perform public.award_coins(
+      v_user,
+      public.bath_photo_bonus_coin_reward(),
+      'photo_bonus',
+      'photo_bonus:' || to_char(public.bath_day(v_row.started_at), 'YYYY-MM-DD'),
+      v_row.id
+    );
   end if;
-
   return v_row;
 end;
 $$;

@@ -21,6 +21,4 @@ export {
   normalizeTimeZone,
   parsePlannedTime,
 } from "../../../src/lib/app/bath";
-export { formatCoinBalance, formatEarnedCoins, parseCoinAmount } from "../../../src/lib/app/coins";
-// 台帳の理由の名前だけを使う（付与量は DB が決める。アプリには持ち込まない。#271）
-export { COIN_REASON_BATH_FINISH, COIN_REASON_PHOTO_BONUS } from "../../../src/lib/game/coins";
+export { earnedCoinsMessageFromLedger, formatCoins, parseCoinValue } from "../../../src/lib/app/coins";
