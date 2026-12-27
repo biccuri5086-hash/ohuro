@@ -43,7 +43,8 @@ export const CONFIRM_REASONS = [
   "expired",
   "invalid_malformed", // トークンの形が正しくない・空
   "invalid_not_found", // 該当するトークンがない
-  "invalid_superseded", // 使用済み（再送・配信停止で無効化された古いリンク）で、確認は完了していない
+  "invalid_superseded", // 使用済み（再送・再登録で無効化された古いリンク）で、確認は完了していない
+  "unsubscribed", // 使用済みで、いまは配信停止中（Issue #283）
   "forbidden_origin",
   "error",
 ] as const;
@@ -55,7 +56,12 @@ export type ConfirmReason = (typeof CONFIRM_REASONS)[number];
  */
 export const CONFIRM_PAGE_REASONS = [
   "token_usable", // 有効な確認リンクで表示された
-  "token_unusable", // 期限切れ・使用済み・存在しないリンクで表示された
+  // 使えないリンク（確認ボタンは出さず、状態ごとの案内を出す。Issue #283）
+  "token_already_confirmed", // 確認済み
+  "token_superseded", // 再送・再登録で無効になった古いリンク
+  "token_unsubscribed", // 配信停止中
+  "token_expired", // 期限切れ
+  "token_not_found", // 該当するトークンがない（登録データの削除後を含む）
   "token_malformed", // トークンがない・形が正しくない
   "lookup_error",
 ] as const;

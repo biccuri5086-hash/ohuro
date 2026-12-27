@@ -29,8 +29,19 @@ export type RegisterResult =
   | { status: "consent_required" }
   | { status: "rate_limited" };
 
+/** 使えない確認リンクの状態 */
+export type UnusableConfirmStatus =
+  | "already_confirmed" // 使用済みで、登録の確認は完了している
+  | "superseded" // 使用済みにされた古いリンク（再送・再登録で新しいリンクに置き換わった）で、確認は完了していない
+  | "unsubscribed" // 使用済みで、いまは配信停止中（確認の前に停止した場合と、後に停止した場合の両方）
+  | "expired"
+  | "not_found";
+
+/** 確認ページの表示用の状態（読み取りだけ） */
+export type ConfirmLookup = { status: "usable"; marketingOptIn: boolean } | { status: UnusableConfirmStatus };
+
 export type ConfirmResult = {
-  status: "confirmed" | "already_confirmed" | "expired" | "invalid";
+  status: "confirmed" | Exclude<UnusableConfirmStatus, "not_found"> | "invalid";
   /** 確認完了時のみ: 任意アンケートの回答用トークン（1回限り） */
   surveyToken?: string;
 };
@@ -61,6 +72,23 @@ type SignupRow = {
   confirmation_sent_count: number;
   last_confirmation_sent_at: Date | null;
 };
+
+/**
+ * 確認リンクの状態の判定。確認ページの表示（lookupConfirmation）と確定（confirm）が同じ判定を使う。
+ * 使用済みかどうかを先に、期限を後に見る。
+ * 配信停止は、使用済みの中で最初に見る。停止中の人に「登録は完了しています」「新しいメールを開いてください」と
+ * 案内しないため（停止すると未使用の確認リンクは使用済みになり、確認日時は消えない）。
+ */
+function confirmTokenStatus(
+  row: { used_at: Date | null; expires_at: Date; confirmed_at: Date | null; unsubscribed_at: Date | null },
+  at: Date,
+): "usable" | Exclude<UnusableConfirmStatus, "not_found"> {
+  if (row.used_at) {
+    if (row.unsubscribed_at) return "unsubscribed";
+    return row.confirmed_at ? "already_confirmed" : "superseded";
+  }
+  return row.expires_at.getTime() <= at.getTime() ? "expired" : "usable";
+}
 
 export function createWaitlistService(deps: WaitlistDeps) {
   const now = deps.now ?? (() => new Date());
@@ -236,17 +264,20 @@ export function createWaitlistService(deps: WaitlistDeps) {
   }
 
   /**
-   * 確認ページの表示用。有効な確認トークンなら、登録時に選ばれた宣伝メールの希望を返す（状態は変えない）。
-   * 無効・期限切れ・使用済みなら null。
+   * 確認ページの表示用に、確認リンクの状態を返す（読み取りだけで、状態は変えない）。
+   * 使えるリンクなら、登録時に選ばれた宣伝メールの希望も返す。
    */
-  async function lookupConfirmation(token: unknown): Promise<{ marketingOptIn: boolean } | null> {
-    if (!isWellFormedToken(token)) return null;
-    const [row] = await deps.sql<{ marketing_opt_in: boolean }[]>`
-      select s.marketing_opt_in
+  async function lookupConfirmation(token: unknown): Promise<ConfirmLookup> {
+    if (!isWellFormedToken(token)) return { status: "not_found" };
+    const [row] = await deps.sql<
+      { used_at: Date | null; expires_at: Date; confirmed_at: Date | null; unsubscribed_at: Date | null; marketing_opt_in: boolean }[]
+    >`
+      select t.used_at, t.expires_at, s.confirmed_at, s.unsubscribed_at, s.marketing_opt_in
       from waitlist.tokens t join waitlist.signups s on s.id = t.signup_id
-      where t.token_hash = ${hashToken(token)} and t.purpose = 'confirm'
-        and t.used_at is null and t.expires_at > ${now()}`;
-    return row ? { marketingOptIn: row.marketing_opt_in } : null;
+      where t.token_hash = ${hashToken(token)} and t.purpose = 'confirm'`;
+    if (!row) return { status: "not_found" };
+    const status = confirmTokenStatus(row, now());
+    return status === "usable" ? { status, marketingOptIn: row.marketing_opt_in } : { status };
   }
 
   /**
@@ -269,6 +300,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
           expires_at: Date;
           used_at: Date | null;
           confirmed_at: Date | null;
+          unsubscribed_at: Date | null;
           first_confirmed_at: Date | null;
           is_test: boolean;
           utm_source: string | null;
@@ -277,18 +309,16 @@ export function createWaitlistService(deps: WaitlistDeps) {
           utm_content: string | null;
         }[]
       >`
-        select t.signup_id, t.expires_at, t.used_at, s.confirmed_at, s.first_confirmed_at, s.is_test,
+        select t.signup_id, t.expires_at, t.used_at, s.confirmed_at, s.unsubscribed_at, s.first_confirmed_at, s.is_test,
                s.utm_source, s.utm_medium, s.utm_campaign, s.utm_content
         from waitlist.tokens t join waitlist.signups s on s.id = t.signup_id
         where t.token_hash = ${hashToken(token)} and t.purpose = 'confirm'
         for update of t, s`;
       if (!row) return { result: { status: "invalid" }, reason: "invalid_not_found" };
-      if (row.used_at) {
-        return row.confirmed_at
-          ? { result: { status: "already_confirmed" }, reason: "already_confirmed" }
-          : { result: { status: "invalid" }, reason: "invalid_superseded" };
+      const status = confirmTokenStatus(row, at);
+      if (status !== "usable") {
+        return { result: { status }, reason: status === "superseded" ? "invalid_superseded" : status };
       }
-      if (row.expires_at.getTime() <= at.getTime()) return { result: { status: "expired" }, reason: "expired" };
       await tx`update waitlist.tokens set used_at = ${at} where token_hash = ${hashToken(token)}`;
       await tx`
         update waitlist.signups set

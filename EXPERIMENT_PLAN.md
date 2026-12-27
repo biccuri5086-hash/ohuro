@@ -69,8 +69,9 @@ Vercel の Logs で `[waitlist:metric]` を検索して数える。ログの保�
 - `register_result`（`source` は `form` = フォームの送信、`resend_button` = 登録直後の画面の再送ボタン）:
   受け付けた内訳は `created`（新規）・`resent`（再送）・`resent_after_unsubscribe`・`resend_throttled`（最短 60 秒間隔または 1 日 3 通の上限で送らなかった）・`already_confirmed`・`email_send_failed`（仮登録は保存したが送信に失敗）。
   受け付けなかった内訳は `bot_honeypot`・`bot_too_fast`（Bot 判定。応答は通常と同じで、理由は応答に出さない）・`invalid_email`・`consent_required`・`rate_limited`、API の入口での拒否 `forbidden_origin`・`unsupported_media_type`・`payload_too_large`・`bad_request`・`unavailable`・`server_error`
-- `confirm_result`: `confirmed`・`already_confirmed`・`expired`・`invalid_malformed`（トークンの形が違う）・`invalid_not_found`・`invalid_superseded`（再送・配信停止で無効になった古いリンク）・`forbidden_origin`・`error`
-- `confirm_page_view`（確認ページの表示。「開いたが押していない」と「開いていない」を見分ける材料）: `token_usable`・`token_unusable`・`token_malformed`・`lookup_error`。メールの自動チェック（リンクの事前読み込み）による表示も数えに入り、人の表示とは区別できない
+- `confirm_result`: `confirmed`・`already_confirmed`・`expired`・`invalid_malformed`（トークンの形が違う）・`invalid_not_found`・`invalid_superseded`（再送・再登録で無効になった古いリンク）・`unsubscribed`（配信停止中。Issue #283）・`forbidden_origin`・`error`
+- `confirm_page_view`（確認ページの表示。「開いたが押していない」と「開いていない」を見分ける材料）: `token_usable`（確認ボタンを出した）・`token_malformed`・`lookup_error`、使えないリンクで案内を出した内訳は `token_superseded`（古いリンク）・`token_expired`・`token_already_confirmed`・`token_unsubscribed`（配信停止中）・`token_not_found`（Issue #283）。使えないリンクでは確認ボタンを出さないため、`confirm_result` の `expired`・`invalid_superseded` などは、ページを開いてから押すまでの間に状態が変わったときと、表示時の読み取りに失敗したときだけ増える。リンクの失敗は `confirm_page_view` で見る。メールの自動チェック（リンクの事前読み込み）による表示も数えに入り、人の表示とは区別できない
+- 案内の「もう一度登録する」からトップページを開いた分も、`lp_view` などの集計ビューのイベントに数えられる（メールから開いた新しいタブでは、広告の UTM が付かない流入になる）
 - 注意: ブラウザの通信失敗（`form_submit` の後に API へ届かなかったもの）はサーバー側では数えられない。ログに出るのは決めた語だけで、メールアドレス・トークン・IP・端末情報は含まない
 
 ### 4.3 広告別の識別

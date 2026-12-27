@@ -852,6 +852,22 @@ h3 {
   box-shadow: 0 4px 0 #7f241b;
 }
 
+/* 補助の行き先（先に試すことが別にあるとき。確認リンクの案内で使う。Issue #283） */
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
 .button-block {
   display: flex;
   width: 100%;
@@ -864,6 +880,7 @@ h3 {
 
 .button-primary:focus-visible,
 .button-danger:focus-visible,
+.button-secondary:focus-visible,
 .field-input:focus-visible,
 .faq-q:focus-visible,
 .check input:focus-visible {

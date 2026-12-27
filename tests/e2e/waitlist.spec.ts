@@ -84,8 +84,8 @@ test.describe("事前登録の流れ（G0-2 / G0-3 / G0-5）", () => {
 
     // 古いリンクは無効、最新のリンクは有効（再送の仕組みは既存のまま）
     await page.goto(first.confirmUrl);
-    await page.getByRole("button", { name: "登録を確認する" }).click();
-    await expect(page.locator("h1")).toHaveText("確認できませんでした");
+    await expect(page.locator("h1")).toHaveText("このリンクは古くなっています");
+    await expect(page.getByRole("button", { name: "登録を確認する" })).toHaveCount(0);
     await page.goto(second.confirmUrl);
     await page.getByRole("button", { name: "登録を確認する" }).click();
     await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
@@ -150,8 +150,11 @@ test.describe("事前登録の流れ（G0-2 / G0-3 / G0-5）", () => {
     // 送信と遷移が競合し、どちらの確認が先に届くかがブラウザごとに変わる（Issue #179）
     await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
     await page.goto(mail.confirmUrl);
-    await page.getByRole("button", { name: "登録を確認する" }).click();
     await expect(page.locator("h1")).toHaveText("この登録は確認済みです");
+    await expect(page.getByRole("button", { name: "登録を確認する" })).toHaveCount(0);
+    const [n] = await db()`select count(*)::int as n from waitlist.tokens
+      where purpose = 'survey' and signup_id = (select id from waitlist.signups where email_normalized = ${email})`;
+    expect(n!.n).toBe(1); // 確認の処理は 1 回だけ
   });
 
   test("期限切れの確認リンクは期限切れと表示する", async ({ page }, info) => {
@@ -163,8 +166,66 @@ test.describe("事前登録の流れ（G0-2 / G0-3 / G0-5）", () => {
       update waitlist.tokens set created_at = now() - interval '2 days', expires_at = now() - interval '1 day'
       where purpose = 'confirm' and signup_id = (select id from waitlist.signups where email_normalized = ${email})`;
     await page.goto(mail.confirmUrl);
-    await page.getByRole("button", { name: "登録を確認する" }).click();
     await expect(page.locator("h1")).toHaveText("確認リンクの有効期限が切れています");
+    await expect(page.getByRole("button", { name: "登録を確認する" })).toHaveCount(0);
+  });
+
+  test("古いリンクから登録フォームへ進める。開いたあとに再送されたリンクは、押すと古いと案内する（Issue #283）", async ({ page }, info) => {
+    const email = uniqueEmail("superseded", info.project.name);
+    await page.goto("/?ohuro_test=1");
+    await submitSignup(page, email);
+    const first = await waitForEmail(email);
+    await page.goto(first.confirmUrl);
+    await expect(page.getByRole("button", { name: "登録を確認する" })).toBeVisible();
+
+    // 確認ページを開いたまま、別の画面で再送した
+    await db()`update waitlist.signups set last_confirmation_sent_at = now() - interval '2 minutes' where email_normalized = ${email}`;
+    const resend = await page.request.post("/api/waitlist", {
+      headers: { origin: E2E.baseUrl },
+      data: { email, consent: true, elapsedMs: 70_000, resend: true },
+    });
+    expect(resend.status()).toBe(202);
+    const second = await waitForEmail(email, 2);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    await expect(page).toHaveURL(/\/confirm\/result\?status=superseded$/);
+    await expect(page.locator("h1")).toHaveText("このリンクは古くなっています");
+
+    // 古いリンクを開き直すと、ボタンの代わりに案内と登録フォームへの入口が出る。メールアドレスは出さない
+    await page.goto(first.confirmUrl);
+    await expect(page.locator("h1")).toHaveText("このリンクは古くなっています");
+    await expect(page.getByRole("button", { name: "登録を確認する" })).toHaveCount(0);
+    expect(await page.content()).not.toContain(email);
+    await page.getByRole("link", { name: "もう一度登録する" }).click();
+    await expect(page).toHaveURL(/\/#signup$/);
+    await expect(page.locator("#signup")).toBeInViewport();
+    await expect(page.locator("#email")).toBeVisible();
+
+    await page.goto(second.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
+  });
+
+  test("確認リンクの状態ごとの案内は、スマホ幅で横にはみ出さない（Issue #283）", async ({ page }, info) => {
+    const email = uniqueEmail("unsub-confirm", info.project.name);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?ohuro_test=1");
+    await submitSignup(page, email);
+    const mail = await waitForEmail(email);
+    const noOverflow = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await page.goto(mail.confirmUrl);
+    await noOverflow();
+    // 確認の前に配信停止した人には、登録完了とも、新しいメールを開くようにとも言わない
+    await db()`update waitlist.tokens set used_at = now() where purpose = 'confirm' and signup_id = (select id from waitlist.signups where email_normalized = ${email})`;
+    await db()`update waitlist.signups set unsubscribed_at = now() where email_normalized = ${email}`;
+    await page.goto(mail.confirmUrl);
+    await expect(page.locator("h1")).toHaveText("メールの配信を停止しています");
+    await expect(page.getByRole("button", { name: "登録を確認する" })).toHaveCount(0);
+    await noOverflow();
+    for (const status of ["confirmed", "already_confirmed", "superseded", "unsubscribed", "expired", "invalid", "error", "__proto__"]) {
+      await page.goto(`/confirm/result?status=${status}`);
+      await expect(page.locator("h1")).not.toBeEmpty();
+      await noOverflow();
+    }
   });
 
   test("二重登録は1人として扱い、確認メールも重複して送らない", async ({ page }, info) => {
@@ -318,9 +379,13 @@ test.describe("データ保護と計測（G0-1 / G0-5）", () => {
     });
     expect(resend.status()).toBe(202);
     const second = await waitForEmail(email, 2);
-    await page.goto(first.confirmUrl); // 古いリンク: 表示は「使えない」、確認は「古いリンク」
-    await page.getByRole("button", { name: "登録を確認する" }).click();
-    await expect(page.locator("h1")).toHaveText("確認できませんでした");
+    await page.goto(first.confirmUrl); // 古いリンク: 表示は「古いリンク」。ボタンがないため、確認は画面を通さずに送る
+    await expect(page.locator("h1")).toHaveText("このリンクは古くなっています");
+    const stale = await request.post("/api/waitlist/confirm", {
+      headers: { origin: E2E.baseUrl },
+      form: { token: new URL(first.confirmUrl).searchParams.get("token")! },
+    });
+    expect(stale.url()).toContain("status=superseded");
     await page.goto(second.confirmUrl);
     await page.getByRole("button", { name: "登録を確認する" }).click();
     await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
@@ -335,7 +400,7 @@ test.describe("データ保護と計測（G0-1 / G0-5）", () => {
     await expect.poll(() => has("register_result", "created", "form")).toBe(true);
     await expect.poll(() => has("register_result", "resent", "resend_button")).toBe(true);
     await expect.poll(() => has("confirm_page_view", "token_usable")).toBe(true);
-    await expect.poll(() => has("confirm_page_view", "token_unusable")).toBe(true); // 再送で無効になった古いリンクの表示
+    await expect.poll(() => has("confirm_page_view", "token_superseded")).toBe(true); // 再送で無効になった古いリンクの表示
     await expect.poll(() => has("confirm_result", "invalid_superseded")).toBe(true);
     await expect.poll(() => has("confirm_result", "confirmed")).toBe(true);
     for (const m of metricLines()) expect(Object.keys(m).every((k) => ["metric", "reason", "source"].includes(k))).toBe(true);

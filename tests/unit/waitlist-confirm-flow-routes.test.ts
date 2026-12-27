@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // 登録 API・確認 API・確認ページが、理由別の件数をログに残し、個人情報を含めないことを確かめる（Issue #272 A-2・A-3）。
@@ -21,6 +22,8 @@ vi.mock("@/server/waitlist", () => ({
 import { POST as registerPost } from "@/app/api/waitlist/route";
 import { POST as confirmPost } from "@/app/api/waitlist/confirm/route";
 import ConfirmPage from "@/app/confirm/page";
+import ConfirmResultPage from "@/app/confirm/result/page";
+import { CONFIRM_NOTICES } from "@/lib/waitlist/confirm-notice";
 
 const TOKEN = "A".repeat(43);
 const EMAIL = "someone@example.org";
@@ -150,18 +153,24 @@ describe("POST /api/waitlist/confirm の失敗の記録", () => {
 describe("確認ページ（GET /confirm）の表示の記録", () => {
   const render = (token?: string) => ConfirmPage({ searchParams: Promise.resolve({ token }) });
 
-  it("有効なリンク・無効なリンク・形が正しくないリンクを分けて数える", async () => {
-    lookupConfirmation.mockResolvedValueOnce({ marketingOptIn: false }).mockResolvedValueOnce(null);
-    await render(TOKEN);
-    await render(TOKEN);
+  it("有効なリンク・使えないリンクの状態・形が正しくないリンクを分けて数える", async () => {
+    const statuses = ["already_confirmed", "superseded", "unsubscribed", "expired", "not_found"];
+    lookupConfirmation.mockResolvedValueOnce({ status: "usable", marketingOptIn: false });
+    for (const status of statuses) lookupConfirmation.mockResolvedValueOnce({ status });
+    for (let i = 0; i <= statuses.length; i++) await render(TOKEN);
     await render("short");
     await render(undefined);
-    expect(metrics().map((m) => m.reason)).toEqual(["token_usable", "token_unusable", "token_malformed", "token_malformed"]);
+    expect(metrics().map((m) => m.reason)).toEqual([
+      "token_usable",
+      ...statuses.map((s) => `token_${s}`),
+      "token_malformed",
+      "token_malformed",
+    ]);
     expect(metrics().every((m) => m.metric === "confirm_page_view")).toBe(true);
   });
 
   it("確認ページを開くだけでは確認は実行されない（GET では状態を変えない）", async () => {
-    lookupConfirmation.mockResolvedValue({ marketingOptIn: true });
+    lookupConfirmation.mockResolvedValue({ status: "usable", marketingOptIn: true });
     await render(TOKEN);
     expect(confirm).not.toHaveBeenCalled();
   });
@@ -172,5 +181,99 @@ describe("確認ページ（GET /confirm）の表示の記録", () => {
     expect(metrics()).toEqual([{ metric: "confirm_page_view", reason: "lookup_error" }]);
     const all = info.mock.calls.map((c: unknown[]) => String(c[0])).join("\n");
     expect(all).not.toContain(TOKEN);
+  });
+});
+
+describe("確認ページの案内: 使えるリンクのときだけ確認ボタンを出す（Issue #283）", () => {
+  const html = async (token?: string | string[]) => renderToStaticMarkup(await ConfirmPage({ searchParams: Promise.resolve({ token }) }));
+  const BUTTON = "登録を確認する";
+  const SIGNUP = 'href="/#signup"';
+
+  it("使えるリンクでは、確認ボタンと登録時の宣伝メールの希望を出す", async () => {
+    lookupConfirmation.mockResolvedValue({ status: "usable", marketingOptIn: true });
+    const out = await html(TOKEN);
+    expect(out).toContain(BUTTON);
+    expect(out).toContain("checked");
+    expect(out).not.toContain(SIGNUP);
+  });
+
+  it.each([
+    ["already_confirmed", "この登録は確認済みです", false],
+    ["superseded", "このリンクは古くなっています", true],
+    ["unsubscribed", "メールの配信を停止しています", true],
+    ["expired", "確認リンクの有効期限が切れています", true],
+    ["not_found", "確認できませんでした", true],
+  ] as const)("%s では確認ボタンを出さず、案内を出す。トークンを画面に出さない", async (status, title, signup) => {
+    lookupConfirmation.mockResolvedValue({ status });
+    const out = await html(TOKEN);
+    expect(out).toContain(`<h1>${title}</h1>`);
+    expect(out).not.toContain(BUTTON);
+    expect(out).not.toContain("<form");
+    expect(out).not.toContain(TOKEN);
+    expect(out.includes(SIGNUP)).toBe(signup);
+  });
+
+  it("配信停止中の人には、登録が完了しているとも、新しいメールを開くようにとも言わない", async () => {
+    lookupConfirmation.mockResolvedValue({ status: "unsubscribed" });
+    const out = await html(TOKEN);
+    expect(out).not.toContain("完了しています");
+    expect(out).not.toContain("いちばん新しい");
+  });
+
+  it("形が違う・ない・重複したトークンでは、データベースを読まずに案内を出す", async () => {
+    for (const token of ["short", undefined, [TOKEN, TOKEN]]) {
+      const out = await html(token);
+      expect(out).toContain("確認できませんでした");
+      expect(out).not.toContain(BUTTON);
+      expect(out).toContain(SIGNUP);
+    }
+    expect(lookupConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("状態を読めなかったときは、確認ボタンを出す（宣伝メールは選ばれていない状態）", async () => {
+    lookupConfirmation.mockRejectedValueOnce(new Error("db"));
+    const out = await html(TOKEN);
+    expect(out).toContain(BUTTON);
+    expect(out).not.toContain("checked");
+  });
+});
+
+describe("確認の結果: 転送先と結果ページの案内（Issue #283）", () => {
+  const html = async (status?: string | string[], survey?: string) =>
+    renderToStaticMarkup(await ConfirmResultPage({ searchParams: Promise.resolve({ status, survey }) }));
+
+  it.each(["already_confirmed", "superseded", "unsubscribed", "expired", "invalid"] as const)("%s を結果ページへ渡し、同じ状態の案内を出す", async (status) => {
+    confirm.mockResolvedValueOnce({ status });
+    const form = new FormData();
+    form.set("token", TOKEN);
+    const res = await confirmPost(new Request("https://example.test/api/waitlist/confirm", { method: "POST", body: form }));
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`https://example.test/confirm/result?status=${status}`);
+    const out = await html(status);
+    expect(out).toContain(`<h1>${CONFIRM_NOTICES[status].title}</h1>`);
+    expect(out.includes('href="/#signup"')).toBe(status !== "already_confirmed");
+  });
+
+  it("完了したときだけアンケートを案内し、登録フォームへの入口は出さない", async () => {
+    const out = await html("confirmed", TOKEN);
+    expect(out).toContain("事前登録が完了しました");
+    expect(out).toContain("アンケートに答える");
+    expect(out).not.toContain('href="/#signup"');
+    expect(await html("superseded", TOKEN)).not.toContain("アンケートに答える");
+  });
+
+  it("一覧にない status は、確認できなかったときの案内にする", async () => {
+    for (const status of [undefined, "", "unknown", "__proto__", "constructor", "toString", "hasOwnProperty", "<b>x</b>", ["confirmed", "confirmed"]]) {
+      const out = await html(status, TOKEN);
+      expect(out).toContain("<h1>確認できませんでした</h1>");
+      expect(out).not.toContain("アンケートに答える");
+      expect(out).not.toContain("<b>");
+    }
+  });
+
+  it("再送が必ず届くとは書かない（間隔と 1 日の上限がある）", () => {
+    for (const key of ["superseded", "unsubscribed", "expired", "invalid"] as const) {
+      expect(CONFIRM_NOTICES[key].body.join("")).toContain("送られないことがあります");
+    }
   });
 });
