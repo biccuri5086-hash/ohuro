@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatEarnedCoins } from "@/lib/app/coins";
+import { earnedCoinsMessage } from "@/lib/app/coins";
 import { CLASSIFIER_VERSION } from "@/lib/photo-check/config";
 import { parsePhotoPass, serializePhotoPass } from "@/lib/photo-check/passed";
 
@@ -21,8 +21,8 @@ describe("写真チェックに通ったことの控え（Issue #284）", () => 
 
 describe("もらったコインの表示", () => {
   it("撮影ボーナスがあれば、合計と内訳を出す", () => {
-    expect(formatEarnedCoins(1000, 250)).toBe("1,250 コインもらいました（うち撮影ボーナス 250）。");
-    expect(formatEarnedCoins(1000, null)).toBe("1,000 コインもらいました。");
-    expect(formatEarnedCoins(null, null)).toContain("付いていません");
+    expect(earnedCoinsMessage(1250, 250)).toBe("この入浴で 1,250 コインをもらいました（うち撮影ボーナス 250）。");
+    expect(earnedCoinsMessage(1000, null)).toBe("この入浴で 1,000 コインをもらいました。");
+    expect(earnedCoinsMessage(null, null)).not.toContain("もらいました");
   });
 });

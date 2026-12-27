@@ -20,7 +20,7 @@ export function earnedCoinsMessage(amount: number | null, photoBonus: number | n
   return `この入浴で ${formatCoins(amount)} コインをもらいました${detail}。`;
 }
 
-/** 台帳の理由「撮影ボーナス」（src/lib/game/coins.ts の COIN_REASON_PHOTO_BONUS と同じ値。一致は tests/unit/app-coins.test.ts で確かめる） */
+/** 台帳の理由「撮影ボーナス」（サーバー側の設定値 COIN_REASON_PHOTO_BONUS と同じ値。一致は tests/unit/app-coins.test.ts で確かめる） */
 export const PHOTO_BONUS_REASON = "photo_bonus";
 
 /** 1 つの入浴の記録に付いた台帳の行から、上の文を作る。読めない量があれば null（少ない合計を出さない） */

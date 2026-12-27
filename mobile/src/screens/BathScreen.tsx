@@ -159,9 +159,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   }
 
   const reload = () =>
-    run(async () => {
-      return (await load()) ? "最新の記録を読み込みました。" : "記録を読み込めませんでした。";
-    });
+    run(async () => ((await load()) ? "最新の記録を読み込みました。" : "記録を読み込めませんでした。"));
 
   const savePlan = () =>
     run(async () => {
@@ -242,8 +240,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
           {message}
         </Text>
       )}
-
-      {canTakePhoto && <TowelPhotoEntry passedBefore={photo.passedToday} onResult={photo.onResult} />}
+      {loadFailed && <Button label="再読み込み" onPress={reload} disabled={busy} />}
 
       {earnedMessage && (
         <Text style={styles.message} accessibilityLiveRegion="polite">
@@ -253,6 +250,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       {balance !== null && <Text style={styles.message}>持っているコイン: {formatCoins(balance)}</Text>}
       {coinsFailed && <Text style={styles.note}>コインの表示を更新できませんでした。入浴の記録はそのまま使えます。</Text>}
       {coinsFailed && !loadFailed && <Button label="コインを読み直す" onPress={() => void loadCoins()} disabled={busy} />}
+      {canTakePhoto && <TowelPhotoEntry passedBefore={photo.passedToday} onResult={photo.onResult} />}
 
       <View style={styles.section}>
         <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>
