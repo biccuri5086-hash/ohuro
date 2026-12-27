@@ -124,7 +124,7 @@ end
 $$;
 
 -- 入浴完了の記録と、入浴のコイン・撮影ボーナスの付与。引数・返り値・実行権限は変えない。
--- 20261227090000 から変えたのは、入浴のコインをこの記録に付けた直後に、写真チェックに通っていれば撮影ボーナスも付けることだけ
+-- 20261227120000 から変えたのは、入浴のコインをこの記録に付けた直後に、写真チェックに通っていれば撮影ボーナスも付けることだけ
 create or replace function public.record_bath_finish(p_record_id bigint)
 returns public.bath_records
 language plpgsql
@@ -158,6 +158,10 @@ begin
       v_row.id
     );
   end if;
+  -- 編成の子の経験値と、ゆのすけの凸（20261227120000 から変えていない）
+  perform public.award_bath_pet_exp(v_user, v_row.id);
+  -- 直列化の鍵を取った後に数える（同時に完了した別の記録も数に入る）
+  perform public.refresh_yunosuke_awakening(v_user);
   return v_row;
 end;
 $$;

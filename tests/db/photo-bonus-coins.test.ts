@@ -119,6 +119,24 @@ describe("撮影ボーナス（Issue #284）", () => {
     expect(await ledgerOf(user)).toHaveLength(2);
   });
 
+  it("お湯わらしの経験値・ゆのすけの凸（Issue #288）は、写真チェックの結果に関係なく同じだけ付く", async () => {
+    const result = async (passed: boolean) => {
+      const user = await newUser();
+      // 9 日分の完了を置き、10 日目で凸が 1 つ進むことも見る
+      for (let d = 1; d <= 9; d++) {
+        await sql`insert into public.bath_records (user_id, bath_date, time_zone, started_at, finished_at)
+          values (${user}, ${`2026-11-0${d}`}, ${"Asia/Tokyo"}, ${`2026-11-0${d}T21:00:00+09:00`}, ${`2026-11-0${d}T21:20:00+09:00`})`;
+      }
+      const id = await openRecord(user, "2026-12-10", "2026-12-10T21:00:00+09:00");
+      if (passed) await pass(user, id);
+      await finish(user, id);
+      return sql`select item_id, exp, level, awakening from public.user_pets where user_id = ${user}`;
+    };
+    const withoutPhoto = await result(false);
+    expect(withoutPhoto).toEqual([{ item_id: "pet_yunosuke", exp: 100, level: 3, awakening: 1 }]);
+    expect(await result(true)).toEqual(withoutPhoto);
+  });
+
   it("モデルの版の形が違うものは断る", async () => {
     const user = await newUser();
     const id = await openRecord(user, "2026-12-10", "2026-12-10T21:00:00+09:00");
