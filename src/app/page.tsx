@@ -10,7 +10,7 @@ import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm }
 export const metadata: Metadata = {
   title: "おふろクエスト（開発中）| お風呂に入るのが、ちょっと楽しみになる。",
   description:
-    "お風呂に入ってコインを集めよう。かわいいお湯わらしと、あなただけのお部屋を育てるゲーム（開発中）。無料事前登録で限定特典をプレゼント！",
+    "お風呂に入ってコインを集めよう。かわいいお湯わらしと、あなただけのお部屋を育てるゲーム（開発中）。事前登録の特典は、無料10連ガチャと限定お湯わらし「あさひぎつね」をプレゼント予定です。",
 };
 
 const COLLECTION_CHARACTERS: { id: CharacterId; name: string; tone: string; clip?: string }[] = [
@@ -56,7 +56,7 @@ const FAQ = [
   },
   {
     q: "登録は解除できますか？",
-    a: "はい。届いたメールのリンクから、いつでも配信停止・登録データの削除ができます。",
+    a: "はい。届いたメールのリンクから、いつでも配信停止・登録データの削除ができます。解除すると、事前登録の特典は受け取れません。",
   },
 ];
 
@@ -131,8 +131,8 @@ export default function Home() {
       {/* セクション2：事前登録限定特典 */}
       <section className="lp-section rewards-section" id="rewards">
         <div className="section-head">
-          <h2 className="section-title">今だけの事前登録特典</h2>
-          <p className="rewards-catch">事前登録で両方プレゼント！</p>
+          <h2 className="section-title">事前登録の特典（予定）</h2>
+          <p className="rewards-catch">事前登録で、両方プレゼント予定！</p>
         </div>
 
         <div className="rewards-grid">
@@ -161,7 +161,9 @@ export default function Home() {
           </article>
         </div>
 
-        <p className="section-footnote">※公開時にメールでご案内予定です（追加条件なし）。</p>
+        <p className="section-footnote">
+          ※特典の内容・受け取りの条件・方法は、公開時にメールでお知らせします。内容は変更する場合があります。配信停止・登録データの削除をした方は受け取れません。再登場は未定です。
+        </p>
       </section>
 
       {/* セクション3：お風呂が楽しくなる3ステップ */}
@@ -333,7 +335,7 @@ export default function Home() {
         <div className="section-head">
           <h2 className="section-title">
             <span className="nb">無料事前登録で</span>
-            <span className="nb">限定特典をGET！</span>
+            <span className="nb">特典をプレゼント予定！</span>
           </h2>
         </div>
 
@@ -343,9 +345,10 @@ export default function Home() {
             <CharacterImage id="asahigitsune" className="signup-bonus-img" sizes="44px" />
           </div>
           <p className="signup-bonus-text">
-            <strong>無料10連ガチャ</strong> ＋ <strong>限定「あさひぎつね」</strong>プレゼント！
+            <strong>無料10連ガチャ</strong> ＋ <strong>限定「あさひぎつね」</strong>プレゼント予定
           </p>
         </div>
+        <p className="section-footnote">※特典の内容は変更する場合があります。配信停止・登録データの削除をした方は受け取れません。</p>
 
         <TrackedSignupForm />
       </section>

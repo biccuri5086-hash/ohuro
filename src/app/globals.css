@@ -930,6 +930,11 @@ h3 {
   color: var(--terracotta);
 }
 
+/* 特典の帯の直下の注記（#158）。帯の下の余白の内側に収め、フォームの見出しとの間隔を保つ */
+.signup-bonus-bar + .section-footnote {
+  margin: -6px 0 16px;
+}
+
 .signup-form {
   display: grid;
   gap: 14px;
