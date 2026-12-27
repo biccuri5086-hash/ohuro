@@ -21,3 +21,4 @@ export {
   normalizeTimeZone,
   parsePlannedTime,
 } from "../../../src/lib/app/bath";
+export { earnedCoinsMessage, formatCoins, parseCoinValue } from "../../../src/lib/app/coins";

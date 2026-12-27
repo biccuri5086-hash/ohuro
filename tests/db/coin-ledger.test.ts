@@ -12,10 +12,10 @@ const alice = randomUUID();
 const bob = randomUUID();
 
 /** 入浴の記録を作る（管理者の接続で直接。planned_at を変えて遅延時間を変える）。finished なら完了済みにする */
-async function makeRecord(user: string, opts: { date: string; plannedAt?: string | null; finished: boolean }): Promise<number> {
+async function makeRecord(user: string, opts: { date: string; startedAt?: string; plannedAt?: string | null; finished: boolean }): Promise<number> {
   const rows = await sql<{ id: string }[]>`
     insert into public.bath_records (user_id, bath_date, time_zone, planned_at, started_at, finished_at)
-    values (${user}, ${opts.date}, ${"Asia/Tokyo"}, ${opts.plannedAt ?? null}, ${"2026-12-17T12:00:00Z"},
+    values (${user}, ${opts.date}, ${"Asia/Tokyo"}, ${opts.plannedAt ?? null}, ${opts.startedAt ?? "2026-12-17T12:00:00Z"},
             ${opts.finished ? "2026-12-17T12:30:00Z" : null})
     returning id`;
   return Number(rows[0]!.id);
@@ -60,7 +60,8 @@ describe("public.coin_ledger（Issue #162）", () => {
     await sql`insert into auth.users (id) values (${carol})`;
     // 予定より大幅に遅い開始（3 時間遅れ）と、予定より前の開始（1 時間早い）
     const late = await makeRecord(carol, { date: "2026-12-10", plannedAt: "2026-12-17T09:00:00Z", finished: true });
-    const early = await makeRecord(carol, { date: "2026-12-11", plannedAt: "2026-12-17T13:00:00Z", finished: true });
+    // 入浴のコインは 1 日 1 回分まで（Issue #271）なので、開始の日を分けて量だけを比べる
+    const early = await makeRecord(carol, { date: "2026-12-11", startedAt: "2026-12-16T12:00:00Z", plannedAt: "2026-12-16T13:00:00Z", finished: true });
     const a = await awardBathFinishCoins(sql, { userId: carol, bathRecordId: late });
     const b = await awardBathFinishCoins(sql, { userId: carol, bathRecordId: early });
     expect(a.amount).toBe(COIN_REWARD_BATH_FINISH);
