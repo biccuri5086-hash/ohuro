@@ -6,6 +6,7 @@ export { judgeTowel, COMPARE_THRESHOLDS, MAX_SIDE, TOWEL_MIN_SCORE } from "../..
 export { MODEL_INPUT_SIZE } from "../../../src/lib/photo-check/preprocess";
 export type { PhotoJudgement } from "../../../src/lib/photo-check/postprocess";
 export { runPhotoCheck, type PhotoDevice, type PhotoOutcome, type TowelModel } from "../../../src/lib/photo-check/flow";
+export { parsePhotoPass, serializePhotoPass, type PhotoPass } from "../../../src/lib/photo-check/passed";
 export {
   addAttempt,
   attemptsLeft,

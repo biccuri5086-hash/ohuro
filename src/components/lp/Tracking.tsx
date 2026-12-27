@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics/track";
 import { hasReachedHalf } from "@/lib/analytics/scroll";
+import { LineAddFriend } from "./LineAddFriend";
 import { SignupForm, type SignupFormEvent } from "./SignupForm";
 
 /** LP 表示を1回記録する */
@@ -124,9 +125,17 @@ export function StickyCta() {
   );
 }
 
-/** 計測付きの事前登録フォーム（フォーム表示・入力開始は1回、送信は送信のたび） */
+/**
+ * 計測付きの事前登録フォーム（フォーム表示・入力開始は1回、送信は送信のたび）。
+ * 友だち追加 URL が設定されているときだけ、フォームの下に「LINE で友だち追加」を並べる（Issue #273。メール登録とは独立）
+ */
 export function TrackedSignupForm() {
-  return <SignupForm onEvent={onEvent} />;
+  return (
+    <>
+      <SignupForm onEvent={onEvent} />
+      <LineAddFriend />
+    </>
+  );
 }
 
 function onEvent(name: SignupFormEvent) {
