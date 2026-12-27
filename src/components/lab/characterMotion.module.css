@@ -1,0 +1,81 @@
+/*
+ * キャラクターの動きの試作（開発用 /lab/character-motion）。
+ * 規則（案・仮）は docs/art/ANIMATION_SPEC.md の 3。ここでの数値はすべて「仮」で、承認までは LP・アプリに使わない。
+ *
+ *   呼吸（繰り返し）: 体の高さの 3% 以内、周期 2 秒以上。画面内で同時に動かすのは 2 要素まで
+ *   跳ね（単発）    : 1 回 0.2〜1.2 秒。タップしたときだけ 1 回。繰り返さない
+ *   つぶれ・のび    : ±10% 以内（ポーズの規則 2 の範囲）
+ *
+ * 動きはすべて prefers-reduced-motion: no-preference のときだけ付ける（減らす設定では静止画のまま）。
+ */
+
+.stage {
+  /* 跳ねたときに上へはみ出す分の余白 */
+  display: inline-block;
+  padding: 18% 0 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+.stage:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.hopper {
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+.body {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 呼吸: 高さ +2.5%・幅 -1%（3% 以内）、周期 3.4 秒 */
+  .breathe .body {
+    animation: breathe 3.4s ease-in-out infinite;
+  }
+
+  /* 跳ね: 0.8 秒の単発。つぶれ 8%・のび 5%（±10% 以内） */
+  .hopping {
+    animation: hop 0.8s cubic-bezier(0.3, 0, 0.3, 1) 1;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(0.99, 1.025);
+  }
+}
+
+@keyframes hop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  15% {
+    transform: translateY(0) scale(1.05, 0.92);
+  }
+  45% {
+    transform: translateY(-14%) scale(0.98, 1.05);
+  }
+  75% {
+    transform: translateY(0) scale(1.04, 0.95);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
