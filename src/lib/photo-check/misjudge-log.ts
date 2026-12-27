@@ -3,14 +3,14 @@
 // - 残すのは「知らせた種類・判定結果・bath towel の確からしさ・モデル版・時刻」だけ。画像・縮小画像・特徴は残さない
 // - 押すかどうかは任意。押さなくても先に進める
 
+import { CLASSIFIER_VERSION } from "./config";
 import type { ProfileStorage } from "./towel-profile";
 
 /** localStorage のキー（DATA_HANDLING.md 2 章の表と一致させる） */
 export const MISJUDGE_STORAGE_KEY = "ohuro_lab_misjudge_log";
 /** 残す件数の上限【仮】（D-026）。超えたら古いものから消す */
 export const MISJUDGE_MAX_ENTRIES = 200;
-/** 判定に使ったモデルの版（lab/assets.json の id） */
-export const CLASSIFIER_VERSION = "efficientnet-lite0-int8";
+export { CLASSIFIER_VERSION };
 
 /** missed: タオルなのに通らなかった／false-pass: タオルではないのに通った */
 export type MisjudgeKind = "missed" | "false-pass";

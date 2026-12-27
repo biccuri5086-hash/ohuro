@@ -46,7 +46,7 @@ policy-check（外部AI API・service_role・ガチャやコインの端末で�
 - 育成・編成の画面（Issue #288。`tests/unit/app-pets.test.ts`・`tests/mobile/pets.test.ts`）: 費用と残高の表示、DB のエラーの区別、二度押し、通信エラーの後の読み直し、編成の 0 体・4 体目、同じ日の 2 回目の入浴で経験値を「入りました」と出さないこと。画面の部品は文字列の検査だけで、実機での動きと見た目は未確認
 - お湯わらし 12 体のマスタ（Issue #299。`tests/db/pet-master.test.ts`・`tests/unit/game-pets.test.ts`）: DB と `src/lib/game/pets.ts` の識別子・名前・★の一致、適用の前後で利用者の所持品・育成・コインと排出の表が変わらないこと、12 体が今のガチャから出ないこと
 - 家具の購入と置ける数（Issue #300。`tests/db/furniture-shop.test.ts`・`tests/unit/game-furniture.test.ts`）: DB と `src/lib/game/furniture.ts` の一致、値段を DB が決めること、残高ちょうどと 1 枚不足、買える数（大 1・小 5）、売っていないもの・家具以外の拒否、再送・同時の購入で 1 回分だけ、途中の失敗で全部戻ること、直接の書き込みの拒否、部屋に大 6・小 20 まで（同時の書き込みと更新を含む）、適用前の配置が残ること。購入の画面は未実装
-- 写真認証失敗時の挙動（D-231-1: 入浴の記録とコインは残り、撮影ボーナスだけ付かない。撮り直しは 1 日 3 回まで）のテストは、Gate 2 の実装（写真チェックのアプリへの移植）で定義する
+- 写真認証失敗時の挙動（D-231-1: 入浴の記録とコインは残り、撮影ボーナスだけ付かない。撮り直しは 1 日 3 回まで）のうち、撮り直しの回数と「判定できなかったときは減らさない」は `tests/unit/photo-app-port.test.ts`・`tests/mobile/photo.test.ts` で確かめる（Issue #136）。撮影ボーナスの付与のテストは、付与の実装（#284）で定義する
 
 ### RLS（Gate 2 以降の全テーブル）
 - 本人: 許可された操作が成功する
@@ -60,6 +60,12 @@ Gate 1 では次を測定・記録する（数値目標は実証前に断定し�
 - 対応機種・ブラウザごとの推論時間・メモリ使用量・初回ロード時間・モデルサイズ
 - 画像が端末外に送信されないこと（ネットワーク通信の記録で確認）
 - 判定後に画像データが保持されないこと（検証方法自体を Gate 1 で設計）
+
+アプリへの移植（Issue #136。結果は docs/gates/G1-6_APP_PORT.md）:
+- 前処理が Web 版（MediaPipe）と同じ値になること: `tests/e2e/photo-app-parity.spec.ts`（実際の MediaPipe に入った画素と比べる）、`tests/unit/photo-app-port.test.ts`（記録した値）
+- どこで失敗しても一時ファイルの後始末を呼ぶこと・送信やログの処理がないこと: `tests/unit/photo-app-port.test.ts`・`tests/mobile/photo.test.ts`
+- モデルが iOS・Android の書き出しに入り、台帳のハッシュと一致すること: `npm --prefix mobile run verify`
+- 実機での撮影・判定・時間・一時ファイルの削除: **未検証**（EAS Build の開発用ビルドが要る）
 
 ### 入浴管理・遅延分析（Gate 2・4）
 - 遅延時間の算出（EXPERIMENT_PLAN.md の定義どおり、タイムゾーン・日付跨ぎを含む）

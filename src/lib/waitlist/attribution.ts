@@ -1,6 +1,6 @@
 // 広告流入元（UTM）の取得（ブラウザ専用）。
 // 最初に LP を開いたときの UTM をタブ単位（sessionStorage）で保持し、登録時に送る。
-import { sanitizeUtm, type Utm, UTM_KEYS } from "./validation";
+import { type LpId, sanitizeUtm, type Utm, UTM_KEYS } from "./validation";
 
 const STORAGE_KEY = "ohuro_utm";
 
@@ -48,4 +48,13 @@ export function withLpTag(utm: Utm, pathname: string): Utm {
   if (!tag) return utm;
   const content = utm.utm_content;
   return { ...utm, utm_content: content ? `${content.slice(0, UTM_MAX - tag.length - 1)}.${tag}` : tag };
+}
+
+/** パス → 記録する LP の種類（Issue #282）。utm_content の目印とは別の列に保存する */
+const LP_BY_PATH: Readonly<Record<string, LpId>> = { "": "home", "/yado": "yado", "/yado2": "yado2" };
+
+/** 開いている LP の種類。一覧にないページは null（パスそのものは送らない） */
+export function lpIdFor(pathname: string): LpId | null {
+  const path = pathname.replace(/\/+$/, "");
+  return Object.hasOwn(LP_BY_PATH, path) ? LP_BY_PATH[path]! : null;
 }
