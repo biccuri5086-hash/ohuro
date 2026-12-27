@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./src/auth/client";
+import { cleanUpLeftovers } from "./src/photo/leftovers";
 import { BathScreen } from "./src/screens/BathScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
@@ -28,6 +29,12 @@ export default function App() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // ログインしていないときも、前回の途中で残った写真の一時ファイルを消す（ログイン中は「おふろ」の画面が消す）
+  const signedOut = !loading && !session;
+  useEffect(() => {
+    if (signedOut) void cleanUpLeftovers();
+  }, [signedOut]);
 
   let body;
   if (!supabase) {

@@ -17,6 +17,7 @@ import {
   normalizeTimeZone,
   parsePlannedTime,
 } from "../shared/app";
+import { cleanUpLeftovers } from "../photo/leftovers";
 import { TowelPhotoEntry } from "../photo/TowelPhotoEntry";
 import { photoDay } from "../shared/photo-check";
 import { Button } from "./LoginScreen";
@@ -193,6 +194,10 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   const disabled = !loaded || busy;
   // タオルの写真（任意）は入浴前だけ。入浴中と、今日の入浴を記録した後は入口を出さない（#136）
   const canTakePhoto = loaded && !openRecord && !records.some((r) => r.bath_date === photoDay(Date.now()));
+  // 入口を出さないときも、前回の途中で残った写真の一時ファイルを消す（入口を出すときは、入口が消す）
+  useEffect(() => {
+    if (loaded && !canTakePhoto) void cleanUpLeftovers();
+  }, [loaded, canTakePhoto]);
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">

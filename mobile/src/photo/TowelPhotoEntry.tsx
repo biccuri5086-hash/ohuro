@@ -8,13 +8,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { addAttempt, attemptsLeft, runPhotoCheck, type PhotoJudgement, type PhotoOutcome } from "../shared/photo-check";
 import { loadAttempts, saveAttempts } from "./attempts-store";
 import { photoDevice, takePendingPhoto, type CapturedPhoto } from "./device";
+import { beginPhotoCheck, cleanUpLeftovers, endPhotoCheck, isPhotoChecking, leftoversCleaned } from "./leftovers";
 
 type Phase = "idle" | "camera" | "judging";
-
-// 画面を切り替えても判定は続くため、部品の外で 1 つに絞る（後の後始末が、前の判定の途中のファイルを消さないように）
-let running = false;
-// 前回の途中で残った一時ファイルの後始末。終わるのを待ってから次の撮影を始める
-let leftovers: Promise<void> = Promise.resolve();
 
 const OUT_OF_ATTEMPTS = "今日はボーナスなしで入ろう。撮らなくても、入浴はいつもどおり記録できます。";
 
@@ -50,8 +46,8 @@ export function TowelPhotoEntry({ passedBefore, onResult }: Props) {
   }, [onResult]);
 
   const check = useCallback(async (resumed?: CapturedPhoto) => {
-    if (running) return;
-    running = true;
+    // 画面を切り替えても判定は続くため、部品の外で 1 つに絞る
+    if (!beginPhotoCheck()) return;
     const show = (action: () => void) => {
       if (mounted.current) action();
     };
@@ -60,7 +56,7 @@ export function TowelPhotoEntry({ passedBefore, onResult }: Props) {
         setMessage(null);
         setPhase(resumed ? "judging" : "camera");
       });
-      await leftovers;
+      await leftoversCleaned();
       let attempts = await loadAttempts();
       if (attemptsLeft(attempts) === 0) {
         if (resumed) await photoDevice.cleanUp();
@@ -83,7 +79,7 @@ export function TowelPhotoEntry({ passedBefore, onResult }: Props) {
         setMessage(messageFor(outcome, remaining));
       });
     } finally {
-      running = false;
+      endPhotoCheck();
       show(() => setPhase("idle"));
     }
   }, []);
@@ -93,11 +89,11 @@ export function TowelPhotoEntry({ passedBefore, onResult }: Props) {
     (async () => {
       const attempts = await loadAttempts();
       if (mounted.current) setLeft(attemptsLeft(attempts));
-      if (running) return;
+      if (isPhotoChecking()) return;
       // 撮影中にアプリが終了していたら、その写真を判定する。なければ、前回の途中で残った一時ファイルを消す
       const pending = await takePendingPhoto();
       if (pending) await check(pending);
-      else if (!running) leftovers = photoDevice.cleanUp();
+      else await cleanUpLeftovers();
     })();
     return () => {
       mounted.current = false;
