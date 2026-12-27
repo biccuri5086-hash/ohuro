@@ -1,6 +1,6 @@
 import "server-only";
 import type postgres from "postgres";
-import { isClientEventName, isValidSessionId } from "@/lib/analytics/events";
+import { isClientEventName, isLogOnlyEventName, isValidSessionId } from "@/lib/analytics/events";
 import { parseSurveyAnswers, SURVEY_VERSION } from "@/lib/waitlist/survey";
 import { isTestEmail, isValidEmail, normalizeEmail, sanitizeLp, sanitizeUtm, type Utm } from "@/lib/waitlist/validation";
 import { CONSENT_VERSION, WAITLIST_LIMITS } from "./config";
@@ -63,6 +63,8 @@ export type WaitlistDeps = {
   now?: () => Date;
   /** 秘密情報・メールアドレスを含まないメッセージだけを渡す */
   logError?: (message: string) => void;
+  /** DB に保存しない計測イベント（line_click）の構造化ログ 1 行。個人情報を含まない行だけを渡す */
+  logEvent?: (line: string) => void;
   /** 理由別の件数の記録（メールアドレス・トークン・IP を含まない固定の語だけ。Issue #272） */
   logMetric?: (entry: WaitlistMetric) => void;
 };
@@ -95,6 +97,7 @@ function confirmTokenStatus(
 export function createWaitlistService(deps: WaitlistDeps) {
   const now = deps.now ?? (() => new Date());
   const logError = deps.logError ?? ((m: string) => console.error(m));
+  const logEvent = deps.logEvent ?? ((line: string) => console.info(line));
   const logMetric = deps.logMetric ?? ((entry: WaitlistMetric) => logWaitlistMetric(entry));
   /** 記録の失敗は本体の処理に影響させない */
   const metric = (entry: WaitlistMetric) => {
@@ -407,15 +410,22 @@ export function createWaitlistService(deps: WaitlistDeps) {
     });
   }
 
-  /** LP の計測イベント（lp_view / form_view / form_submit）を記録する。個人情報は受け取らない */
+  /** LP の計測イベントを記録する（DB に保存するもの＋ログだけのもの）。個人情報は受け取らない */
   async function recordEvent(input: EventInput): Promise<{ status: "recorded" | "invalid" | "rate_limited" }> {
-    if (!isClientEventName(input.name) || !isValidSessionId(input.sessionId)) return { status: "invalid" };
+    const { name } = input;
+    if (!(isClientEventName(name) || isLogOnlyEventName(name)) || !isValidSessionId(input.sessionId)) return { status: "invalid" };
     const at = now();
     if (await hitRateLimit(input.clientKey, at, "event")) return { status: "rate_limited" };
     const utm = sanitizeUtm(input.utm);
+    if (isLogOnlyEventName(name)) {
+      // DB の制約に載せていないイベント（Issue #273）。保存せず、個人情報なしのログ 1 行だけを残す。
+      // セッション ID・送信元（IP）・メールアドレスは行に含めない。入力は名前の許可リストと UTM の許可文字で検査済み
+      logEvent(`[waitlist-event] ${JSON.stringify({ event: name, ...utm, test: input.test === true })}`);
+      return { status: "recorded" };
+    }
     const placement = (await hasAttributionColumns()) ? { utm_term: utm.utm_term ?? null, lp: sanitizeLp(input.lp) } : {};
     await deps.sql`insert into waitlist.events ${deps.sql({
-      name: input.name,
+      name,
       session_id: input.sessionId,
       ...nullUtm(utm),
       ...placement,
