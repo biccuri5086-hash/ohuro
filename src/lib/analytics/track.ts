@@ -2,7 +2,7 @@
 // - セッションID: タブ単位のランダムID（sessionStorage）。個人とは結び付けない
 // - テスト流入: URL に ohuro_test=1 があれば、そのタブの計測をテストとして記録（集計から除外）
 import { captureUtm, lpTagFor, withLpTag } from "@/lib/waitlist/attribution";
-import type { ClientEventName } from "./events";
+import type { TrackableEventName } from "./events";
 
 const SESSION_KEY = "ohuro_sid";
 const TEST_KEY = "ohuro_test";
@@ -45,7 +45,7 @@ function isTestSession(st: Storage | undefined): boolean {
 }
 
 /** イベントを送る。once=true のイベントは同じタブで（目印のある LP は LP ごとに）1回だけ送る */
-export function track(name: ClientEventName, { once = true }: { once?: boolean } = {}): void {
+export function track(name: TrackableEventName, { once = true }: { once?: boolean } = {}): void {
   if (typeof window === "undefined") return;
   const st = storage();
   try {
