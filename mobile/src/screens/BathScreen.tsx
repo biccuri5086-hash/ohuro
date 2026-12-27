@@ -4,7 +4,7 @@
 //  - 入浴の直前に長い演出や選択を求めない（GAME_DESIGN.md 1 章）。開始・完了は 1 回押すだけ
 //  - 遅延の表示で責める言い方をしない（formatDelay）
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   BATH_HISTORY_LIMIT,
@@ -58,7 +58,12 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   // 写真チェックに通ったことを、入浴中の記録に付ける（任意。失敗しても入浴の操作は妨げない。#284）
   const photo = usePhotoBonus(supabase, userId, openRecord);
 
+  // 読み込みの順番。書き込みの前や、より新しい読み込みの前に始めた読み込みの結果は、遅れて届いても画面に反映しない
+  const generation = useRef(0);
+  const writing = useRef(false);
+
   const load = useCallback(async () => {
+    const current = ++generation.current;
     const [plan, recs] = await Promise.all([
       supabase.from("bath_plans").select("planned_time").eq("user_id", userId).maybeSingle(),
       supabase
@@ -68,15 +73,18 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
         .order("started_at", { ascending: false })
         .limit(BATH_HISTORY_LIMIT),
     ]);
+    const latest = current === generation.current;
     if (plan.error || recs.error) {
-      setLoadFailed(true);
+      if (latest) setLoadFailed(true);
       return null;
     }
-    setLoadFailed(false);
     const planned = formatPlannedTime(plan.data?.planned_time as string | undefined);
     const rows = (recs.data ?? []) as BathRecordRow[];
-    setPlannedTime(planned);
-    setRecords(rows);
+    if (latest) {
+      setLoadFailed(false);
+      setPlannedTime(planned);
+      setRecords(rows);
+    }
     return { planned, rows };
   }, [supabase, userId]);
 
@@ -98,7 +106,8 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   // 入力中の予定時刻は上書きしない（load は入力欄を変えない）
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") void load();
+      // 書き込みの途中なら任せる（書き込みの後にも読み直すため）
+      if (state === "active" && !writing.current) void load();
     });
     return () => sub.remove();
   }, [load]);
@@ -107,9 +116,12 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
     if (!loaded || busy) return;
     setBusy(true);
     coins.clearEarned();
+    writing.current = true;
+    generation.current++;
     try {
       setMessage(await action());
     } finally {
+      writing.current = false;
       setBusy(false);
     }
   }
