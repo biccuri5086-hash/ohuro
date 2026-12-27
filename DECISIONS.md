@@ -1706,3 +1706,21 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 変更理由: 両方付けると、エリア 2 の実質の負担が 18,000 − 6,000 − 10,000 = 2,000 コインだけになるため
 - 影響する文書・コード: GAME_DESIGN.md（8 章）、`docs/research/gate3/TOWN_DATA.md`。コードは変更しない
 - 保留: なし
+
+## D-282-1: 事前登録 LP の計測を、広告別・媒体別・配信面別・LP 別に分ける（Issue #282）
+- 日付: 2026-12-27
+- 状態: 提案
+- 種別: 計測の定義の追加（Gate 0）
+- 提案者: Claude Code（目的は相談役の指示。実装の形は Claude Code の案）
+- 承認者: 未承認（相談役）
+- 承認の証跡: なし（未承認）。元になった相談役のセッション内の指示（2026-12-27）:「計測の穴を塞ぐ： utm_source 固定を廃止し、広告別・配信面別・LP別に追えるようにする。」
+- 変更内容:
+  1. 新しく入稿する広告の URL は、`utm_source={{site_source_name}}`（媒体）・`utm_term={{placement}}`（配信面）を Meta の動的パラメータにする。`utm_medium=paid_social`・`utm_campaign=gate0`・`utm_content=<固定の広告 ID>` は変えない。置き換わらなかった値は保存しない
+  2. `waitlist.events` と `waitlist.signups` に、配信面（`utm_term`）と LP の種類（`lp`。`home`・`yado`・`yado2` だけ）の列を足す。過去の記録は書き換えない
+  3. 集計ビュー `waitlist.funnel_by_source` と、レポートの「媒体・配信面・LP 別の内訳」を足す。判定には使わない
+  4. 既存のビュー 3 つ、`/yado2` の utm_content の目印（D-233-1）、「同じタブで 1 回」の数え方、Gate 0 の判定の計算は変えない
+- 変更理由: 媒体が `instagram` の固定で、ほかの面から来ても区別できず、配信面と、`/`・`/yado` の区別が記録に残っていないため
+- 読み方の注意: 旧 URL の `instagram` と新しい URL の `ig` は別の行になる。件数が少ないため、媒体・配信面・LP の優劣は断定しない
+- 相談役の操作（この決定では行わない）: 本番 DB へのマイグレーションの適用、配信中の広告の URL の変更。適用前にコードが公開されても、登録とイベントの保存は続く（新しい列だけ残らない）
+- 影響する文書・コード: EXPERIMENT_PLAN.md（4.1〜4.5）、DATA_HANDLING.md、`marketing/ads/`、`docs/gates/GATE_0_LAUNCH_RUNBOOK.md`、`supabase/migrations/20261227090000_waitlist_attribution.sql`、`src/lib/waitlist/`、`src/lib/analytics/track.ts`、`src/server/waitlist/service.ts`、`scripts/ads/`、`scripts/report/gate0-report.mjs`
+- 保留: プライバシーポリシーに「登録した LP の種類」の記録を書き足すか（文面はこの決定では変えない）

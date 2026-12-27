@@ -205,6 +205,25 @@ test.describe("データ保護と計測（G0-1 / G0-5）", () => {
     expect(raw[0]!.n).toBeGreaterThan(0);
   });
 
+  test("広告の媒体・配信面と LP の種類が、訪問・登録・確認に残る（Issue #282）", async ({ page }, info) => {
+    const ad = `e2e_${info.project.name.replace(/[^a-z0-9]/gi, "")}_${Date.now()}_src`;
+    const email = uniqueEmail("src", info.project.name);
+    await page.goto(`/yado?utm_source=ig&utm_medium=paid_social&utm_campaign=gate0&utm_content=${ad}&utm_term=instagram_stories`);
+    await submitSignup(page, email);
+    await page.goto((await waitForEmail(email)).confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
+
+    const [signup] = await db()`select utm_source, utm_content, utm_term, lp from waitlist.signups where email_normalized = ${email}`;
+    expect(signup).toEqual({ utm_source: "ig", utm_content: ad, utm_term: "instagram_stories", lp: "yado" });
+    const funnel = () => db()`
+      select lp, utm_source, utm_term, lp_sessions::int as visits, signups_created::int as created, signups_confirmed::int as confirmed
+      from waitlist.funnel_by_source where utm_content = ${ad}`;
+    await expect.poll(async () => [...(await funnel())]).toEqual([
+      { lp: "yado", utm_source: "ig", utm_term: "instagram_stories", visits: 1, created: 1, confirmed: 1 },
+    ]);
+  });
+
   test("50% スクロール・登録ボタン押下・入力開始を広告別・日別に数え、テスト流入は除外する（G0-14）", async ({ page, context }, info) => {
     const base = `e2e_${info.project.name.replace(/[^a-z0-9]/gi, "")}_${Date.now()}`;
     const ad = `${base}_eng`;

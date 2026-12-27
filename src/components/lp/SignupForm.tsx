@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { captureUtm, withLpTag } from "@/lib/waitlist/attribution";
+import { captureUtm, lpIdFor, withLpTag } from "@/lib/waitlist/attribution";
 import { CONSENT_TEXT_MARKETING } from "@/lib/waitlist/consent";
 import { isValidEmail, type Utm } from "@/lib/waitlist/validation";
 
@@ -77,6 +77,7 @@ export function SignupForm({ onEvent }: { onEvent?: (name: SignupFormEvent) => v
           consent: true,
           marketingOptIn: data.get("marketing") === "yes",
           utm: utm.current,
+          lp: lpIdFor(window.location.pathname),
           website: String(data.get("website") ?? ""),
           elapsedMs: Date.now() - shownAt.current,
         }),

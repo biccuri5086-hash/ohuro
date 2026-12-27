@@ -25,7 +25,10 @@ describe("広告素材の定義（G0-7）", () => {
     expect(ADS.map((a) => a.id)).toEqual(["ad_a_v1", "ad_b_v1"]);
     for (const ad of ADS) {
       expect(ad.utm.utm_content).toBe(ad.id);
-      for (const v of Object.values(ad.utm)) expect(v).toMatch(/^[A-Za-z0-9_.-]{1,100}$/);
+      const { utm_source, utm_term, ...fixed } = ad.utm;
+      for (const v of Object.values(fixed)) expect(v).toMatch(/^[A-Za-z0-9_.-]{1,100}$/);
+      // 媒体と配信面は Meta の動的パラメータ（Issue #282）
+      expect([utm_source, utm_term]).toEqual(["{{site_source_name}}", "{{placement}}"]);
     }
   });
   it("遷移先は本番の LP（ohuro-quest.com）で、広告ごとに utm_content が違う（Issue #47）", () => {
@@ -34,7 +37,8 @@ describe("広告素材の定義（G0-7）", () => {
     for (const [i, u] of urls.entries()) {
       expect(u.origin).toBe("https://ohuro-quest.com");
       expect(u.pathname).toBe("/");
-      expect(u.searchParams.get("utm_source")).toBe("instagram");
+      expect(u.searchParams.get("utm_source")).toBe("{{site_source_name}}");
+      expect(u.searchParams.get("utm_term")).toBe("{{placement}}");
       expect(u.searchParams.get("utm_medium")).toBe("paid_social");
       expect(u.searchParams.get("utm_campaign")).toBe("gate0");
       expect(u.searchParams.get("utm_content")).toBe(ADS[i].id);
@@ -45,8 +49,15 @@ describe("広告素材の定義（G0-7）", () => {
   });
   it("同じ LP に、広告ごとの UTM を付けて誘導する", () => {
     const urls = ADS.map((a) => landingUrl(a, "https://ohuro.example/"));
-    expect(urls[0]).toBe("https://ohuro.example/?utm_source=instagram&utm_medium=paid_social&utm_campaign=gate0&utm_content=ad_a_v1");
+    expect(urls[0]).toBe("https://ohuro.example/?utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign=gate0&utm_content=ad_a_v1&utm_term={{placement}}");
     expect(new Set(urls.map((u) => u.split("?")[0])).size).toBe(1);
+  });
+  it("動的パラメータの波かっこをエンコードせず、copy.md の遷移先 URL と一致する（Issue #282）", () => {
+    for (const ad of ADS) {
+      expect(landingUrl(ad)).not.toMatch(/%7B|%7D/i);
+      expect(readFileSync(`marketing/ads/${ad.id}/copy.md`, "utf8")).toContain(`遷移先 URL: \`${landingUrl(ad)}\``);
+    }
+    expect(landingUrl({ utm: { utm_content: "a{b}&c" } })).toContain("utm_content=a%7Bb%7D%26c"); // ほかの値はエンコードしたまま
   });
   for (const ad of ADS) {
     it(`${ad.id}: 本文に「開発中」と「コンセプトイメージ」、公開日未定を明示している`, () => {

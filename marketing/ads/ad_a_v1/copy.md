@@ -3,7 +3,7 @@
 自動生成ファイル（編集は scripts/ads/ads.config.mjs）。
 
 - 目的: 入浴とペットの成長を結び付けた打ち出しへの関心を検証する（Issue #101 の案 1）
-- 遷移先 URL: `https://ohuro-quest.com/?utm_source=instagram&utm_medium=paid_social&utm_campaign=gate0&utm_content=ad_a_v1`（広告マネージャーにはこの URL をそのまま貼る。UTM を消さない・書き換えない）
+- 遷移先 URL: `https://ohuro-quest.com/?utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign=gate0&utm_content=ad_a_v1&utm_term={{placement}}`（広告マネージャーにはこの URL をそのまま貼る。UTM を消さない・書き換えない。`{{...}}` は Meta が配信時に置き換えるので、波かっこのまま貼る）
 
 ## 入稿テキスト（掲載用）
 | 項目 | 内容 |

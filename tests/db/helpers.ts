@@ -24,7 +24,10 @@ function adminUrl(): URL {
 const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
 const AUTH_STUB_FILE = join(process.cwd(), "tests", "db", "auth-stub.sql");
 
-export async function createTestDatabase(): Promise<{ sql: Sql; url: string; drop: () => Promise<void> }> {
+/** omitMigrations: 適用しないマイグレーションのファイル名（本番への適用前の DB を再現する） */
+export async function createTestDatabase({ omitMigrations = [] }: { omitMigrations?: string[] } = {}): Promise<{ sql: Sql; url: string; drop: () => Promise<void> }> {
+  const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
+  for (const f of omitMigrations) if (!files.includes(f)) throw new Error(`マイグレーション ${f} がありません`);
   const admin = adminUrl();
   const name = `ohuro_test_${randomBytes(6).toString("hex")}`;
   const root = postgres(admin.toString(), { max: 1, onnotice: () => {} });
@@ -45,7 +48,7 @@ export async function createTestDatabase(): Promise<{ sql: Sql; url: string; dro
   const sql = postgres(dbUrl.toString(), { max: 4, onnotice: () => {} });
   // Supabase Auth の最小限の再現（auth.users と auth.uid()）。テスト専用で、マイグレーションには含めない
   await sql.unsafe(readFileSync(AUTH_STUB_FILE, "utf8"));
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
+  for (const file of files.filter((f) => !omitMigrations.includes(f))) {
     await sql.unsafe(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
   }
 

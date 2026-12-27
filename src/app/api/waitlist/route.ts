@@ -37,6 +37,7 @@ export async function POST(request: Request) {
       consent: body.consent,
       marketingOptIn: body.marketingOptIn,
       utm: body.utm,
+      lp: body.lp,
       honeypot: body.website,
       elapsedMs: body.elapsedMs,
       clientKey: clientKeyFrom(request.headers),
