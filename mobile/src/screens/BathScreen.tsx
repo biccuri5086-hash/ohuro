@@ -3,6 +3,7 @@
 //  - 時刻は DB（サーバー）の now() で決める。アプリから時刻は送らない（送るのは時間帯の名前だけ）
 //  - 入浴の直前に長い演出や選択を求めない（GAME_DESIGN.md 1 章）。開始・完了は 1 回押すだけ
 //  - 遅延の表示で責める言い方をしない（formatDelay）
+//  - コインは完了の記録と同時に DB が付ける（Issue #271）。アプリは本人の残高と台帳を読んで表示するだけで、量を決めない・送らない
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -10,11 +11,14 @@ import {
   BATH_HISTORY_LIMIT,
   DEFAULT_TIME_ZONE,
   computeDelayMinutes,
+  earnedCoinsMessage,
   findOpenRecord,
+  formatCoins,
   formatDelay,
   formatPlannedTime,
   formatRecordTime,
   normalizeTimeZone,
+  parseCoinValue,
   parsePlannedTime,
 } from "../shared/app";
 import { Button } from "./LoginScreen";
@@ -48,11 +52,35 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   // 読み込みに失敗したら、画面が古いことを示して「再読み込み」を出す（書き込みの成功を読み込みの失敗で隠さない）
   const [loadFailed, setLoadFailed] = useState(false);
 
+  // コインの表示。入浴の記録とは別に読み、遅れても失敗しても開始・完了を止めない
+  const [balance, setBalance] = useState<number | null>(null);
+  const [earnedMessage, setEarnedMessage] = useState<string | null>(null);
+  const [coinsFailed, setCoinsFailed] = useState(false);
+  const finishedRecordId = useRef<string | null>(null); // この画面で完了を記録した入浴（もらったコインを台帳から読む対象）
+  const coinsRequest = useRef(0);
+
+  const loadCoins = useCallback(async () => {
+    const request = ++coinsRequest.current;
+    const recordId = finishedRecordId.current;
+    const [total, earned] = await Promise.all([
+      supabase.rpc("my_coin_balance"),
+      recordId === null
+        ? null
+        : supabase.from("coin_ledger").select("amount").eq("user_id", userId).eq("bath_record_id", recordId).maybeSingle(),
+    ]);
+    if (request !== coinsRequest.current) return; // 後から始めた読み込みを、遅い応答で上書きしない
+    const nextBalance = total.error ? null : parseCoinValue(total.data);
+    setBalance(nextBalance);
+    setEarnedMessage(earned && !earned.error ? earnedCoinsMessage(parseCoinValue(earned.data?.amount)) : null);
+    setCoinsFailed(nextBalance === null || Boolean(earned?.error));
+  }, [supabase, userId]);
+
   // 読み込みの順番。書き込みの前や、より新しい読み込みの前に始めた読み込みの結果は、遅れて届いても画面に反映しない
   const generation = useRef(0);
   const writing = useRef(false);
 
   const load = useCallback(async () => {
+    void loadCoins(); // 待たない（コインの読み込みで、入浴の操作を遅らせない）
     const current = ++generation.current;
     const [plan, recs] = await Promise.all([
       supabase.from("bath_plans").select("planned_time").eq("user_id", userId).maybeSingle(),
@@ -76,7 +104,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       setRecords(rows);
     }
     return { planned, rows };
-  }, [supabase, userId]);
+  }, [supabase, userId, loadCoins]);
 
   useEffect(() => {
     let active = true;
@@ -156,6 +184,9 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       const already = knownIds.has(String(row.id));
       // 読み直しに失敗しても完了ボタンを出せるよう、DB が返した記録をすぐ画面に反映する
       if (!already) setRecords((prev) => [row, ...prev]);
+      // 前の入浴の「もらったコイン」を残さない
+      finishedRecordId.current = null;
+      setEarnedMessage(null);
       return reloadAfterWrite(already ? "この入浴日の開始は、もう記録されています。" : "入浴の開始を記録しました。");
     });
 
@@ -171,6 +202,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       }
       const row = data as BathRecordRow;
       setRecords((prev) => prev.map((r) => (String(r.id) === String(row.id) ? row : r)));
+      finishedRecordId.current = String(row.id);
       return reloadAfterWrite("おふろから出たことを記録しました。");
     });
 
@@ -194,6 +226,15 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
         </Text>
       )}
       {loadFailed && <Button label="再読み込み" onPress={reload} disabled={busy} />}
+
+      {earnedMessage && (
+        <Text style={styles.message} accessibilityLiveRegion="polite">
+          {earnedMessage}
+        </Text>
+      )}
+      {balance !== null && <Text style={styles.message}>持っているコイン: {formatCoins(balance)}</Text>}
+      {coinsFailed && <Text style={styles.note}>コインの表示を更新できませんでした。入浴の記録はそのまま使えます。</Text>}
+      {coinsFailed && !loadFailed && <Button label="コインを読み直す" onPress={() => void loadCoins()} disabled={busy} />}
 
       <View style={styles.section}>
         <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>
