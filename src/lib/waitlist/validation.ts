@@ -48,13 +48,13 @@ export function isTestEmail(normalized: string): boolean {
   return local.includes("+ohuro-test");
 }
 
-export const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
+export const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
 export type UtmKey = (typeof UTM_KEYS)[number];
 export type Utm = Partial<Record<UtmKey, string>>;
 
 const UTM_VALUE_RE = /^[A-Za-z0-9_.-]{1,100}$/;
 
-/** UTM パラメータを許可文字・長さで検査し、不正な値は捨てる */
+/** UTM パラメータを許可文字・長さで検査し、不正な値は捨てる（Meta が置き換えなかった {{placement}} などもここで捨てられる） */
 export function sanitizeUtm(input: unknown): Utm {
   const out: Utm = {};
   if (!input || typeof input !== "object") return out;
@@ -63,4 +63,13 @@ export function sanitizeUtm(input: unknown): Utm {
     if (typeof v === "string" && UTM_VALUE_RE.test(v)) out[key] = v;
   }
   return out;
+}
+
+/** 保存する LP の種類（DB の check 制約と同じ一覧。Issue #282） */
+export const LP_IDS = ["home", "yado", "yado2"] as const;
+export type LpId = (typeof LP_IDS)[number];
+
+/** 一覧にない値は null（保存しない） */
+export function sanitizeLp(input: unknown): LpId | null {
+  return LP_IDS.find((id) => id === input) ?? null;
 }
