@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type postgres from "postgres";
-import { COIN_REASON_BATH_FINISH, COIN_REWARD_BATH_FINISH } from "@/lib/game/coins";
+import { COIN_REASON_BATH_FINISH, COIN_REWARD_BATH_FINISH, COIN_REWARD_PHOTO_BONUS } from "@/lib/game/coins";
 import { awardBathFinishCoins, getCoinBalance } from "@/server/game/coins";
 import { asRole, asUser, createTestDatabase, type Sql } from "./helpers";
 
@@ -184,12 +184,19 @@ describe("量が変わらないこと（先延ばしで得をしない）", () =
     expect(await getCoinBalance(sql, user)).toBe(1000);
   });
 
-  it.each(["passed", "failed", "undetermined"])("写真チェックの結果で変わらない: %s", async (result) => {
+  // 撮影ボーナス（#284）は別の行で付く。入浴のコインの行は、写真チェックの結果に関係なく同じ量
+  it.each([
+    ["passed", COIN_REWARD_PHOTO_BONUS],
+    ["failed", 0],
+    ["undetermined", 0],
+  ])("写真チェックの結果で変わらない: %s", async (result, bonus) => {
     const user = await newUser();
     const rec = await openRecord(user, "2026-12-10T12:00:00Z");
     await sql`update public.bath_records set photo_check_result = ${result}, photo_checked_at = now() where id = ${rec}`;
     await finish(user, rec);
-    expect(await getCoinBalance(sql, user)).toBe(1000);
+    const rows = await sql`select amount from public.coin_ledger where user_id = ${user} and reason = 'bath_finish'`;
+    expect(rows.map((r) => r.amount)).toEqual([1000]);
+    expect(await getCoinBalance(sql, user)).toBe(1000 + bonus);
   });
 });
 
