@@ -50,6 +50,14 @@ describe("写真を外に出さない・残さない", () => {
     expect(device).toMatch(/dir\.delete\(\)/);
   });
 
+  it("前回の残りの後始末は、撮影の入口が出ないとき・ログインしていないときも行い、判定の途中のファイルは消さない", () => {
+    const leftovers = read("src/photo/leftovers.ts");
+    expect(bath).toContain("if (loaded && !canTakePhoto) void cleanUpLeftovers();");
+    expect(read("App.tsx")).toContain("if (signedOut) void cleanUpLeftovers();");
+    expect(entry).toContain("else await cleanUpLeftovers();");
+    expect(leftovers).toContain("if (!checking) cleaning = cleaning.then(() => photoDevice.cleanUp());");
+  });
+
   it("端末に残すのは回数だけ（SecureStore に書くのは 1 か所で、日付と回数の文字列）", () => {
     expect(store.match(/setItemAsync\(/g)?.length).toBe(1);
     expect(store).toContain("setItemAsync(KEY, serializeAttempts(attempts), OPTIONS)");
