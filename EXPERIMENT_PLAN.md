@@ -63,6 +63,16 @@ Gate 0 の具体的な実施内容は、所有者が別途提示する需要検�
 - 日別のアンケート回答数は、回答した日（確認済み・テスト以外）で数える
 - 少数のため、日別×広告別の 1 マスの割合は示さず、件数と累計で見る
 
+#### 4.2.1 取りこぼしの理由別の件数（運用ログ。Issue #272）
+`form_submit` と `signup_created` の差、確認ページの失敗を、理由別に数えるための記録。**集計ビューのイベントとは別**で、データベースには書かず、サーバーのログに 1 行ずつ残す（`[waitlist:metric] {"metric":…,"reason":…}`）。
+Vercel の Logs で `[waitlist:metric]` を検索して数える。ログの保持期間は短い（確認できた範囲は数日）ため、長期の集計には使えない。
+- `register_result`（`source` は `form` = フォームの送信、`resend_button` = 登録直後の画面の再送ボタン）:
+  受け付けた内訳は `created`（新規）・`resent`（再送）・`resent_after_unsubscribe`・`resend_throttled`（最短 60 秒間隔または 1 日 3 通の上限で送らなかった）・`already_confirmed`・`email_send_failed`（仮登録は保存したが送信に失敗）。
+  受け付けなかった内訳は `bot_honeypot`・`bot_too_fast`（Bot 判定。応答は通常と同じで、理由は応答に出さない）・`invalid_email`・`consent_required`・`rate_limited`、API の入口での拒否 `forbidden_origin`・`unsupported_media_type`・`payload_too_large`・`bad_request`・`unavailable`・`server_error`
+- `confirm_result`: `confirmed`・`already_confirmed`・`expired`・`invalid_malformed`（トークンの形が違う）・`invalid_not_found`・`invalid_superseded`（再送・配信停止で無効になった古いリンク）・`forbidden_origin`・`error`
+- `confirm_page_view`（確認ページの表示。「開いたが押していない」と「開いていない」を見分ける材料）: `token_usable`・`token_unusable`・`token_malformed`・`lookup_error`。メールの自動チェック（リンクの事前読み込み）による表示も数えに入り、人の表示とは区別できない
+- 注意: ブラウザの通信失敗（`form_submit` の後に API へ届かなかったもの）はサーバー側では数えられない。ログに出るのは決めた語だけで、メールアドレス・トークン・IP・端末情報は含まない
+
 ### 4.3 広告別の識別
 すべての広告は同じ LP に、次の UTM 付き URL で誘導する（値は英数字・`_`・`-`・`.` のみ、100文字以内）。
 

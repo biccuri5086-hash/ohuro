@@ -55,6 +55,69 @@ test.describe("事前登録の流れ（G0-2 / G0-3 / G0-5）", () => {
     expect(s!.survey).toEqual({ photo_acceptance: "conditional", interests: ["pet"] });
   });
 
+  test("登録直後の画面に、送信元・件名・迷惑メールの案内があり、60 秒後に再送できる（Issue #272）", async ({ page }, info) => {
+    const email = uniqueEmail("resend", info.project.name);
+    await page.clock.install();
+    await page.goto("/?ohuro_test=1");
+    await submitSignup(page, email);
+    await expect(page.getByText("確認メールを送りました")).toBeVisible();
+    await expect(page.getByTestId("signup-done-sender")).toHaveText("おふろクエスト <noreply@mail.ohuro-e2e.example>");
+    await expect(page.getByTestId("signup-done-subject")).toHaveText("【おふろクエスト】事前登録の確認をお願いします");
+    await expect(page.getByText("迷惑メールフォルダ").first()).toBeVisible();
+    const first = await waitForEmail(email);
+    // 最初は再送ボタンを出さない
+    await expect(page.getByRole("button", { name: "確認メールを再送する" })).toHaveCount(0);
+    await expect(page.getByTestId("signup-done-resend")).toContainText("秒たつと");
+
+    // 60 秒後にボタンが出る（画面の時計だけ進める。サーバー側の最短間隔は、保存した送信時刻を戻して満たす）
+    await page.clock.fastForward(61_000);
+    const button = page.getByRole("button", { name: "確認メールを再送する" });
+    await expect(button).toBeVisible();
+    await db()`update waitlist.signups set last_confirmation_sent_at = now() - interval '2 minutes' where email_normalized = ${email}`;
+    await button.click();
+    await expect(page.getByText("再送を受け付けました")).toBeVisible();
+    const second = await waitForEmail(email, 2);
+    expect(outboxCount(email)).toBe(2);
+    expect(second.confirmUrl).not.toBe(first.confirmUrl);
+    // ボタンは再送のあと、また待ち時間が過ぎるまで出ない
+    await expect(button).toHaveCount(0);
+
+    // 古いリンクは無効、最新のリンクは有効（再送の仕組みは既存のまま）
+    await page.goto(first.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    await expect(page.locator("h1")).toHaveText("確認できませんでした");
+    await page.goto(second.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
+  });
+
+  test("画面からの再送は 2 回まで。サーバーの 1 日 3 通の上限も超えない", async ({ page }, info) => {
+    const email = uniqueEmail("resend-cap", info.project.name);
+    await page.clock.install();
+    await page.goto("/?ohuro_test=1");
+    await submitSignup(page, email);
+    await expect(page.getByText("確認メールを送りました")).toBeVisible();
+    for (let i = 1; i <= 2; i++) {
+      await page.clock.fastForward(61_000);
+      await db()`update waitlist.signups set last_confirmation_sent_at = now() - interval '2 minutes' where email_normalized = ${email}`;
+      await page.getByRole("button", { name: "確認メールを再送する" }).click();
+      await waitForEmail(email, i + 1);
+    }
+    await page.clock.fastForward(61_000);
+    await expect(page.getByRole("button", { name: "確認メールを再送する" })).toHaveCount(0);
+    await expect(page.getByTestId("signup-done-resend")).toContainText("これ以上できません");
+    expect(outboxCount(email)).toBe(3);
+    // 画面を介さない直接の再送も、最短間隔と上限で止まる（応答は同じ）
+    for (let i = 0; i < 2; i++) {
+      const res = await page.request.post("/api/waitlist", {
+        headers: { origin: E2E.baseUrl },
+        data: { email, consent: true, elapsedMs: 70_000, resend: true },
+      });
+      expect(res.status()).toBe(202);
+    }
+    expect(outboxCount(email)).toBe(3);
+  });
+
   test("不正なメールアドレス・同意なしは送信前にエラーになり、保存されない", async ({ page }, info) => {
     await page.goto("/?ohuro_test=1");
     await submitSignup(page, "not-an-email");
@@ -235,6 +298,54 @@ test.describe("データ保護と計測（G0-1 / G0-5）", () => {
     await pTest.locator("#email").fill("t");
     await expect.poll(async () => (await db()`select count(*)::int as n from waitlist.events where utm_content = ${adTest} and is_test`)[0]!.n).toBeGreaterThanOrEqual(4);
     expect(await daily(adTest)).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  test("理由別の件数のログ行（Bot 判定・再送・確認の失敗・確認ページの表示）が残り、個人情報を含まない（Issue #272）", async ({ page, request }, info) => {
+    const email = uniqueEmail("metrics", info.project.name);
+    // Bot 判定（入力欄に値がある）は、応答は同じで、件数だけが残る
+    const bot = await request.post("/api/waitlist", {
+      headers: { origin: E2E.baseUrl },
+      data: { email: uniqueEmail("bot", info.project.name), consent: true, elapsedMs: 5000, website: "http://spam.example" },
+    });
+    expect(bot.status()).toBe(202);
+    await page.goto("/");
+    await submitSignup(page, email);
+    const first = await waitForEmail(email);
+    await db()`update waitlist.signups set last_confirmation_sent_at = now() - interval '2 minutes' where email_normalized = ${email}`;
+    const resend = await request.post("/api/waitlist", {
+      headers: { origin: E2E.baseUrl },
+      data: { email, consent: true, elapsedMs: 70_000, resend: true },
+    });
+    expect(resend.status()).toBe(202);
+    const second = await waitForEmail(email, 2);
+    await page.goto(first.confirmUrl); // 古いリンク: 表示は「使えない」、確認は「古いリンク」
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    await expect(page.locator("h1")).toHaveText("確認できませんでした");
+    await page.goto(second.confirmUrl);
+    await page.getByRole("button", { name: "登録を確認する" }).click();
+    await expect(page.locator("h1")).toHaveText("事前登録が完了しました");
+
+    const metricLines = () =>
+      readFileSync(E2E.serverLog, "utf8")
+        .split("\n")
+        .filter((l) => l.startsWith("[waitlist:metric] "))
+        .map((l) => JSON.parse(l.slice("[waitlist:metric] ".length)) as Record<string, string>);
+    const has = (metric: string, reason: string, source?: string) => metricLines().some((m) => m.metric === metric && m.reason === reason && (source === undefined || m.source === source));
+    await expect.poll(() => has("register_result", "bot_honeypot", "form")).toBe(true);
+    await expect.poll(() => has("register_result", "created", "form")).toBe(true);
+    await expect.poll(() => has("register_result", "resent", "resend_button")).toBe(true);
+    await expect.poll(() => has("confirm_page_view", "token_usable")).toBe(true);
+    await expect.poll(() => has("confirm_page_view", "token_unusable")).toBe(true); // 再送で無効になった古いリンクの表示
+    await expect.poll(() => has("confirm_result", "invalid_superseded")).toBe(true);
+    await expect.poll(() => has("confirm_result", "confirmed")).toBe(true);
+    for (const m of metricLines()) expect(Object.keys(m).every((k) => ["metric", "reason", "source"].includes(k))).toBe(true);
+    // 確認ページを開くだけでは、確認の結果は増えない（GET では確定しない）
+    const count = (metric: string) => metricLines().filter((m) => m.metric === metric).length;
+    const results = count("confirm_result");
+    const views = count("confirm_page_view");
+    await page.goto(first.confirmUrl);
+    await expect.poll(() => count("confirm_page_view")).toBe(views + 1);
+    expect(count("confirm_result")).toBe(results);
   });
 
   test("サーバーのログにメールアドレス・トークン・接続文字列が出ていない", async () => {
