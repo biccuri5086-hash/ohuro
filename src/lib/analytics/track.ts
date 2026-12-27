@@ -1,7 +1,7 @@
 // ブラウザ側の計測（ファーストパーティのみ。外部のタグは使わない）。
 // - セッションID: タブ単位のランダムID（sessionStorage）。個人とは結び付けない
 // - テスト流入: URL に ohuro_test=1 があれば、そのタブの計測をテストとして記録（集計から除外）
-import { captureUtm, lpTagFor, withLpTag } from "@/lib/waitlist/attribution";
+import { captureUtm, lpIdFor, lpTagFor, withLpTag } from "@/lib/waitlist/attribution";
 import type { TrackableEventName } from "./events";
 
 const SESSION_KEY = "ohuro_sid";
@@ -56,7 +56,7 @@ export function track(name: TrackableEventName, { once = true }: { once?: boolea
   }
   const sid = sessionId(st);
   if (!sid) return;
-  const body = JSON.stringify({ name, sessionId: sid, utm: withLpTag(captureUtm(window.location.search, st), window.location.pathname), test: isTestSession(st) });
+  const body = JSON.stringify({ name, sessionId: sid, utm: withLpTag(captureUtm(window.location.search, st), window.location.pathname), lp: lpIdFor(window.location.pathname), test: isTestSession(st) });
   fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {
     // 計測の失敗は利用者の操作に影響させない
   });

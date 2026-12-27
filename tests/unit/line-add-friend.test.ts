@@ -161,7 +161,7 @@ describe("LINE ボタンのクリックの記録（個人情報なし）", () =>
     return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
   }
 
-  it("名前・セッションID・UTM・テストかどうかだけを送り、1 つのタブで 1 回だけ送る", () => {
+  it("名前・セッションID・UTM・LP の種類・テストかどうかだけを送り、1 つのタブで 1 回だけ送る", () => {
     const sent: Record<string, unknown>[] = [];
     vi.stubGlobal("window", {
       sessionStorage: memoryStorage(),
@@ -176,8 +176,9 @@ describe("LINE ボタンのクリックの記録（個人情報なし）", () =>
     track("line_click");
     expect(sent).toHaveLength(1);
     const body = sent[0]!;
-    expect(Object.keys(body).sort()).toEqual(["name", "sessionId", "test", "utm"]);
+    expect(Object.keys(body).sort()).toEqual(["lp", "name", "sessionId", "test", "utm"]);
     expect(body.name).toBe("line_click");
+    expect(body.lp).toBe("yado2");
     expect(body.utm).toEqual({ utm_source: "instagram", utm_content: "ad_a_v1.yado2" });
     const text = JSON.stringify(body);
     expect(text).not.toMatch(/@|taro|example\.com|U1234|line_id/);

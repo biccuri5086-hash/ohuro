@@ -11,6 +11,9 @@ export const LAB_ASSETS = {
   embedder: "/lab/models/mobilenet_v3_small_embedder.tflite",
 } as const;
 
+/** 判定に使うモデルの版（lab/assets.json の id） */
+export const CLASSIFIER_VERSION = "efficientnet-lite0-int8";
+
 /** 登録した特徴に添えるモデルの名前（別のモデルの特徴とは比べない） */
 export const EMBEDDER_ID = "mobilenet_v3_small";
 

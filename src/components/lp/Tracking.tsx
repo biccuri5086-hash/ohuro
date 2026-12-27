@@ -111,7 +111,7 @@ export function StickyCta() {
   return (
     <div className={`sticky-cta${visible ? " is-visible" : ""}`} aria-hidden={!visible}>
       <div className="sticky-cta-inner">
-        <span className="sticky-cta-caption">限定特典：無料10連＋あさひぎつね</span>
+        <span className="sticky-cta-caption">特典予定：無料10連＋あさひぎつね</span>
         <a
           href="#signup"
           className="button-primary button-block sticky-cta-btn"
