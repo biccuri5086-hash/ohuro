@@ -41,7 +41,7 @@ policy-check（外部AI API・service_role・ガチャやコインの端末で�
 - 同じ冪等キーでの二重付与・二重抽選が起きないこと
 - 同時実行で残高が負にならないこと
 - 排出率どおりの抽選が統計的に妥当であること（乱数を固定したテスト + 統計テスト）
-- 写真認証失敗時の挙動（D-231-1: 入浴の記録とコインは残り、撮影ボーナスだけ付かない。撮り直しは 1 日 3 回まで）のテストは、Gate 2 の実装（写真チェックのアプリへの移植）で定義する
+- 写真認証失敗時の挙動（D-231-1: 入浴の記録とコインは残り、撮影ボーナスだけ付かない。撮り直しは 1 日 3 回まで）のうち、撮り直しの回数と「判定できなかったときは減らさない」は `tests/unit/photo-app-port.test.ts`・`tests/mobile/photo.test.ts` で確かめる（Issue #136）。撮影ボーナスの付与は `tests/db/photo-bonus-coins.test.ts`・`tests/unit/photo-pass.test.ts` で確かめる（Issue #284）
 
 ### RLS（Gate 2 以降の全テーブル）
 - 本人: 許可された操作が成功する
@@ -55,6 +55,12 @@ Gate 1 では次を測定・記録する（数値目標は実証前に断定し�
 - 対応機種・ブラウザごとの推論時間・メモリ使用量・初回ロード時間・モデルサイズ
 - 画像が端末外に送信されないこと（ネットワーク通信の記録で確認）
 - 判定後に画像データが保持されないこと（検証方法自体を Gate 1 で設計）
+
+アプリへの移植（Issue #136。結果は docs/gates/G1-6_APP_PORT.md）:
+- 前処理が Web 版（MediaPipe）と同じ値になること: `tests/e2e/photo-app-parity.spec.ts`（実際の MediaPipe に入った画素と比べる）、`tests/unit/photo-app-port.test.ts`（記録した値）
+- どこで失敗しても一時ファイルの後始末を呼ぶこと・送信やログの処理がないこと: `tests/unit/photo-app-port.test.ts`・`tests/mobile/photo.test.ts`
+- モデルが iOS・Android の書き出しに入り、台帳のハッシュと一致すること: `npm --prefix mobile run verify`
+- 実機での撮影・判定・時間・一時ファイルの削除: **未検証**（EAS Build の開発用ビルドが要る）
 
 ### 入浴管理・遅延分析（Gate 2・4）
 - 遅延時間の算出（EXPERIMENT_PLAN.md の定義どおり、タイムゾーン・日付跨ぎを含む）

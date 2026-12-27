@@ -16,7 +16,7 @@ describe("コインの表示（#271）", () => {
     expect([...coins.matchAll(/\.rpc\(([^)]*)\)/g)].map((m) => m[1])).toEqual(['"my_coin_balance"']);
     expect([...coins.matchAll(/\.from\("([a-z_]+)"\)/g)].map((m) => m[1])).toEqual(["coin_ledger"]);
     expect(coins).toContain('.eq("bath_record_id", String(recordId))');
-    expect(coins).toContain('.eq("reason", COIN_REASON_BATH_FINISH)');
+    expect(coins).toContain('.in("reason", [COIN_REASON_BATH_FINISH, COIN_REASON_PHOTO_BONUS])');
     expect(coins).not.toMatch(/\.(insert|update|upsert|delete)\(/);
   });
 
@@ -25,7 +25,7 @@ describe("コインの表示（#271）", () => {
       expect(src).not.toContain("COIN_REWARD");
       expect(src).not.toMatch(/1,?000 ?コイン/);
     }
-    expect(coins).toContain("parseCoinAmount(data.amount)");
+    expect(coins).toContain("parseCoinAmount(data.find((row) => row.reason === reason)?.amount)");
   });
 
   it("コインの読み取りは入浴の操作を待たせず、失敗しても入浴の記録の「再読み込み」と混ぜない", () => {

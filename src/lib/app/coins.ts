@@ -17,9 +17,10 @@ export function formatCoinBalance(balance: number | null): string {
   return balance === null ? "コインの残高を読み込めませんでした。" : `コイン: ${formatCoinAmount(balance)} 枚`;
 }
 
-/** 完了の直後の表示。null は、その記録にコインが付いていないとき（1 日 1 回分の上限など） */
-export function formatEarnedCoins(amount: number | null): string {
-  return amount === null
-    ? "この記録にはコインが付いていません（入浴のコインは 1 日 1 回分までです）。"
-    : `${formatCoinAmount(amount)} コインもらいました。`;
+/** 完了の直後の表示。null は、その記録にコインが付いていないとき（1 日 1 回分の上限など）。photoBonus は撮影ボーナスの分（なければ null。Issue #284） */
+export function formatEarnedCoins(amount: number | null, photoBonus: number | null = null): string {
+  if (amount === null) return "この記録にはコインが付いていません（入浴のコインは 1 日 1 回分までです）。";
+  return photoBonus === null
+    ? `${formatCoinAmount(amount)} コインもらいました。`
+    : `${formatCoinAmount(amount + photoBonus)} コインもらいました（うち撮影ボーナス ${formatCoinAmount(photoBonus)}）。`;
 }

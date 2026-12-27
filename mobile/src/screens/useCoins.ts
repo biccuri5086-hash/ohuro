@@ -3,7 +3,7 @@
 //  - 入浴の開始・完了の操作を待たせない: 読み取りは操作と別に行い、失敗しても操作の結果や「再読み込み」の表示に影響させない
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { COIN_REASON_BATH_FINISH, formatCoinBalance, formatEarnedCoins, parseCoinAmount } from "../shared/app";
+import { COIN_REASON_BATH_FINISH, COIN_REASON_PHOTO_BONUS, formatCoinBalance, formatEarnedCoins, parseCoinAmount } from "../shared/app";
 
 export function useCoins(supabase: SupabaseClient, userId: string) {
   const [balanceText, setBalanceText] = useState<string | null>(null);
@@ -40,13 +40,13 @@ export function useCoins(supabase: SupabaseClient, userId: string) {
       try {
         const { data, error } = await supabase
           .from("coin_ledger")
-          .select("amount")
+          .select("reason, amount")
           .eq("user_id", userId)
           .eq("bath_record_id", String(recordId))
-          .eq("reason", COIN_REASON_BATH_FINISH)
-          .maybeSingle();
+          .in("reason", [COIN_REASON_BATH_FINISH, COIN_REASON_PHOTO_BONUS]);
         if (error || request !== earnedRequest.current) return;
-        setEarnedText(formatEarnedCoins(data ? parseCoinAmount(data.amount) : null));
+        const amountOf = (reason: string) => parseCoinAmount(data.find((row) => row.reason === reason)?.amount);
+        setEarnedText(formatEarnedCoins(amountOf(COIN_REASON_BATH_FINISH), amountOf(COIN_REASON_PHOTO_BONUS)));
       } catch {
         // 読めなかったときは何も言わない（付いていないとは限らないため）
       }

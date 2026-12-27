@@ -17,8 +17,11 @@ import {
   normalizeTimeZone,
   parsePlannedTime,
 } from "../shared/app";
+import { TowelPhotoEntry } from "../photo/TowelPhotoEntry";
+import { photoDay } from "../shared/photo-check";
 import { Button } from "./LoginScreen";
 import { useCoins } from "./useCoins";
+import { usePhotoBonus } from "./usePhotoBonus";
 
 type BathRecordRow = {
   id: number | string;
@@ -50,6 +53,10 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   const [loadFailed, setLoadFailed] = useState(false);
   // コインの表示（読み取りだけ。失敗しても入浴の操作は妨げない。#271）
   const coins = useCoins(supabase, userId);
+  // 「入浴中」の判定は表示のためだけに端末の時計を使う（完了を記録できるかは DB が決める）
+  const openRecord = findOpenRecord(records, Date.now());
+  // 写真チェックに通ったことを、入浴中の記録に付ける（任意。失敗しても入浴の操作は妨げない。#284）
+  const photo = usePhotoBonus(supabase, userId, openRecord);
 
   const load = useCallback(async () => {
     const [plan, recs] = await Promise.all([
@@ -156,6 +163,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   const finishBath = (recordId: number | string) =>
     run(async () => {
+      await photo.settle();
       const { data, error } = await supabase
         .rpc("record_bath_finish", { p_record_id: String(recordId) })
         .select("id, bath_date, time_zone, planned_at, started_at, finished_at")
@@ -170,9 +178,9 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       return reloadAfterWrite("おふろから出たことを記録しました。");
     });
 
-  // 「入浴中」の判定は表示のためだけに端末の時計を使う（完了を記録できるかは DB が決める）
-  const openRecord = findOpenRecord(records, Date.now());
   const disabled = !loaded || busy;
+  // タオルの写真（任意）は入浴前だけ。入浴中と、今日の入浴を記録した後は入口を出さない（#136）
+  const canTakePhoto = loaded && !openRecord && !records.some((r) => r.bath_date === photoDay(Date.now()));
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -196,6 +204,8 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       )}
       {loadFailed && <Button label="再読み込み" onPress={reload} disabled={busy} />}
       {coins.balanceText && <Text style={styles.note}>{coins.balanceText}</Text>}
+
+      {canTakePhoto && <TowelPhotoEntry passedBefore={photo.passedToday} onResult={photo.onResult} />}
 
       <View style={styles.section}>
         <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>

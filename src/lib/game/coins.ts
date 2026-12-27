@@ -12,6 +12,10 @@ export const COIN_REWARD_BATH_FINISH = 1000;
 /** 台帳の理由の種類（DB の check は形だけ検査する）。ここにあるものだけをサーバーが使う */
 export const COIN_REASON_BATH_FINISH = "bath_finish";
 
+/** 撮影ボーナスのコイン【仮】（1,250 − 1,000。D-213-1・D-213-2）。量は DB の public.bath_photo_bonus_coin_reward が決め、この値はそれと同じにする（Issue #284） */
+export const COIN_REWARD_PHOTO_BONUS = 250;
+export const COIN_REASON_PHOTO_BONUS = "photo_bonus";
+
 /** 入浴の記録に由来する付与の冪等キー。同じ記録からは同じキーになる（DB の record_bath_finish も同じ形のキーを使う） */
 export function bathFinishIdempotencyKey(bathRecordId: number | string | bigint): string {
   return `bath_record:${String(bathRecordId)}`;

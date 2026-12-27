@@ -8,7 +8,7 @@ import { LoginScreen } from "./src/screens/LoginScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 
 // アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
-// ログイン後は「おふろ」（入浴の記録。最初に出す）と「プロフィール」を切り替える。写真チェックは Issue #136 で作る。
+// ログイン後は「おふろ」（入浴の記録。最初に出す）と「プロフィール」を切り替える。任意の写真チェック（Issue #136）の入口は「おふろ」の中にある。
 type Tab = "bath" | "profile";
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
