@@ -1,4 +1,4 @@
-// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録の処理の入口（Issue #137・#138）。
+// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録・お湯わらしの処理の入口（Issue #137・#138・#288）。
 // 中身は ../../../src/lib/app にある 1 つだけを使い、アプリ側にコピーしない。
 export {
   loginErrorMessage,
@@ -22,3 +22,17 @@ export {
   parsePlannedTime,
 } from "../../../src/lib/app/bath";
 export { earnedCoinsMessage, formatCoins, parseCoinValue } from "../../../src/lib/app/coins";
+export {
+  awakeningText,
+  breakMilestone,
+  earnedExpMessage,
+  milestoneCostView,
+  partySelectionView,
+  petGrowthView,
+  petName,
+  saveParty,
+  singleFlight,
+  togglePartyMember,
+  type Pet,
+  type PetsState,
+} from "../../../src/lib/app/pets";

@@ -4,6 +4,7 @@
 //  - 入浴の直前に長い演出や選択を求めない（GAME_DESIGN.md 1 章）。開始・完了は 1 回押すだけ
 //  - 遅延の表示で責める言い方をしない（formatDelay）
 //  - コインは完了の記録と同時に DB が付ける（Issue #271）。アプリは本人の残高と台帳を読んで表示するだけで、量を決めない・送らない
+//  - 編成の子の経験値も同じ（Issue #288）。その記録に付いた履歴の行があるときだけ「入りました」と出す
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -12,6 +13,7 @@ import {
   DEFAULT_TIME_ZONE,
   computeDelayMinutes,
   earnedCoinsMessage,
+  earnedExpMessage,
   findOpenRecord,
   formatCoins,
   formatDelay,
@@ -78,12 +80,36 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
     setCoinsFailed(nextBalance === null || Boolean(earned?.error));
   }, [supabase, userId]);
 
+  // もらった経験値の表示。コインと同じく、遅れても失敗しても入浴の操作を止めない
+  const [expMessage, setExpMessage] = useState<string | null>(null);
+  const expRequest = useRef(0);
+
+  const loadExp = useCallback(async () => {
+    const request = ++expRequest.current;
+    const recordId = finishedRecordId.current;
+    if (recordId === null) return setExpMessage(null);
+    const { data: entry, error } = await supabase
+      .from("pet_exp_ledger")
+      .select("amount, item_ids")
+      .eq("user_id", userId)
+      .eq("bath_record_id", recordId)
+      .maybeSingle();
+    // 名前が読めなくても、経験値が付いたことは伝える
+    const items = entry ? await supabase.from("items").select("id, name").in("id", entry.item_ids) : null;
+    if (request !== expRequest.current) return;
+    const names = new Map((items?.data ?? []).map((i) => [String(i.id), String(i.name)]));
+    setExpMessage(
+      error ? "経験値の表示を更新できませんでした。「お湯わらし」の画面で確かめられます。" : earnedExpMessage(entry, names),
+    );
+  }, [supabase, userId]);
+
   // 読み込みの順番。書き込みの前や、より新しい読み込みの前に始めた読み込みの結果は、遅れて届いても画面に反映しない
   const generation = useRef(0);
   const writing = useRef(false);
 
   const load = useCallback(async () => {
     void loadCoins(); // 待たない（コインの読み込みで、入浴の操作を遅らせない）
+    void loadExp();
     const current = ++generation.current;
     const [plan, recs] = await Promise.all([
       supabase.from("bath_plans").select("planned_time").eq("user_id", userId).maybeSingle(),
@@ -107,7 +133,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       setRecords(rows);
     }
     return { planned, rows };
-  }, [supabase, userId, loadCoins]);
+  }, [supabase, userId, loadCoins, loadExp]);
 
   useEffect(() => {
     let active = true;
@@ -187,9 +213,10 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       const already = knownIds.has(String(row.id));
       // 読み直しに失敗しても完了ボタンを出せるよう、DB が返した記録をすぐ画面に反映する
       if (!already) setRecords((prev) => [row, ...prev]);
-      // 前の入浴の「もらったコイン」を残さない
+      // 前の入浴の「もらったコイン」「もらった経験値」を残さない
       finishedRecordId.current = null;
       setEarnedMessage(null);
+      setExpMessage(null);
       return reloadAfterWrite(already ? "この入浴日の開始は、もう記録されています。" : "入浴の開始を記録しました。");
     });
 
@@ -239,6 +266,11 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       {earnedMessage && (
         <Text style={styles.message} accessibilityLiveRegion="polite">
           {earnedMessage}
+        </Text>
+      )}
+      {expMessage && (
+        <Text style={styles.message} accessibilityLiveRegion="polite">
+          {expMessage}
         </Text>
       )}
       {balance !== null && <Text style={styles.message}>持っているコイン: {formatCoins(balance)}</Text>}
