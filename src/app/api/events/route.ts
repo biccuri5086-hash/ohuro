@@ -16,6 +16,7 @@ export async function POST(request: Request) {
       name: body.name,
       sessionId: body.sessionId,
       utm: body.utm,
+      lp: body.lp,
       test: body.test,
       clientKey: clientKeyFrom(request.headers),
     });

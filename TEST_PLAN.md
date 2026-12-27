@@ -21,7 +21,7 @@
 | アプリの JavaScript の書き出し | `npm --prefix mobile run export:check`（iPhone・Android 向けにまとめられるか。Expo のサーバーには接続しない） | CI（`mobile`）/ ローカル | 稼働（Issue #135・#139） |
 | アプリの依存脆弱性 | `npm --prefix mobile audit --omit=dev --audit-level=high`（マージ条件）・全依存は報告のみ（D-006 と同じ扱い） | CI（`dependency-audit`） | 稼働（Issue #139） |
 | アプリの単体テスト | Vitest（ルートの `tests/mobile/`。共有する処理・設定・コピーがないことを検査。`mobile/` の TypeScript は読み込まない） | CI / ローカル | 稼働（Issue #135） |
-| アプリの実機テスト | EAS Build の開発用ビルドを実機に入れて確認（Mac は使わない。D-037） | 相談役 | **未実施**（Expo・Apple・Google のアカウントが必要。費用は所有者の承認） |
+| アプリの実機テスト | EAS Build のビルドを実機に入れて確認（Mac は使わない。D-037。手順と記録: docs/gates/MVP_DEVICE_RUN.md） | 相談役 | **未実施**（Expo・Apple・Google のアカウントが必要。費用は所有者の承認） |
 | 実機テスト | iPhone / Android 実機（手順: docs/gates/GATE_0_DEVICE_CHECK.md） | 相談役 | **未実施**（Gate 0 の公開前・Gate 1） |
 
 `npm run verify` が CI と同じ検査をローカルで一括実行する。アプリ（`mobile/`）は別の依存を持つため、`npm --prefix mobile ci` の後に `npm --prefix mobile run verify` を実行する（CI では `mobile` ジョブが同じ検査をする。#139）。
@@ -42,6 +42,8 @@ policy-check（外部AI API・service_role・ガチャやコインの端末で�
 - 同時実行で残高が負にならないこと
 - 排出率どおりの抽選が統計的に妥当であること（乱数を固定したテスト + 統計テスト）
 - 入浴の完了のコイン（Issue #271。`tests/db/bath-finish-coins.test.ts`）: 完了と付与が両方残るか両方残らないか、1 日 1 回分まで（朝 4 時区切り）、遅延時間で量が変わらないこと
+- お湯わらしの強化の 1 回目（Issue #288。`tests/db/pet-growth.test.ts`・`tests/unit/game-growth.test.ts`）: ゆのすけが 1 人 1 体（登録済みの人への埋め戻しを含む）、編成の検査、経験値が 1 日 1 回分までで遅延時間・入浴の長さで変わらないこと、完了・コイン・経験値が全部残るか残らないか、Lv5 の消費が同時・再送でも 1 回だけ、Lv10 の拒否、凸の回数
+- 育成・編成の画面（Issue #288。`tests/unit/app-pets.test.ts`・`tests/mobile/pets.test.ts`）: 費用と残高の表示、DB のエラーの区別、二度押し、通信エラーの後の読み直し、編成の 0 体・4 体目、同じ日の 2 回目の入浴で経験値を「入りました」と出さないこと。画面の部品は文字列の検査だけで、実機での動きと見た目は未確認
 - 写真認証失敗時の挙動（D-231-1: 入浴の記録とコインは残り、撮影ボーナスだけ付かない。撮り直しは 1 日 3 回まで）のテストは、Gate 2 の実装（写真チェックのアプリへの移植）で定義する
 
 ### RLS（Gate 2 以降の全テーブル）

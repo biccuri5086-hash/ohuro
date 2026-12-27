@@ -5,10 +5,10 @@
 export const ITEM_KINDS = ["pet", "costume", "furniture"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
-/** 初期アイテム数【仮】（GAME_DESIGN.md 2 章）。DB のマスタの初期データの件数と同じであることをテストで確かめる */
+/** 仮の初期アイテムの数【仮】（Issue #163 のマイグレーションの件数。後から足した「ゆのすけ」（Issue #288）は含まない） */
 export const INITIAL_ITEM_COUNT = 12;
 
-/** ペットの共通育成レベルの初期値【仮】と下限。上限・上昇条件は未確定（GAME_DESIGN.md 3 章）なので持たない */
+/** ペットの共通育成レベル（pet_levels）の初期値【仮】と下限。今後使わない: レベルはお湯わらしごと（growth.ts。Issue #288） */
 export const PET_LEVEL_INITIAL = 1;
 export const PET_LEVEL_MIN = 1;
 
