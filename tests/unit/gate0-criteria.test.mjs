@@ -38,7 +38,8 @@ describe("暫定判定ルールの値（D-013。広告費の上限は D-032）",
   });
 
   it("数え方はアンケートの現在の版の選択肢に対応している（質問を変えたら判定ルールも見直す）", () => {
-    expect(SURVEY_RULES.surveyVersion).toBe(SURVEY_VERSION);
+    // 現在の版は、判定に使う2問の選択肢が確認済みの版のどれか（質問を足した版も、この一覧に足して確認する）
+    expect(SURVEY_RULES.compatibleVersions).toContain(SURVEY_VERSION);
     expect([...SURVEY_RULES.problemOptions].sort()).toEqual(Object.keys(SURVEY_QUESTIONS.procrastination.options).sort());
     expect([...SURVEY_RULES.photoOptions].sort()).toEqual(Object.keys(SURVEY_QUESTIONS.photo_acceptance.options).sort());
     expect(SURVEY_RULES.problemHits).toEqual(["daily", "weekly_several"]);

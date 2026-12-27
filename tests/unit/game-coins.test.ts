@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { bathFinishIdempotencyKey, COIN_REASON_BATH_FINISH, COIN_REWARD_BATH_FINISH } from "@/lib/game/coins";
+import { COIN_REASON_BATH_FINISH, COIN_REWARD_BATH_FINISH } from "@/lib/game/coins";
 import { awardBathFinishCoins, getCoinBalance } from "@/server/game/coins";
 
 const migration = readFileSync(join(process.cwd(), "supabase", "migrations", "20261217100000_coin_ledger.sql"), "utf8");
@@ -17,24 +17,21 @@ function fakeSql(rows: unknown[]) {
 }
 
 describe("コインの設定値とサーバー側の付与（Issue #162）", () => {
-  it("付与量は仮値の 10 枚（GAME_DESIGN.md 2 章）で、冪等キーは入浴の記録ごとに決まる", () => {
-    expect(COIN_REWARD_BATH_FINISH).toBe(10);
-    expect(bathFinishIdempotencyKey(123)).toBe("bath_record:123");
-    expect(bathFinishIdempotencyKey("123")).toBe(bathFinishIdempotencyKey(123n));
-    expect(bathFinishIdempotencyKey(1)).not.toBe(bathFinishIdempotencyKey(2));
+  it("付与量は仮値の 1,000 枚（GAME_DESIGN.md 2 章）。DB の値との一致と、日付ごとの冪等キーは tests/db/bath-finish-coins.test.ts", () => {
+    expect(COIN_REWARD_BATH_FINISH).toBe(1000);
   });
 
   it("理由の名前は、DB の check（小文字・数字・_・32 文字まで）に合う", () => {
     expect(COIN_REASON_BATH_FINISH).toMatch(/^[a-z0-9_]{1,32}$/);
   });
 
-  it("付与は DB の関数に、設定値の量とキーを渡す（量はクライアントの入力から受け取らない）", async () => {
-    const { sql, calls } = fakeSql([{ id: "7", amount: 10, created_at: new Date() }]);
+  it("付与は DB の関数に、利用者と記録の番号だけを渡す（量・冪等キーは DB が決め、呼び出す側からは渡せない）", async () => {
+    const { sql, calls } = fakeSql([{ id: "7", amount: 1000, created_at: new Date() }]);
     const result = await awardBathFinishCoins(sql, { userId: "u-1", bathRecordId: 55 });
-    expect(result).toEqual({ ledgerId: "7", amount: 10 });
+    expect(result).toEqual({ ledgerId: "7", amount: 1000 });
     expect(calls).toHaveLength(1);
-    expect(calls[0]!.text).toContain("public.award_coins");
-    expect(calls[0]!.values).toEqual(["u-1", COIN_REWARD_BATH_FINISH, COIN_REASON_BATH_FINISH, "bath_record:55", "55"]);
+    expect(calls[0]!.text).toContain("public.award_bath_finish_coins(");
+    expect(calls[0]!.values).toEqual(["u-1", "55"]);
   });
 
   it("DB が行を返さなければ失敗にする（黙って成功にしない）", async () => {

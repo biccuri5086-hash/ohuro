@@ -12,7 +12,8 @@
   "excluded": [
     {
       "id": "yupurin",
-      "reason": "有名なゲームの代表的なモンスターに似ているおそれがあるため取り込まない（作り直し後に再検討）"
+      "reason": "有名なゲームの代表的なモンスターに似ているおそれがあるため取り込まない（作り直し後に再検討）",
+      "note": "2026-12-23: 青いスライムの新しい絵（名前: ゆぷりん）を受け取った。似ているおそれの再確認が済むまで取り込まない"
     },
     {
       "id": "awamoko",
@@ -24,137 +25,245 @@
       "id": "asahigitsune",
       "nameJa": "あさひぎつね",
       "file": "src/assets/characters/asahigitsune.webp",
-      "sha256": "ca3af287dc66bd0db8bb5b32db9814b083803c567f98212f75c2dd566d588f39",
+      "sha256": "a4110191e448fb6bc20920f04af6daff6bc7591fb3a23ee810dbbe601c52d127",
       "source": {
         "service": "OpenAI（ChatGPT 画像生成と推定）",
-        "generatedAt": "2026-12-13",
+        "generatedAt": "2026-12-23",
         "generatedBy": "所有者提供（生成者未確認）",
         "promptTemplate": "art/prompts/character-template.md",
-        "note": "日付は元PNGのメタデータに基づく。テンプレートは参考資料で、実際の生成指示は未確認。",
-        "originalSha256": "8b6702ae1898ce7a58867ff7d12a550bed847648fe4912c23d9a7b8544abfa6b",
-        "originalSize": "1086x1448 PNG"
+        "note": "テンプレートは参考資料で、実際の生成指示は未確認。",
+        "originalSha256": "e620a400b8f5bde261d91301e6bc24a054fcbbf708934c5ea9bf3359d33072b9",
+        "originalSize": "1086x1448",
+        "receivedAt": "2026-12-23",
+        "generatedAtNote": "画風をそろえて描き直した絵。生成日は未確認のため、受け取った日を記録",
+        "originalFile": "31.webp（チャットに添付）"
       },
-      "processing": "透明な余白を除き、189x200 WebP（品質88）に変換"
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、長辺 400px（378x400）の WebP（品質 86）に変換（Claude Code）",
+      "size": "378x400",
+      "bytes": 42878
     },
     {
       "id": "furopen",
       "nameJa": "ふろペン",
       "file": "src/assets/characters/furopen.webp",
-      "sha256": "d02104ea144437760c767156673c0e403b858bb6b5c1505cac3a5a70601ffcd0",
+      "sha256": "76cd124b14d6a7fa301aed5fcf57f8fe55f44f63a30a7e7d023c050e5f73d65c",
       "source": {
         "service": "ChatGPT（画像生成）",
-        "generatedAt": "2026-11-24",
+        "generatedAt": "2026-12-23",
         "generatedBy": "所有者",
         "promptTemplate": "art/prompts/character-template.md",
-        "originalSha256": "5d6147e6f44296611b4f1926288cb1413b1d28594ff10f602e9f32798164e985",
-        "originalSize": "1024x1024 PNG"
+        "originalSha256": "39accd1934538373bb938ca6087a84f9f9f7278d5abbea3e961e94abb69c4f7b",
+        "originalSize": "1254x1254",
+        "receivedAt": "2026-12-23",
+        "generatedAtNote": "画風をそろえて描き直した絵。生成日は未確認のため、受け取った日を記録",
+        "originalFile": "36.webp（チャットに添付）"
       },
-      "processing": "四隅からつながる白い背景を透明化し、512x512 の WebP（品質 85）に変換（Claude Code）"
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、これまでと同じ配置になる枠に収めた 512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 30788
     },
     {
       "id": "kuragera",
       "nameJa": "くらげら",
       "file": "src/assets/characters/kuragera.webp",
-      "sha256": "0076cb03794d96bd9e9df62d7ffbe4c13bc67dfafbb555b5c88f82663f313b10",
+      "sha256": "220a135b82cdb42b3c9af9ecf1c5e25e7234e84aa21d6a68a93a8933229b7c99",
       "source": {
         "service": "ChatGPT（画像生成）",
-        "generatedAt": "2026-11-24",
+        "generatedAt": "2026-12-23",
         "generatedBy": "所有者",
         "promptTemplate": "art/prompts/character-template.md",
-        "originalSha256": "6f5c1a37ec11bd83df7fa09d9b5530cc2b119b92e9e2f08e6ec27636398922fb",
-        "originalSize": "1024x1024 PNG"
+        "originalSha256": "11143c6fbd17e09d8a9d8df1159de865cee5d8b5ca85e513fb66dab40390a66b",
+        "originalSize": "1254x1254",
+        "receivedAt": "2026-12-23",
+        "generatedAtNote": "画風をそろえて描き直した絵。生成日は未確認のため、受け取った日を記録",
+        "originalFile": "34.webp（チャットに添付）"
       },
-      "processing": "四隅からつながる白い背景を透明化し、512x512 の WebP（品質 85）に変換（Claude Code）"
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、これまでと同じ配置になる枠に収めた 512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 44306
     },
     {
       "id": "mizuhane",
       "nameJa": "みずはね",
       "file": "src/assets/characters/mizuhane.webp",
-      "sha256": "86bc1d3d01f325ee462b6bc2222afd20e401cffb85a55869cb9a54782f27f9ee",
+      "sha256": "9379eb69303c959da766da516333dc50f5b01be752aa5471fa2d3150e6dbb55d",
       "source": {
         "service": "ChatGPT（画像生成）",
-        "generatedAt": "2026-11-24",
+        "generatedAt": "2026-12-23",
         "generatedBy": "所有者",
         "promptTemplate": "art/prompts/character-template.md",
-        "originalSha256": "deaa212910846c2540594b87fbbbce90ad1a86db24399d7f6dda81c44e899225",
-        "originalSize": "1024x1024 PNG"
+        "originalSha256": "8a0429e059e65f4dd1583b94ef244420a0155e06552dec5368ff33bd75b212ec",
+        "originalSize": "1254x1254",
+        "receivedAt": "2026-12-23",
+        "generatedAtNote": "画風をそろえて描き直した絵。生成日は未確認のため、受け取った日を記録",
+        "originalFile": "38.webp（チャットに添付）"
       },
-      "processing": "四隅からつながる白い背景を透明化し、512x512 の WebP（品質 85）に変換（Claude Code）"
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、これまでと同じ配置になる枠に収めた 512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 47238
     },
     {
       "id": "rakkoru",
       "nameJa": "らっこる",
       "file": "src/assets/characters/rakkoru.webp",
-      "sha256": "acd04b5789be4982d677160b5877841f1d9a33ce43992a960b1a42c6e00a319f",
+      "sha256": "8b1aaaee42dec1ea87130681c51c23b4d0d3885f0d7db8cef09e2d30704c1a02",
       "source": {
         "service": "ChatGPT（画像生成）",
-        "generatedAt": "2026-11-24",
+        "generatedAt": "2026-12-23",
         "generatedBy": "所有者",
         "promptTemplate": "art/prompts/character-template.md",
-        "originalSha256": "fcd591f3d7633a00d364db1cc1ef2f4935816d0fcde1d6f4233cbc21fd0842a0",
-        "originalSize": "1024x1024 PNG"
+        "originalSha256": "eacb322bf89cd11412cae3fc4dcc5befb1af682f3963ffae83460556f80ac1c0",
+        "originalSize": "1254x1254",
+        "receivedAt": "2026-12-23",
+        "generatedAtNote": "画風をそろえて描き直した絵。生成日は未確認のため、受け取った日を記録",
+        "originalFile": "44.webp（チャットに添付）"
       },
-      "processing": "四隅からつながる白い背景を透明化し、512x512 の WebP（品質 85）に変換（Claude Code）"
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、これまでと同じ配置になる枠に収めた 512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 40648
     },
     {
       "id": "ryuusei",
       "nameJa": "りゅうせい",
       "file": "src/assets/characters/ryuusei.webp",
-      "sha256": "3526bd8d36e1aef353da97ab3cfbdfea1714f70f0ad16ba991603e45bcaded41",
+      "sha256": "00f99d6d88b022afad3a3942444420c8cdf3f2763eef04cef516e2d895caf8d0",
       "source": {
         "service": "ChatGPT（画像生成）",
-        "generatedAt": "2026-11-24",
+        "generatedAt": "2026-12-23",
         "generatedBy": "所有者",
         "promptTemplate": "art/prompts/character-template.md",
-        "originalSha256": "b69bcadcacfbab1e7925f3a5c69dbdd99bd25638c1c1d8674ddaa11a34d4f5c5",
-        "originalSize": "1024x1024 PNG"
+        "originalSha256": "64e4765723d2499ee0a9931a2af59e1ed129364982b3284ef771922c9da7ea3f",
+        "originalSize": "1254x1254",
+        "receivedAt": "2026-12-23",
+        "generatedAtNote": "画風をそろえて描き直した絵。生成日は未確認のため、受け取った日を記録",
+        "originalFile": "45.webp（チャットに添付）"
       },
-      "processing": "四隅からつながる白い背景を透明化し、512x512 の WebP（品質 85）に変換（Claude Code）"
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、これまでと同じ配置になる枠に収めた 512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 48348
     },
     {
       "id": "yugekitsune",
       "nameJa": "ゆげきつね",
       "file": "src/assets/characters/yugekitsune.webp",
-      "sha256": "225dac315f4b79bb1a3cb9d768f00ec132aa2311e0e4bcad55b0f604a6e1c3bf",
+      "sha256": "eef1a13ba1fa75e6cd813a7cdc43f6d3cdc29206058f3e882f3b93b56dfa8f11",
       "source": {
         "service": "ChatGPT（画像生成）",
-        "generatedAt": "2026-11-24",
+        "generatedAt": "2026-12-23",
         "generatedBy": "所有者",
         "promptTemplate": "art/prompts/character-template.md",
-        "originalSha256": "5bb41aff764240fa798c4cf1ac3bf87e5881210acd74fbce15ea61b49867f40f",
-        "originalSize": "1024x1024 PNG"
+        "originalSha256": "2ce067ca79319264a478f06dc779f25f27f11ec69e843e93ea626e428e0a2004",
+        "originalSize": "1254x1254",
+        "receivedAt": "2026-12-23",
+        "generatedAtNote": "画風をそろえて描き直した絵。生成日は未確認のため、受け取った日を記録",
+        "originalFile": "39.webp（チャットに添付）"
       },
-      "processing": "四隅からつながる白い背景を透明化し、512x512 の WebP（品質 85）に変換（Claude Code）"
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、これまでと同じ配置になる枠に収めた 512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 44204
     },
     {
       "id": "yuzukapi",
       "nameJa": "ゆずかぴ",
       "file": "src/assets/characters/yuzukapi.webp",
-      "sha256": "84e2383f582f0d23ddcce371e6a5f64a883df042fe9777bdc19f9c1f3fb710ec",
+      "sha256": "6f273b337ff0e8e51e0557fbec1e50f00ae0f4c9da9afad5a80e0da9e64798b8",
       "source": {
         "service": "ChatGPT（画像生成）",
-        "generatedAt": "2026-11-24",
+        "generatedAt": "2026-12-23",
         "generatedBy": "所有者",
         "promptTemplate": "art/prompts/character-template.md",
-        "originalSha256": "54166640bc1a9bf4bd8c5da6c75874e0809bff3bc1b4156554cf8da09e1cff6b",
-        "originalSize": "1024x1024 PNG"
+        "originalSha256": "eca4f79613516e30ee0eaa952f4ddf5d78caffdb51222aa8d4fec0fb34636416",
+        "originalSize": "1254x1254",
+        "receivedAt": "2026-12-23",
+        "generatedAtNote": "画風をそろえて描き直した絵。生成日は未確認のため、受け取った日を記録",
+        "originalFile": "40.webp（チャットに添付）"
       },
-      "processing": "四隅からつながる白い背景を透明化し、512x512 の WebP（品質 85）に変換（Claude Code）"
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、これまでと同じ配置になる枠に収めた 512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 32440
     },
     {
       "id": "yuzunyan",
       "nameJa": "ゆずにゃん",
       "file": "src/assets/characters/yuzunyan.webp",
-      "sha256": "c6852793b7876f768f73d2d6209c4e4d61cc316f7a06878036ca5f02c6ffb145",
+      "sha256": "03d665cd5433e4b767a74b4d09732b39e4eb35b00ddfcccead493f613ddec52d",
       "source": {
         "service": "ChatGPT（画像生成）",
-        "generatedAt": "2026-11-24",
+        "generatedAt": "2026-12-23",
         "generatedBy": "所有者",
         "promptTemplate": "art/prompts/character-template.md",
-        "originalSha256": "9bf5349a641af600dbbecf8f6a0c0861f6d690137e3785a2bb6c85352d40fdde",
-        "originalSize": "1024x1024 PNG"
+        "originalSha256": "90410c89be26c9cf32f9a76a81a41ffdade11e0393328e9397740b6e915532d5",
+        "originalSize": "1254x1254",
+        "receivedAt": "2026-12-23",
+        "generatedAtNote": "画風をそろえて描き直した絵。生成日は未確認のため、受け取った日を記録",
+        "originalFile": "41.webp（チャットに添付）"
       },
-      "processing": "四隅からつながる白い背景を透明化し、512x512 の WebP（品質 85）に変換（Claude Code）"
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、余白を切り詰めて、これまでと同じ配置になる枠に収めた 512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 38408
+    },
+    {
+      "id": "ishikorori",
+      "nameJa": "いしころり",
+      "file": "src/assets/characters/ishikorori.webp",
+      "sha256": "63e690106f964e4180d620f5a807ddc1246f4e86f18dbda86caae68a9221a5ae",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "2026-12-23",
+        "generatedAtNote": "生成日は未確認のため、受け取った日を記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-23",
+        "promptTemplate": "art/prompts/character-template.md",
+        "originalFile": "33.webp（チャットに添付）",
+        "originalSha256": "509da21434c17dd6c07a37da7cba1fe392632bb2c34f3593a6f02340542bbf3f",
+        "originalSize": "1254x1254",
+        "note": "名前は所有者が指定（2026-12-23）。属性・役割は GAME_DESIGN.md 3.1（所有者の指定。仮）を参照。"
+      },
+      "processing": "周りの薄い白いにじみを透明にし、余白を切り詰めて、512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 18472
+    },
+    {
+      "id": "hinomaru",
+      "nameJa": "ひのまる",
+      "file": "src/assets/characters/hinomaru.webp",
+      "sha256": "dd100619ca6b7a2492938964543d421bf996483726982cba96851cbc123e81d3",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "2026-12-23",
+        "generatedAtNote": "生成日は未確認のため、受け取った日を記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-23",
+        "promptTemplate": "art/prompts/character-template.md",
+        "originalFile": "35.webp（チャットに添付）",
+        "originalSha256": "ba926cd4d1a11606ae5f4c28145d9f800fdd95db7ae5f6e89a02945e1c511b12",
+        "originalSize": "1254x1254",
+        "note": "名前は所有者が指定（2026-12-23）。属性・役割は GAME_DESIGN.md 3.1（所有者の指定。仮）を参照。"
+      },
+      "processing": "周りの薄い白いにじみを透明にし、余白を切り詰めて、512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 21526
+    },
+    {
+      "id": "hotarubi",
+      "nameJa": "ほたるび",
+      "file": "src/assets/characters/hotarubi.webp",
+      "sha256": "1f9625a9788e44f9c661e3a8a2e0fb6e81b331571344f9c05712224ed93bad9a",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "2026-12-23",
+        "generatedAtNote": "生成日は未確認のため、受け取った日を記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-23",
+        "promptTemplate": "art/prompts/character-template.md",
+        "originalFile": "37.webp（チャットに添付）",
+        "originalSha256": "c8cce3692d0afcba7e9df9ed92acb252fdc7dbd545bc618539ed2d451594ccb4",
+        "originalSize": "1254x1254",
+        "note": "名前は所有者が指定（2026-12-23）。属性・役割は GAME_DESIGN.md 3.1（所有者の指定。仮）を参照。"
+      },
+      "processing": "周りの薄い白いにじみを透明にし、余白を切り詰めて、512x512 の WebP（品質 86）に変換（Claude Code）",
+      "size": "512x512",
+      "bytes": 23174
     }
   ]
 }

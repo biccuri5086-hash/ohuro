@@ -1,12 +1,16 @@
 // ブラウザ側の計測（ファーストパーティのみ。外部のタグは使わない）。
 // - セッションID: タブ単位のランダムID（sessionStorage）。個人とは結び付けない
 // - テスト流入: URL に ohuro_test=1 があれば、そのタブの計測をテストとして記録（集計から除外）
-import { captureUtm } from "@/lib/waitlist/attribution";
+import { captureUtm, lpTagFor, withLpTag } from "@/lib/waitlist/attribution";
 import type { ClientEventName } from "./events";
 
 const SESSION_KEY = "ohuro_sid";
 const TEST_KEY = "ohuro_test";
-const SENT_KEY = (name: string) => `ohuro_sent_${name}`;
+// 目印のある LP は別に数える（同じタブで /yado を見た後でも、/yado2 の訪問を記録する）
+const SENT_KEY = (name: string) => {
+  const lp = lpTagFor(window.location.pathname);
+  return lp ? `ohuro_sent_${lp}_${name}` : `ohuro_sent_${name}`;
+};
 
 function storage(): Storage | undefined {
   try {
@@ -40,7 +44,7 @@ function isTestSession(st: Storage | undefined): boolean {
   }
 }
 
-/** イベントを送る。once=true のイベントは同じタブで1回だけ送る */
+/** イベントを送る。once=true のイベントは同じタブで（目印のある LP は LP ごとに）1回だけ送る */
 export function track(name: ClientEventName, { once = true }: { once?: boolean } = {}): void {
   if (typeof window === "undefined") return;
   const st = storage();
@@ -52,7 +56,7 @@ export function track(name: ClientEventName, { once = true }: { once?: boolean }
   }
   const sid = sessionId(st);
   if (!sid) return;
-  const body = JSON.stringify({ name, sessionId: sid, utm: captureUtm(window.location.search, st), test: isTestSession(st) });
+  const body = JSON.stringify({ name, sessionId: sid, utm: withLpTag(captureUtm(window.location.search, st), window.location.pathname), test: isTestSession(st) });
   fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {
     // 計測の失敗は利用者の操作に影響させない
   });
