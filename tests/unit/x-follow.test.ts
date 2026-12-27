@@ -146,31 +146,33 @@ describe("LP の登録欄（メール登録・LINE の導線は変わらない�
     expect(html).not.toContain("data-line-add-friend");
     expect(html).not.toContain("data-x-follow");
   });
-  it("X だけ設定すると、メール登録の下に X が出る（LINE は出ない）", async () => {
+  it("X だけ設定しても、サーバーの描画には X を出さない（LINE と同じく、ブラウザで確定してから出す。LINE が後から入って X が動くずれを防ぐ）", async () => {
     const html = await renderSignup({ x: X_URL });
     expect(html).toContain('type="email"');
-    expect(html).toContain("data-x-follow");
-    expect(html).toContain(`href="${X_URL}"`);
+    expect(html).not.toContain("data-x-follow");
+    expect(html).not.toContain("x.com");
     expect(html).not.toContain("data-line-add-friend");
-    expect(html.indexOf('type="email"')).toBeLessThan(html.indexOf("data-x-follow"));
-    expect(html).toContain(xFollowNote(false));
   });
   it("許可されない X の URL なら、設定していないのと同じ（何も出ない）", async () => {
     const html = await renderSignup({ x: "http://x.com/ohuroquest" });
     expect(html).not.toContain("data-x-follow");
     expect(html).not.toContain("x.com");
   });
-  it("LINE だけ設定したときは、X は出ない（LINE の部品は、ブラウザで確定してから出る作りのまま。サーバーの描画では出ない）", async () => {
-    const html = await renderSignup({ line: LINE_URL });
+  it("LINE と X の両方を設定しても、サーバーの描画はメール登録だけ（どちらもブラウザで確定してから出る）", async () => {
+    const html = await renderSignup({ line: LINE_URL, x: X_URL });
     expect(html).toContain('type="email"');
     expect(html).not.toContain("data-x-follow");
-    expect(html).not.toContain("x.com");
+    expect(html).not.toContain("data-line-add-friend");
   });
-  it("両方設定すると、メール → X の順に出る。X の注記は LINE に触れる（LINE の部品はブラウザで確定してから出る）", async () => {
-    const html = await renderSignup({ line: LINE_URL, x: X_URL });
-    expect(html.indexOf('type="email"')).toBeGreaterThan(-1);
-    expect(html.indexOf('type="email"')).toBeLessThan(html.indexOf("data-x-follow"));
-    expect(html).toContain(xFollowNote(true));
+  it("XFollow は、環境変数があるときだけ中身の部品を返す（未設定なら null）", async () => {
+    vi.stubEnv("NEXT_PUBLIC_X_PROFILE_URL", X_URL);
+    vi.resetModules();
+    const on = await import("@/components/lp/XFollow");
+    expect(on.XFollow()).not.toBeNull();
+    vi.stubEnv("NEXT_PUBLIC_X_PROFILE_URL", "");
+    vi.resetModules();
+    const off = await import("@/components/lp/XFollow");
+    expect(off.XFollow()).toBeNull();
   });
   it("並び順: メール登録のフォーム → LINE → X（LINE の部品を変えず、X を最後に足している）", async () => {
     vi.stubEnv("NEXT_PUBLIC_LINE_ADD_FRIEND_URL", LINE_URL);
