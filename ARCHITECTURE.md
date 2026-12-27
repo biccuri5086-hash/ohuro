@@ -9,7 +9,7 @@
 flowchart LR
   subgraph Device["利用者の端末（iPhone / Android, ストアアプリ）"]
     UI["Expo / React Native アプリ<br/>2D 表現"]
-    ML["端末内画像認識<br/>（アプリ用の部品を選び直す）"]
+    ML["端末内画像認識<br/>（react-native-fast-tflite。任意の写真チェック）"]
     CAM["カメラ（タオル等の対象物のみ）"]
     CAM --> ML --> UI
   end
@@ -38,7 +38,7 @@ flowchart LR
 ### 信頼境界と原則
 | 境界 | 原則 |
 |---|---|
-| 端末 → サーバー | クライアントから届く値は信頼しない。コイン数・抽選結果・付与アイテムは受け取らない |
+| 端末 → サーバー | クライアントから届く値は信頼しない。コイン数・抽選結果・付与アイテムは受け取らない。入浴のコインは、完了を記録する DB の関数 `record_bath_finish` の中で付ける（Issue #271） |
 | 画像 | 端末外に出さない。サーバーに送るのは「判定結果・時刻・モデルの版」等の最小限のメタデータのみ（DATA_HANDLING.md） |
 | サーバー → DB | 原則ユーザー JWT で RLS を通す。`service_role` はサーバー専用モジュールでのみ使い、必要性を DECISIONS.md に記録 |
 | 報酬・ガチャ | DB 関数または `src/server/` 内の単一トランザクションで、冪等キー付きで確定する。入浴のコインは、アプリがユーザー JWT で呼ぶ DB 関数 `record_bath_finish` の中で、完了の記録と同時に確定する（Issue #271）。編成の子の経験値・ゆのすけの凸も同じトランザクションで確定し、節目のコインの消費は、同じくユーザー JWT で呼ぶ DB 関数 `break_pet_milestone` で確定する（Issue #288） |
@@ -54,6 +54,10 @@ flowchart LR
 - 画面に依存しない処理（写真チェックの比較・判定など）は `src/lib/` に 1 つだけ置き、アプリからは `mobile/src/shared/` を入口に読み込む
   （`mobile/metro.config.js` の `watchFolders`）。アプリ側にコピーしない。共有する処理は、ブラウザ・Node・React Native のどれにも依存しない書き方にする。
 - アプリの単体テストはルートの `tests/mobile/` に置き、Web と同じ Vitest で実行する（アプリ側に Vitest を入れると npm が依存を解決できなかったため。2026-12-12）。
+- 写真チェック（方式 A。Issue #136）: 計算（前処理・後処理・合算・回数・流れ）は `src/lib/photo-check/`、端末の処理（カメラ・一時ファイル・モデル）は `mobile/src/photo/device.ts` に分ける。
+  モデルは Web の試作と同じ `public/lab/models/efficientnet_lite0_int8.tflite` を、複製せずに Metro のアセットとして同梱する（書き出しに入ったファイルのハッシュを `mobile/scripts/check-export-assets.mjs` で台帳と比べる）。
+  `react-native-fast-tflite` は Expo Go では動かない（EAS Build の開発用ビルドが要る）。端末の部品は使うときに読み込み、ないときは「確かめられない」として扱い、入浴の記録は止めない。
+  通ったことは端末に控え、入浴の開始の後に `record_bath_photo_check` で送る（`mobile/src/screens/usePhotoBonus.ts`）。撮影ボーナスは完了のときに DB が付ける（Issue #284）。
 - ビルドは EAS Build（`mobile/eas.json`）。鍵・証明書はリポジトリに置かない。アプリの識別子 `app.ohuroquest.dev` は**仮**（ストアへの申請前に所有者が決める）。
 - iOS・Android のネイティブのフォルダー（`ios/`・`android/`）は生成物としてコミットしない（Expo の continuous native generation）。
 

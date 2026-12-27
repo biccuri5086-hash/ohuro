@@ -1,8 +1,8 @@
 import "server-only";
 import type postgres from "postgres";
-import { isClientEventName, isValidSessionId } from "@/lib/analytics/events";
+import { isClientEventName, isLogOnlyEventName, isValidSessionId } from "@/lib/analytics/events";
 import { parseSurveyAnswers, SURVEY_VERSION } from "@/lib/waitlist/survey";
-import { isTestEmail, isValidEmail, normalizeEmail, sanitizeUtm, type Utm } from "@/lib/waitlist/validation";
+import { isTestEmail, isValidEmail, normalizeEmail, sanitizeLp, sanitizeUtm, type Utm } from "@/lib/waitlist/validation";
 import { CONSENT_VERSION, WAITLIST_LIMITS } from "./config";
 import type { EmailSender } from "./email";
 import { logWaitlistMetric, type ConfirmReason, type RegisterReason, type WaitlistMetric } from "./metrics";
@@ -13,6 +13,8 @@ export type RegisterInput = {
   consent: unknown;
   marketingOptIn?: unknown;
   utm?: unknown;
+  /** 開いた LP の種類（一覧にない値は保存しない） */
+  lp?: unknown;
   /** 人間には見えない入力欄。値が入っていれば Bot とみなす */
   honeypot?: unknown;
   /** フォーム表示から送信までのミリ秒 */
@@ -46,7 +48,7 @@ export type ConfirmResult = {
   surveyToken?: string;
 };
 export type SurveyResult = { status: "saved" | "empty" | "expired" | "invalid" };
-export type EventInput = { name: unknown; sessionId: unknown; utm?: unknown; test?: unknown; clientKey: string };
+export type EventInput = { name: unknown; sessionId: unknown; utm?: unknown; lp?: unknown; test?: unknown; clientKey: string };
 
 export type UnsubscribeMode = "unsubscribe" | "delete";
 export type UnsubscribeResult = { status: "unsubscribed" | "deleted" | "expired" | "invalid" };
@@ -61,6 +63,8 @@ export type WaitlistDeps = {
   now?: () => Date;
   /** 秘密情報・メールアドレスを含まないメッセージだけを渡す */
   logError?: (message: string) => void;
+  /** DB に保存しない計測イベント（line_click）の構造化ログ 1 行。個人情報を含まない行だけを渡す */
+  logEvent?: (line: string) => void;
   /** 理由別の件数の記録（メールアドレス・トークン・IP を含まない固定の語だけ。Issue #272） */
   logMetric?: (entry: WaitlistMetric) => void;
 };
@@ -93,6 +97,7 @@ function confirmTokenStatus(
 export function createWaitlistService(deps: WaitlistDeps) {
   const now = deps.now ?? (() => new Date());
   const logError = deps.logError ?? ((m: string) => console.error(m));
+  const logEvent = deps.logEvent ?? ((line: string) => console.info(line));
   const logMetric = deps.logMetric ?? ((entry: WaitlistMetric) => logWaitlistMetric(entry));
   /** 記録の失敗は本体の処理に影響させない */
   const metric = (entry: WaitlistMetric) => {
@@ -103,6 +108,23 @@ export function createWaitlistService(deps: WaitlistDeps) {
     }
   };
   const L = WAITLIST_LIMITS;
+
+  // 配信面（utm_term）と LP の列（20261227130000_waitlist_attribution.sql）があるか。本番へのマイグレーションの適用は公開より
+  // 後になることがあるため、列がない間は新しい列なしで保存する。「ある」と分かったときだけ覚え、ない間は毎回調べる（Issue #282）。
+  // トランザクションの中で失敗すると登録ごと取り消されるため、必ずトランザクションの外で呼ぶ
+  let attributionColumnsReady = false;
+  async function hasAttributionColumns(): Promise<boolean> {
+    if (attributionColumnsReady) return true;
+    try {
+      const [row] = await deps.sql<{ n: number }[]>`
+        select count(*)::int as n from information_schema.columns
+        where table_schema = 'waitlist' and table_name in ('events', 'signups') and column_name in ('utm_term', 'lp')`;
+      attributionColumnsReady = row?.n === 4;
+    } catch {
+      logError("[waitlist] attribution column check failed"); // 調べられないときは「ない」として保存を続ける
+    }
+    return attributionColumnsReady;
+  }
 
   async function hitRateLimit(clientKey: string, at: Date, scope: "register" | "event" = "register"): Promise<boolean> {
     const key = `${scope}:${keyedHash(deps.rateLimitSecret, clientKey)}`;
@@ -155,6 +177,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
     const utm: Utm = sanitizeUtm(input.utm);
     const marketing = input.marketingOptIn === true;
     const isTest = isTestEmail(normalized);
+    const placement = (await hasAttributionColumns()) ? { utm_term: utm.utm_term ?? null, lp: sanitizeLp(input.lp) } : {};
 
     const token = generateToken();
     const unsubscribeToken = generateToken();
@@ -174,6 +197,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
           utm_medium: utm.utm_medium ?? null,
           utm_campaign: utm.utm_campaign ?? null,
           utm_content: utm.utm_content ?? null,
+          ...placement,
           is_test: isTest,
         })}
         on conflict (email_normalized) do nothing
@@ -188,7 +212,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
       if (isNew) {
         shouldSend = true;
         outcome = "created";
-        await tx`insert into waitlist.events ${tx({ name: "signup_created", ...nullUtm(utm), is_test: isTest, occurred_at: at })}`;
+        await tx`insert into waitlist.events ${tx({ name: "signup_created", ...nullUtm(utm), ...placement, is_test: isTest, occurred_at: at })}`;
       } else if (row.unsubscribed_at) {
         // 解除後の再登録: 改めて同意を取り、確認からやり直す
         await tx`
@@ -292,6 +316,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
     }
     const at = now();
     const marketing = choice.marketingOptIn === true;
+    const withPlacement = await hasAttributionColumns();
     // 結果に加えて、理由別の件数に使う細かい理由を返す（呼び出し元へ返すのは結果だけ）
     const outcome = await deps.sql.begin(async (tx): Promise<{ result: ConfirmResult; reason: ConfirmReason }> => {
       const [row] = await tx<
@@ -307,10 +332,12 @@ export function createWaitlistService(deps: WaitlistDeps) {
           utm_medium: string | null;
           utm_campaign: string | null;
           utm_content: string | null;
+          utm_term?: string | null;
+          lp?: string | null;
         }[]
       >`
         select t.signup_id, t.expires_at, t.used_at, s.confirmed_at, s.unsubscribed_at, s.first_confirmed_at, s.is_test,
-               s.utm_source, s.utm_medium, s.utm_campaign, s.utm_content
+               s.utm_source, s.utm_medium, s.utm_campaign, s.utm_content${withPlacement ? tx`, s.utm_term, s.lp` : tx``}
         from waitlist.tokens t join waitlist.signups s on s.id = t.signup_id
         where t.token_hash = ${hashToken(token)} and t.purpose = 'confirm'
         for update of t, s`;
@@ -342,6 +369,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
           utm_medium: row.utm_medium,
           utm_campaign: row.utm_campaign,
           utm_content: row.utm_content,
+          ...(withPlacement ? { utm_term: row.utm_term ?? null, lp: row.lp ?? null } : {}),
           is_test: row.is_test,
           occurred_at: at,
         })}`;
@@ -382,16 +410,25 @@ export function createWaitlistService(deps: WaitlistDeps) {
     });
   }
 
-  /** LP の計測イベント（lp_view / form_view / form_submit）を記録する。個人情報は受け取らない */
+  /** LP の計測イベントを記録する（DB に保存するもの＋ログだけのもの）。個人情報は受け取らない */
   async function recordEvent(input: EventInput): Promise<{ status: "recorded" | "invalid" | "rate_limited" }> {
-    if (!isClientEventName(input.name) || !isValidSessionId(input.sessionId)) return { status: "invalid" };
+    const { name } = input;
+    if (!(isClientEventName(name) || isLogOnlyEventName(name)) || !isValidSessionId(input.sessionId)) return { status: "invalid" };
     const at = now();
     if (await hitRateLimit(input.clientKey, at, "event")) return { status: "rate_limited" };
     const utm = sanitizeUtm(input.utm);
+    if (isLogOnlyEventName(name)) {
+      // DB の制約に載せていないイベント（Issue #273）。保存せず、個人情報なしのログ 1 行だけを残す。
+      // セッション ID・送信元（IP）・メールアドレスは行に含めない。入力は名前の許可リストと UTM の許可文字で検査済み
+      logEvent(`[waitlist-event] ${JSON.stringify({ event: name, ...utm, test: input.test === true })}`);
+      return { status: "recorded" };
+    }
+    const placement = (await hasAttributionColumns()) ? { utm_term: utm.utm_term ?? null, lp: sanitizeLp(input.lp) } : {};
     await deps.sql`insert into waitlist.events ${deps.sql({
-      name: input.name,
+      name,
       session_id: input.sessionId,
       ...nullUtm(utm),
+      ...placement,
       is_test: input.test === true,
       occurred_at: at,
     })}`;
