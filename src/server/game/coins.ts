@@ -5,6 +5,8 @@ import { bathFinishIdempotencyKey, COIN_REASON_BATH_FINISH, COIN_REWARD_BATH_FIN
 // コインの付与をサーバー側で確定する（Issue #162。禁止事項 9: クライアントだけでのコイン確定の禁止）。
 // DB の関数 public.award_coins は service_role だけが実行できる。この関数は service_role の接続（sql）でだけ呼ぶ。
 // 付与量は設定値【仮】から決め、クライアントから受け取らない。
+// アプリの入浴の完了では、DB の関数 record_bath_finish がコインを付ける（Issue #271）。下の awardBathFinishCoins は今は呼び出し元がない。
+// 同じ冪等キー・同じ理由なので、完了で付いた記録に対して呼んでも二重には付かない。ただし 1 日 1 回分の上限（D-263-3）はここでは確かめない。
 
 export type AwardResult = { ledgerId: string; amount: number };
 

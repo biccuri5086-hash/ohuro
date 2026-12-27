@@ -1,4 +1,4 @@
-// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録の処理の入口（Issue #137・#138）。
+// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録・コインの表示の処理の入口（Issue #137・#138・#271）。
 // 中身は ../../../src/lib/app にある 1 つだけを使い、アプリ側にコピーしない。
 export {
   loginErrorMessage,
@@ -21,3 +21,6 @@ export {
   normalizeTimeZone,
   parsePlannedTime,
 } from "../../../src/lib/app/bath";
+export { formatCoinBalance, formatEarnedCoins, parseCoinAmount } from "../../../src/lib/app/coins";
+// 台帳の理由の名前だけを使う（付与量は DB が決める。アプリには持ち込まない。#271）
+export { COIN_REASON_BATH_FINISH } from "../../../src/lib/game/coins";

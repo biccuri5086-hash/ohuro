@@ -18,6 +18,7 @@ import {
   parsePlannedTime,
 } from "../shared/app";
 import { Button } from "./LoginScreen";
+import { useCoins } from "./useCoins";
 
 type BathRecordRow = {
   id: number | string;
@@ -47,6 +48,8 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   const [records, setRecords] = useState<BathRecordRow[]>([]);
   // 読み込みに失敗したら、画面が古いことを示して「再読み込み」を出す（書き込みの成功を読み込みの失敗で隠さない）
   const [loadFailed, setLoadFailed] = useState(false);
+  // コインの表示（読み取りだけ。失敗しても入浴の操作は妨げない。#271）
+  const coins = useCoins(supabase, userId);
 
   const load = useCallback(async () => {
     const [plan, recs] = await Promise.all([
@@ -87,6 +90,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   async function run(action: () => Promise<string>) {
     if (!loaded || busy) return;
     setBusy(true);
+    coins.clearEarned();
     try {
       setMessage(await action());
     } finally {
@@ -100,7 +104,10 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   }
 
   const reload = () =>
-    run(async () => ((await load()) ? "最新の記録を読み込みました。" : "記録を読み込めませんでした。"));
+    run(async () => {
+      void coins.refreshBalance();
+      return (await load()) ? "最新の記録を読み込みました。" : "記録を読み込めませんでした。";
+    });
 
   const savePlan = () =>
     run(async () => {
@@ -150,6 +157,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       }
       const row = data as BathRecordRow;
       setRecords((prev) => prev.map((r) => (String(r.id) === String(row.id) ? row : r)));
+      void coins.showEarned(row.id);
       return reloadAfterWrite("おふろから出たことを記録しました。");
     });
 
@@ -172,7 +180,13 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
           {message}
         </Text>
       )}
+      {coins.earnedText && (
+        <Text style={styles.message} accessibilityLiveRegion="polite">
+          {coins.earnedText}
+        </Text>
+      )}
       {loadFailed && <Button label="再読み込み" onPress={reload} disabled={busy} />}
+      {coins.balanceText && <Text style={styles.note}>{coins.balanceText}</Text>}
 
       <View style={styles.section}>
         <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>
