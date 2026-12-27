@@ -212,7 +212,7 @@ describe("line_click のサーバー側の扱い（DB に保存せず、個人�
     expect([...CLIENT_EVENT_NAMES]).toEqual(["lp_view", "scroll_50", "cta_click", "form_view", "form_start", "form_submit"]);
     expect(isClientEventName("line_click")).toBe(false);
     expect(isLogOnlyEventName("line_click")).toBe(true);
-    expect([...LOG_ONLY_EVENT_NAMES]).toEqual(["line_click"]);
+    expect([...LOG_ONLY_EVENT_NAMES]).toEqual(["line_click", "x_click"]); // x_click は Issue #278 で追加
     expect(isLogOnlyEventName("lp_view")).toBe(false);
     expect(isLogOnlyEventName("signup_confirmed")).toBe(false);
   });
