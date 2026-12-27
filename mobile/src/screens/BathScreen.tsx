@@ -25,7 +25,7 @@ import {
 } from "../shared/app";
 import { cleanUpLeftovers } from "../photo/leftovers";
 import { TowelPhotoEntry } from "../photo/TowelPhotoEntry";
-import { photoDay } from "../shared/photo-check";
+import { usePhotoDay } from "../photo/usePhotoDay";
 import { Button } from "./LoginScreen";
 
 type BathRecordRow = {
@@ -240,7 +240,8 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   const openRecord = findOpenRecord(records, Date.now());
   const disabled = !loaded || busy;
   // タオルの写真（任意）は入浴前だけ。入浴中と、今日の入浴を記録した後は入口を出さない（#136）
-  const canTakePhoto = loaded && !openRecord && !records.some((r) => r.bath_date === photoDay(Date.now()));
+  const today = usePhotoDay();
+  const canTakePhoto = loaded && !openRecord && !records.some((r) => r.bath_date === today);
   // 入口を出さないときも、前回の途中で残った写真の一時ファイルを消す（入口を出すときは、入口が消す）
   useEffect(() => {
     if (loaded && !canTakePhoto) void cleanUpLeftovers();
@@ -276,7 +277,8 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       {balance !== null && <Text style={styles.message}>持っているコイン: {formatCoins(balance)}</Text>}
       {coinsFailed && <Text style={styles.note}>コインの表示を更新できませんでした。入浴の記録はそのまま使えます。</Text>}
       {coinsFailed && !loadFailed && <Button label="コインを読み直す" onPress={() => void loadCoins()} disabled={busy} />}
-      {canTakePhoto && <TowelPhotoEntry />}
+      {/* key: 日付が変わったら作り直し、前の日の回数・結果・メッセージを残さない */}
+      {canTakePhoto && <TowelPhotoEntry key={today} />}
 
       <View style={styles.section}>
         <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>
