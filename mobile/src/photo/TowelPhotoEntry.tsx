@@ -2,7 +2,7 @@
 //  - 撮らなくても入浴できる。この部品の状態で、開始ボタンを止めない・隠さない
 //  - 人物を撮らせない。写真は端末の中だけで確かめ、送らず、残さない。結果を入浴の証明として扱わない（PHOTO-3〜8）
 //  - 通らなくても責めない。3 回【仮】で終わりにして、入浴に進んでもらう
-//  - コインはまだ付かない（#284）。判定結果とモデルの版を onResult で呼び出し側に渡すだけにする
+//  - 撮影ボーナスのコインは、入浴の完了のときにサーバー側で付く（#284）。ここでは量を持たず、判定結果とモデルの版を onResult で渡すだけにする
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { addAttempt, attemptsLeft, runPhotoCheck, type PhotoJudgement, type PhotoOutcome } from "../shared/photo-check";
@@ -14,6 +14,8 @@ type Phase = "idle" | "camera" | "judging";
 
 const OUT_OF_ATTEMPTS = "今日はボーナスなしで入ろう。撮らなくても、入浴はいつもどおり記録できます。";
 
+const PASSED = "タオルの写真を確認しました。おふろから出たことを記録すると、撮影ボーナスのコインが付きます。";
+
 function messageFor(outcome: PhotoOutcome, left: number): string | null {
   if (outcome.status === "canceled") return null;
   if (outcome.status === "unavailable") {
@@ -21,14 +23,21 @@ function messageFor(outcome: PhotoOutcome, left: number): string | null {
       ? "カメラを使えませんでした。撮るときは、スマホの設定でカメラを許可してください。撮らなくても入浴できます。"
       : "いまは写真を確かめられませんでした。回数は減っていません。撮らなくても入浴できます。";
   }
-  if (outcome.judgement.verdict === "towel") return "タオルの写真を確認しました。";
+  if (outcome.judgement.verdict === "towel") return PASSED;
   return left > 0 ? `タオルとは判断できませんでした。今日はあと ${left} 回撮れます。撮らずに入浴しても大丈夫です。` : OUT_OF_ATTEMPTS;
 }
 
-export function TowelPhotoEntry({ onResult }: { onResult?: (judgement: PhotoJudgement) => void }) {
+type Props = {
+  /** 今日すでに通っている（画面を開き直したとき。もう一度撮らせない） */
+  passedBefore: boolean;
+  onResult: (judgement: PhotoJudgement) => void | Promise<void>;
+};
+
+export function TowelPhotoEntry({ passedBefore, onResult }: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [left, setLeft] = useState<number | null>(null);
-  const [passed, setPassed] = useState(false);
+  const [passedNow, setPassedNow] = useState(false);
+  const passed = passedNow || passedBefore;
   const [message, setMessage] = useState<string | null>(null);
   const mounted = useRef(true);
   const onResultRef = useRef(onResult);
@@ -61,12 +70,12 @@ export function TowelPhotoEntry({ onResult }: { onResult?: (judgement: PhotoJudg
       if (outcome.status === "judged") {
         attempts = addAttempt(attempts);
         await saveAttempts(attempts);
-        onResultRef.current?.(outcome.judgement);
+        await onResultRef.current(outcome.judgement);
       }
       const remaining = attemptsLeft(attempts);
       show(() => {
         setLeft(remaining);
-        setPassed(outcome.status === "judged" && outcome.judgement.verdict === "towel");
+        setPassedNow(outcome.status === "judged" && outcome.judgement.verdict === "towel");
         setMessage(messageFor(outcome, remaining));
       });
     } finally {
@@ -106,7 +115,7 @@ export function TowelPhotoEntry({ onResult }: { onResult?: (judgement: PhotoJudg
             <Text style={styles.buttonText}>タオルを撮る（なくても入浴できます）</Text>
           </Pressable>
           <Text style={styles.note}>
-            タオルだけを撮ってください。人や体は写さないでください。写真はこのスマホの中だけで確かめ、外に送らず、確かめた後に消します。
+            入浴の前にタオルを撮ると、撮影ボーナスのコインが付きます。タオルだけを撮ってください。人や体は写さないでください。写真はこのスマホの中だけで確かめ、外に送らず、確かめた後に消します。
           </Text>
         </>
       )}
@@ -115,9 +124,9 @@ export function TowelPhotoEntry({ onResult }: { onResult?: (judgement: PhotoJudg
           写真を確かめています…（待たずに入浴を始められます）
         </Text>
       )}
-      {message && (
+      {(message || passed) && (
         <Text style={styles.message} accessibilityLiveRegion="polite">
-          {message}
+          {message ?? PASSED}
         </Text>
       )}
     </View>
