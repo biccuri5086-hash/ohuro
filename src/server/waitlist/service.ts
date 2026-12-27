@@ -5,6 +5,7 @@ import { parseSurveyAnswers, SURVEY_VERSION } from "@/lib/waitlist/survey";
 import { isTestEmail, isValidEmail, normalizeEmail, sanitizeUtm, type Utm } from "@/lib/waitlist/validation";
 import { CONSENT_VERSION, WAITLIST_LIMITS } from "./config";
 import type { EmailSender } from "./email";
+import { logWaitlistMetric, type ConfirmReason, type RegisterReason, type WaitlistMetric } from "./metrics";
 import { generateToken, hashToken, isWellFormedToken, keyedHash } from "./tokens";
 
 export type RegisterInput = {
@@ -18,6 +19,8 @@ export type RegisterInput = {
   elapsedMs?: unknown;
   /** 送信元の識別子（IP アドレス等）。保存前に鍵付きハッシュにする */
   clientKey: string;
+  /** 登録直後の画面の「再送」ボタンからの送信なら true（理由別の件数のためだけに使う。挙動は変えない） */
+  resend?: unknown;
 };
 
 export type RegisterResult =
@@ -47,6 +50,8 @@ export type WaitlistDeps = {
   now?: () => Date;
   /** 秘密情報・メールアドレスを含まないメッセージだけを渡す */
   logError?: (message: string) => void;
+  /** 理由別の件数の記録（メールアドレス・トークン・IP を含まない固定の語だけ。Issue #272） */
+  logMetric?: (entry: WaitlistMetric) => void;
 };
 
 type SignupRow = {
@@ -60,6 +65,15 @@ type SignupRow = {
 export function createWaitlistService(deps: WaitlistDeps) {
   const now = deps.now ?? (() => new Date());
   const logError = deps.logError ?? ((m: string) => console.error(m));
+  const logMetric = deps.logMetric ?? ((entry: WaitlistMetric) => logWaitlistMetric(entry));
+  /** 記録の失敗は本体の処理に影響させない */
+  const metric = (entry: WaitlistMetric) => {
+    try {
+      logMetric(entry);
+    } catch {
+      // 無視する
+    }
+  };
   const L = WAITLIST_LIMITS;
 
   async function hitRateLimit(clientKey: string, at: Date, scope: "register" | "event" = "register"): Promise<boolean> {
@@ -86,14 +100,27 @@ export function createWaitlistService(deps: WaitlistDeps) {
 
   async function register(input: RegisterInput): Promise<RegisterResult> {
     const at = now();
+    const source = input.resend === true ? ("resend_button" as const) : ("form" as const);
+    const record = (reason: RegisterReason) => metric({ metric: "register_result", reason, source });
     // Bot と判定したものは保存も送信もしないが、応答は通常と同じにする（判定方法を推測させない）
     const elapsed = typeof input.elapsedMs === "number" ? input.elapsedMs : 0;
-    if ((typeof input.honeypot === "string" && input.honeypot.length > 0) || elapsed < L.minFormElapsedMs) {
+    const honeypotHit = typeof input.honeypot === "string" && input.honeypot.length > 0;
+    if (honeypotHit || elapsed < L.minFormElapsedMs) {
+      record(honeypotHit ? "bot_honeypot" : "bot_too_fast"); // 理由は応答に出さず、件数の記録だけに残す
       return { status: "accepted" };
     }
-    if (!isValidEmail(input.email)) return { status: "invalid_email" };
-    if (input.consent !== true) return { status: "consent_required" };
-    if (await hitRateLimit(input.clientKey, at)) return { status: "rate_limited" };
+    if (!isValidEmail(input.email)) {
+      record("invalid_email");
+      return { status: "invalid_email" };
+    }
+    if (input.consent !== true) {
+      record("consent_required");
+      return { status: "consent_required" };
+    }
+    if (await hitRateLimit(input.clientKey, at)) {
+      record("rate_limited");
+      return { status: "rate_limited" };
+    }
 
     const email = input.email.trim();
     const normalized = normalizeEmail(email);
@@ -104,6 +131,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
     const token = generateToken();
     const unsubscribeToken = generateToken();
     let shouldSend = false;
+    let outcome: RegisterReason = "created";
 
     await deps.sql.begin(async (tx) => {
       const inserted = await tx<{ id: string }[]>`
@@ -131,6 +159,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
 
       if (isNew) {
         shouldSend = true;
+        outcome = "created";
         await tx`insert into waitlist.events ${tx({ name: "signup_created", ...nullUtm(utm), is_test: isTest, occurred_at: at })}`;
       } else if (row.unsubscribed_at) {
         // 解除後の再登録: 改めて同意を取り、確認からやり直す
@@ -140,10 +169,13 @@ export function createWaitlistService(deps: WaitlistDeps) {
             marketing_opt_in = ${marketing}, marketing_opt_in_at = ${marketing ? at : null}
           where id = ${row.id}`;
         shouldSend = canSendConfirmation(row, at).ok;
+        outcome = shouldSend ? "resent_after_unsubscribe" : "resend_throttled";
       } else if (row.confirmed_at) {
         shouldSend = false; // 確認済み: 何もしない（応答は同じ）
+        outcome = "already_confirmed";
       } else {
         shouldSend = canSendConfirmation(row, at).ok;
+        outcome = shouldSend ? "resent" : "resend_throttled";
         if (shouldSend) {
           // 未確認のまま再送する場合、確認ページの初期表示には最新の送信内容を使う。
           // 宣伝メールの同意は確認ページでメールの受信者が確定する（confirm）。
@@ -196,8 +228,10 @@ export function createWaitlistService(deps: WaitlistDeps) {
         });
       } catch (e) {
         logError(`[waitlist] confirmation email failed: ${e instanceof Error ? e.message : "unknown error"}`);
+        outcome = "email_send_failed";
       }
     }
+    record(outcome);
     return { status: "accepted" };
   }
 
@@ -221,10 +255,14 @@ export function createWaitlistService(deps: WaitlistDeps) {
    * choice を省略した場合は「同意なし」として扱う。
    */
   async function confirm(token: unknown, choice: { marketingOptIn: boolean } = { marketingOptIn: false }): Promise<ConfirmResult> {
-    if (!isWellFormedToken(token)) return { status: "invalid" };
+    if (!isWellFormedToken(token)) {
+      metric({ metric: "confirm_result", reason: "invalid_malformed" });
+      return { status: "invalid" };
+    }
     const at = now();
     const marketing = choice.marketingOptIn === true;
-    return deps.sql.begin(async (tx) => {
+    // 結果に加えて、理由別の件数に使う細かい理由を返す（呼び出し元へ返すのは結果だけ）
+    const outcome = await deps.sql.begin(async (tx): Promise<{ result: ConfirmResult; reason: ConfirmReason }> => {
       const [row] = await tx<
         {
           signup_id: string;
@@ -244,9 +282,13 @@ export function createWaitlistService(deps: WaitlistDeps) {
         from waitlist.tokens t join waitlist.signups s on s.id = t.signup_id
         where t.token_hash = ${hashToken(token)} and t.purpose = 'confirm'
         for update of t, s`;
-      if (!row) return { status: "invalid" } as const;
-      if (row.used_at) return { status: row.confirmed_at ? "already_confirmed" : "invalid" } as const;
-      if (row.expires_at.getTime() <= at.getTime()) return { status: "expired" } as const;
+      if (!row) return { result: { status: "invalid" }, reason: "invalid_not_found" };
+      if (row.used_at) {
+        return row.confirmed_at
+          ? { result: { status: "already_confirmed" }, reason: "already_confirmed" }
+          : { result: { status: "invalid" }, reason: "invalid_superseded" };
+      }
+      if (row.expires_at.getTime() <= at.getTime()) return { result: { status: "expired" }, reason: "expired" };
       await tx`update waitlist.tokens set used_at = ${at} where token_hash = ${hashToken(token)}`;
       await tx`
         update waitlist.signups set
@@ -274,8 +316,10 @@ export function createWaitlistService(deps: WaitlistDeps) {
           occurred_at: at,
         })}`;
       }
-      return { status: "confirmed", surveyToken } as const;
+      return { result: { status: "confirmed", surveyToken }, reason: "confirmed" };
     });
+    metric({ metric: "confirm_result", reason: outcome.reason });
+    return outcome.result;
   }
 
   /**

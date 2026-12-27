@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createWaitlistService, type RegisterInput } from "@/server/waitlist/service";
 import { CONSENT_VERSION } from "@/lib/waitlist/consent";
 import type { EmailSender } from "@/server/waitlist/email";
+import type { WaitlistMetric } from "@/server/waitlist/metrics";
 import { createTestDatabase, type Sql } from "./helpers";
 
 let sql: Sql;
@@ -10,6 +11,7 @@ let clock: Date;
 let sent: { to: string; confirmUrl: string; unsubscribeUrl: string; oneClickUrl: string }[];
 let failSend = false;
 const errors: string[] = [];
+const metrics: WaitlistMetric[] = [];
 
 const sender: EmailSender = {
   async sendConfirmation(m) {
@@ -26,6 +28,7 @@ function service() {
     rateLimitSecret: "s".repeat(32),
     now: () => new Date(clock),
     logError: (m) => errors.push(m),
+    logMetric: (m) => metrics.push(m),
   });
 }
 
@@ -55,6 +58,7 @@ beforeEach(async () => {
   sent = [];
   failSend = false;
   errors.length = 0;
+  metrics.length = 0;
 });
 
 describe("登録（G0-2）", () => {
@@ -382,5 +386,116 @@ describe("LP に出す登録者数の集計（D-233-1）", () => {
 
     await sql`update waitlist.signups set is_test = true where email_normalized = 'a@ohuro-mail.jp'`;
     expect(await svc.countConfirmedActive()).toBe(0);
+  });
+});
+
+describe("理由別の件数（Issue #272 A-2・A-3）", () => {
+  const reasons = () => metrics.map((m) => (m.metric === "register_result" ? `${m.reason}:${m.source}` : `${m.metric}:${m.reason}`));
+
+  it("登録の結果を理由別に残す: 新規・再送・間隔や上限で送らなかった", async () => {
+    const svc = service();
+    await svc.register(input()); // 新規
+    await svc.register(input()); // 60 秒以内: 送らない
+    advance(61_000);
+    await svc.register(input({ resend: true })); // 再送ボタン
+    advance(61_000);
+    await svc.register(input({ resend: true })); // 3 通目
+    advance(61_000);
+    await svc.register(input({ resend: true })); // 1 日 3 通の上限で送らない
+    expect(sent).toHaveLength(3);
+    expect(reasons()).toEqual([
+      "created:form",
+      "resend_throttled:form",
+      "resent:resend_button",
+      "resent:resend_button",
+      "resend_throttled:resend_button",
+    ]);
+  });
+
+  it("確認済みのアドレスの登録は already_confirmed と数え、送らない", async () => {
+    const svc = service();
+    await svc.register(input());
+    await svc.confirm(tokenOf(sent[0]!.confirmUrl));
+    metrics.length = 0;
+    advance(61_000);
+    await svc.register(input({ resend: true }));
+    expect(sent).toHaveLength(1);
+    expect(reasons()).toEqual(["already_confirmed:resend_button"]);
+  });
+
+  it("再送ボタンからの送信でも、最短間隔・1 日の上限・リンクの無効化は登録と同じ", async () => {
+    const svc = service();
+    await svc.register(input());
+    for (let i = 0; i < 4; i++) {
+      advance(61_000);
+      await svc.register(input({ resend: true }));
+    }
+    expect(sent).toHaveLength(3); // 最初の 1 通 + 再送 2 回で上限
+    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("invalid"); // 古いリンクは無効
+    expect((await svc.confirm(tokenOf(sent[2]!.confirmUrl))).status).toBe("confirmed");
+  });
+
+  it("form_submit と仮登録のずれの理由を数えられる: Bot 判定・入力不備・レート制限", async () => {
+    const svc = service();
+    await svc.register(input({ honeypot: "http://spam" }));
+    await svc.register(input({ elapsedMs: 300 }));
+    await svc.register(input({ email: "not-an-email" }));
+    await svc.register(input({ consent: false }));
+    for (let i = 0; i < 11; i++) await svc.register(input({ email: `bulk${i}@ohuro-mail.jp`, clientKey: "203.0.113.9" }));
+    const counts = metrics.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.reason]: (acc[m.reason] ?? 0) + 1 }), {});
+    expect(counts).toMatchObject({ bot_honeypot: 1, bot_too_fast: 1, invalid_email: 1, consent_required: 1, rate_limited: 1, created: 10 });
+    expect(await countSignups()).toBe(10);
+  });
+
+  it("配信停止後の再登録と、メール送信の失敗を区別する", async () => {
+    const svc = service();
+    await svc.register(input());
+    await svc.unsubscribe(tokenOf(sent[0]!.unsubscribeUrl), "unsubscribe");
+    advance(61_000);
+    await svc.register(input());
+    failSend = true;
+    await svc.register(input({ email: "other@ohuro-mail.jp" }));
+    expect(reasons()).toEqual(["created:form", "resent_after_unsubscribe:form", "email_send_failed:form"]);
+  });
+
+  it("確認の失敗を理由別に残す: 形が違う・存在しない・古いリンク・期限切れ・確認済み", async () => {
+    const svc = service();
+    await svc.register(input());
+    advance(61_000);
+    await svc.register(input()); // 新しい確認メール。古いリンクは使用済みになる
+    metrics.length = 0;
+    expect((await svc.confirm("short")).status).toBe("invalid");
+    expect((await svc.confirm("B".repeat(43))).status).toBe("invalid");
+    expect((await svc.confirm(tokenOf(sent[0]!.confirmUrl))).status).toBe("invalid"); // 古いリンク
+    expect((await svc.confirm(tokenOf(sent[1]!.confirmUrl))).status).toBe("confirmed");
+    expect((await svc.confirm(tokenOf(sent[1]!.confirmUrl))).status).toBe("already_confirmed");
+    expect(metrics.map((m) => m.reason)).toEqual(["invalid_malformed", "invalid_not_found", "invalid_superseded", "confirmed", "already_confirmed"]);
+
+    await svc.register(input({ email: "late@ohuro-mail.jp" }));
+    advance(25 * 60 * 60 * 1000);
+    metrics.length = 0;
+    expect((await svc.confirm(tokenOf(sent.at(-1)!.confirmUrl))).status).toBe("expired");
+    expect(metrics.map((m) => m.reason)).toEqual(["expired"]);
+  });
+
+  it("記録には、メールアドレス・トークン・送信元の識別子を含めない", async () => {
+    const svc = service();
+    await svc.register(input({ email: "secret.person@ohuro-mail.jp", clientKey: "203.0.113.77" }));
+    await svc.confirm(tokenOf(sent[0]!.confirmUrl));
+    await svc.register(input({ email: "secret.person@ohuro-mail.jp", clientKey: "203.0.113.77" }));
+    const dump = JSON.stringify(metrics);
+    expect(metrics.length).toBeGreaterThanOrEqual(3);
+    expect(dump).not.toContain("secret.person");
+    expect(dump).not.toContain("203.0.113.77");
+    expect(dump).not.toContain(tokenOf(sent[0]!.confirmUrl));
+    for (const m of metrics) expect(Object.keys(m).sort()).toEqual(m.metric === "register_result" ? ["metric", "reason", "source"] : ["metric", "reason"]);
+  });
+
+  it("確認の結果（戻り値）は従来と同じ形のまま", async () => {
+    const svc = service();
+    await svc.register(input());
+    const r = await svc.confirm(tokenOf(sent[0]!.confirmUrl));
+    expect(Object.keys(r).sort()).toEqual(["status", "surveyToken"]);
+    expect(await svc.confirm("short")).toEqual({ status: "invalid" });
   });
 });
