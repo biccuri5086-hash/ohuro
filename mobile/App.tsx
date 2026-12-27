@@ -3,13 +3,14 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./src/auth/client";
+import { cleanUpLeftovers } from "./src/photo/leftovers";
 import { BathScreen } from "./src/screens/BathScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { PetsScreen } from "./src/screens/PetsScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 
 // アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
-// ログイン後は「おふろ」（入浴の記録。最初に出す）・「お湯わらし」（育成と編成。Issue #288）・「プロフィール」を切り替える。写真チェックは Issue #136 で作る。
+// ログイン後は「おふろ」（入浴の記録。最初に出す）・「お湯わらし」（育成と編成。Issue #288）・「プロフィール」を切り替える。任意の写真チェック（Issue #136）の入口は「おふろ」の中にある。
 type Tab = "bath" | "pets" | "profile";
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -29,6 +30,12 @@ export default function App() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // ログインしていないときも、前回の途中で残った写真の一時ファイルを消す（ログイン中は「おふろ」の画面が消す）
+  const signedOut = !loading && !session;
+  useEffect(() => {
+    if (signedOut) void cleanUpLeftovers();
+  }, [signedOut]);
 
   let body;
   if (!supabase) {
