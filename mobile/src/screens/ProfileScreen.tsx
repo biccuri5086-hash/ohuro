@@ -12,6 +12,9 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
   const [message, setMessage] = useState<string | null>(null);
   // 初期読み込みが終わるまで入力と保存を止める（遅い応答が入力中・保存後の表示名を上書きしないため）
   const [loaded, setLoaded] = useState(false);
+  // 読み込みに失敗したら、今の表示名が分からないまま上書きしないよう、入力と保存を止めて「再読み込み」を出す
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -22,14 +25,24 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
       .maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
-        if (error) setMessage("プロフィールを読み込めませんでした。");
-        else setName((data?.display_name as string | null) ?? "");
+        if (error) {
+          setMessage("プロフィールを読み込めませんでした。");
+          setLoadFailed(true);
+          return;
+        }
+        setName((data?.display_name as string | null) ?? "");
         setLoaded(true);
       });
     return () => {
       active = false;
     };
-  }, [supabase, session.user.id]);
+  }, [supabase, session.user.id, attempt]);
+
+  function reload() {
+    setMessage(null);
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  }
 
   async function save() {
     if (!loaded) return;
@@ -63,6 +76,7 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
           {message}
         </Text>
       )}
+      {loadFailed && <Button label="再読み込み" onPress={reload} />}
       <Button label="ログアウト" onPress={logout} disabled={busy} />
     </View>
   );

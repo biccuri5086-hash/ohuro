@@ -5,6 +5,7 @@ import { parseSurveyAnswers, SURVEY_VERSION } from "@/lib/waitlist/survey";
 import { isTestEmail, isValidEmail, normalizeEmail, sanitizeUtm, type Utm } from "@/lib/waitlist/validation";
 import { CONSENT_VERSION, WAITLIST_LIMITS } from "./config";
 import type { EmailSender } from "./email";
+import { logWaitlistMetric, type ConfirmReason, type RegisterReason, type WaitlistMetric } from "./metrics";
 import { generateToken, hashToken, isWellFormedToken, keyedHash } from "./tokens";
 
 export type RegisterInput = {
@@ -18,6 +19,8 @@ export type RegisterInput = {
   elapsedMs?: unknown;
   /** 送信元の識別子（IP アドレス等）。保存前に鍵付きハッシュにする */
   clientKey: string;
+  /** 登録直後の画面の「再送」ボタンからの送信なら true（理由別の件数のためだけに使う。挙動は変えない） */
+  resend?: unknown;
 };
 
 export type RegisterResult =
@@ -26,8 +29,19 @@ export type RegisterResult =
   | { status: "consent_required" }
   | { status: "rate_limited" };
 
+/** 使えない確認リンクの状態 */
+export type UnusableConfirmStatus =
+  | "already_confirmed" // 使用済みで、登録の確認は完了している
+  | "superseded" // 使用済みにされた古いリンク（再送・再登録で新しいリンクに置き換わった）で、確認は完了していない
+  | "unsubscribed" // 使用済みで、いまは配信停止中（確認の前に停止した場合と、後に停止した場合の両方）
+  | "expired"
+  | "not_found";
+
+/** 確認ページの表示用の状態（読み取りだけ） */
+export type ConfirmLookup = { status: "usable"; marketingOptIn: boolean } | { status: UnusableConfirmStatus };
+
 export type ConfirmResult = {
-  status: "confirmed" | "already_confirmed" | "expired" | "invalid";
+  status: "confirmed" | Exclude<UnusableConfirmStatus, "not_found"> | "invalid";
   /** 確認完了時のみ: 任意アンケートの回答用トークン（1回限り） */
   surveyToken?: string;
 };
@@ -47,6 +61,8 @@ export type WaitlistDeps = {
   now?: () => Date;
   /** 秘密情報・メールアドレスを含まないメッセージだけを渡す */
   logError?: (message: string) => void;
+  /** 理由別の件数の記録（メールアドレス・トークン・IP を含まない固定の語だけ。Issue #272） */
+  logMetric?: (entry: WaitlistMetric) => void;
 };
 
 type SignupRow = {
@@ -57,9 +73,35 @@ type SignupRow = {
   last_confirmation_sent_at: Date | null;
 };
 
+/**
+ * 確認リンクの状態の判定。確認ページの表示（lookupConfirmation）と確定（confirm）が同じ判定を使う。
+ * 使用済みかどうかを先に、期限を後に見る。
+ * 配信停止は、使用済みの中で最初に見る。停止中の人に「登録は完了しています」「新しいメールを開いてください」と
+ * 案内しないため（停止すると未使用の確認リンクは使用済みになり、確認日時は消えない）。
+ */
+function confirmTokenStatus(
+  row: { used_at: Date | null; expires_at: Date; confirmed_at: Date | null; unsubscribed_at: Date | null },
+  at: Date,
+): "usable" | Exclude<UnusableConfirmStatus, "not_found"> {
+  if (row.used_at) {
+    if (row.unsubscribed_at) return "unsubscribed";
+    return row.confirmed_at ? "already_confirmed" : "superseded";
+  }
+  return row.expires_at.getTime() <= at.getTime() ? "expired" : "usable";
+}
+
 export function createWaitlistService(deps: WaitlistDeps) {
   const now = deps.now ?? (() => new Date());
   const logError = deps.logError ?? ((m: string) => console.error(m));
+  const logMetric = deps.logMetric ?? ((entry: WaitlistMetric) => logWaitlistMetric(entry));
+  /** 記録の失敗は本体の処理に影響させない */
+  const metric = (entry: WaitlistMetric) => {
+    try {
+      logMetric(entry);
+    } catch {
+      // 無視する
+    }
+  };
   const L = WAITLIST_LIMITS;
 
   async function hitRateLimit(clientKey: string, at: Date, scope: "register" | "event" = "register"): Promise<boolean> {
@@ -86,14 +128,27 @@ export function createWaitlistService(deps: WaitlistDeps) {
 
   async function register(input: RegisterInput): Promise<RegisterResult> {
     const at = now();
+    const source = input.resend === true ? ("resend_button" as const) : ("form" as const);
+    const record = (reason: RegisterReason) => metric({ metric: "register_result", reason, source });
     // Bot と判定したものは保存も送信もしないが、応答は通常と同じにする（判定方法を推測させない）
     const elapsed = typeof input.elapsedMs === "number" ? input.elapsedMs : 0;
-    if ((typeof input.honeypot === "string" && input.honeypot.length > 0) || elapsed < L.minFormElapsedMs) {
+    const honeypotHit = typeof input.honeypot === "string" && input.honeypot.length > 0;
+    if (honeypotHit || elapsed < L.minFormElapsedMs) {
+      record(honeypotHit ? "bot_honeypot" : "bot_too_fast"); // 理由は応答に出さず、件数の記録だけに残す
       return { status: "accepted" };
     }
-    if (!isValidEmail(input.email)) return { status: "invalid_email" };
-    if (input.consent !== true) return { status: "consent_required" };
-    if (await hitRateLimit(input.clientKey, at)) return { status: "rate_limited" };
+    if (!isValidEmail(input.email)) {
+      record("invalid_email");
+      return { status: "invalid_email" };
+    }
+    if (input.consent !== true) {
+      record("consent_required");
+      return { status: "consent_required" };
+    }
+    if (await hitRateLimit(input.clientKey, at)) {
+      record("rate_limited");
+      return { status: "rate_limited" };
+    }
 
     const email = input.email.trim();
     const normalized = normalizeEmail(email);
@@ -104,6 +159,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
     const token = generateToken();
     const unsubscribeToken = generateToken();
     let shouldSend = false;
+    let outcome: RegisterReason = "created";
 
     await deps.sql.begin(async (tx) => {
       const inserted = await tx<{ id: string }[]>`
@@ -131,6 +187,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
 
       if (isNew) {
         shouldSend = true;
+        outcome = "created";
         await tx`insert into waitlist.events ${tx({ name: "signup_created", ...nullUtm(utm), is_test: isTest, occurred_at: at })}`;
       } else if (row.unsubscribed_at) {
         // 解除後の再登録: 改めて同意を取り、確認からやり直す
@@ -140,10 +197,13 @@ export function createWaitlistService(deps: WaitlistDeps) {
             marketing_opt_in = ${marketing}, marketing_opt_in_at = ${marketing ? at : null}
           where id = ${row.id}`;
         shouldSend = canSendConfirmation(row, at).ok;
+        outcome = shouldSend ? "resent_after_unsubscribe" : "resend_throttled";
       } else if (row.confirmed_at) {
         shouldSend = false; // 確認済み: 何もしない（応答は同じ）
+        outcome = "already_confirmed";
       } else {
         shouldSend = canSendConfirmation(row, at).ok;
+        outcome = shouldSend ? "resent" : "resend_throttled";
         if (shouldSend) {
           // 未確認のまま再送する場合、確認ページの初期表示には最新の送信内容を使う。
           // 宣伝メールの同意は確認ページでメールの受信者が確定する（confirm）。
@@ -196,23 +256,28 @@ export function createWaitlistService(deps: WaitlistDeps) {
         });
       } catch (e) {
         logError(`[waitlist] confirmation email failed: ${e instanceof Error ? e.message : "unknown error"}`);
+        outcome = "email_send_failed";
       }
     }
+    record(outcome);
     return { status: "accepted" };
   }
 
   /**
-   * 確認ページの表示用。有効な確認トークンなら、登録時に選ばれた宣伝メールの希望を返す（状態は変えない）。
-   * 無効・期限切れ・使用済みなら null。
+   * 確認ページの表示用に、確認リンクの状態を返す（読み取りだけで、状態は変えない）。
+   * 使えるリンクなら、登録時に選ばれた宣伝メールの希望も返す。
    */
-  async function lookupConfirmation(token: unknown): Promise<{ marketingOptIn: boolean } | null> {
-    if (!isWellFormedToken(token)) return null;
-    const [row] = await deps.sql<{ marketing_opt_in: boolean }[]>`
-      select s.marketing_opt_in
+  async function lookupConfirmation(token: unknown): Promise<ConfirmLookup> {
+    if (!isWellFormedToken(token)) return { status: "not_found" };
+    const [row] = await deps.sql<
+      { used_at: Date | null; expires_at: Date; confirmed_at: Date | null; unsubscribed_at: Date | null; marketing_opt_in: boolean }[]
+    >`
+      select t.used_at, t.expires_at, s.confirmed_at, s.unsubscribed_at, s.marketing_opt_in
       from waitlist.tokens t join waitlist.signups s on s.id = t.signup_id
-      where t.token_hash = ${hashToken(token)} and t.purpose = 'confirm'
-        and t.used_at is null and t.expires_at > ${now()}`;
-    return row ? { marketingOptIn: row.marketing_opt_in } : null;
+      where t.token_hash = ${hashToken(token)} and t.purpose = 'confirm'`;
+    if (!row) return { status: "not_found" };
+    const status = confirmTokenStatus(row, now());
+    return status === "usable" ? { status, marketingOptIn: row.marketing_opt_in } : { status };
   }
 
   /**
@@ -221,16 +286,21 @@ export function createWaitlistService(deps: WaitlistDeps) {
    * choice を省略した場合は「同意なし」として扱う。
    */
   async function confirm(token: unknown, choice: { marketingOptIn: boolean } = { marketingOptIn: false }): Promise<ConfirmResult> {
-    if (!isWellFormedToken(token)) return { status: "invalid" };
+    if (!isWellFormedToken(token)) {
+      metric({ metric: "confirm_result", reason: "invalid_malformed" });
+      return { status: "invalid" };
+    }
     const at = now();
     const marketing = choice.marketingOptIn === true;
-    return deps.sql.begin(async (tx) => {
+    // 結果に加えて、理由別の件数に使う細かい理由を返す（呼び出し元へ返すのは結果だけ）
+    const outcome = await deps.sql.begin(async (tx): Promise<{ result: ConfirmResult; reason: ConfirmReason }> => {
       const [row] = await tx<
         {
           signup_id: string;
           expires_at: Date;
           used_at: Date | null;
           confirmed_at: Date | null;
+          unsubscribed_at: Date | null;
           first_confirmed_at: Date | null;
           is_test: boolean;
           utm_source: string | null;
@@ -239,14 +309,16 @@ export function createWaitlistService(deps: WaitlistDeps) {
           utm_content: string | null;
         }[]
       >`
-        select t.signup_id, t.expires_at, t.used_at, s.confirmed_at, s.first_confirmed_at, s.is_test,
+        select t.signup_id, t.expires_at, t.used_at, s.confirmed_at, s.unsubscribed_at, s.first_confirmed_at, s.is_test,
                s.utm_source, s.utm_medium, s.utm_campaign, s.utm_content
         from waitlist.tokens t join waitlist.signups s on s.id = t.signup_id
         where t.token_hash = ${hashToken(token)} and t.purpose = 'confirm'
         for update of t, s`;
-      if (!row) return { status: "invalid" } as const;
-      if (row.used_at) return { status: row.confirmed_at ? "already_confirmed" : "invalid" } as const;
-      if (row.expires_at.getTime() <= at.getTime()) return { status: "expired" } as const;
+      if (!row) return { result: { status: "invalid" }, reason: "invalid_not_found" };
+      const status = confirmTokenStatus(row, at);
+      if (status !== "usable") {
+        return { result: { status }, reason: status === "superseded" ? "invalid_superseded" : status };
+      }
       await tx`update waitlist.tokens set used_at = ${at} where token_hash = ${hashToken(token)}`;
       await tx`
         update waitlist.signups set
@@ -274,8 +346,10 @@ export function createWaitlistService(deps: WaitlistDeps) {
           occurred_at: at,
         })}`;
       }
-      return { status: "confirmed", surveyToken } as const;
+      return { result: { status: "confirmed", surveyToken }, reason: "confirmed" };
     });
+    metric({ metric: "confirm_result", reason: outcome.reason });
+    return outcome.result;
   }
 
   /**

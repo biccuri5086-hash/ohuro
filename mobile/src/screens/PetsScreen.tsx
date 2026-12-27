@@ -290,7 +290,7 @@ function SubButton({
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 24, gap: 12, backgroundColor: "#fff" },
+  container: { padding: 24, paddingBottom: 64, gap: 12, backgroundColor: "#fff" },
   title: { fontSize: 24, fontWeight: "bold" },
   text: { fontSize: 16, color: "#222" },
   note: { fontSize: 14, color: "#555" },

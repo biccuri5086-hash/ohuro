@@ -7,7 +7,7 @@
 //  - 編成の子の経験値も同じ（Issue #288）。その記録に付いた履歴の行があるときだけ「入りました」と出す
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   BATH_HISTORY_LIMIT,
   DEFAULT_TIME_ZONE,
@@ -100,9 +100,14 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
     );
   }, [supabase, userId]);
 
+  // 読み込みの順番。書き込みの前や、より新しい読み込みの前に始めた読み込みの結果は、遅れて届いても画面に反映しない
+  const generation = useRef(0);
+  const writing = useRef(false);
+
   const load = useCallback(async () => {
     void loadCoins(); // 待たない（コインの読み込みで、入浴の操作を遅らせない）
     void loadExp();
+    const current = ++generation.current;
     const [plan, recs] = await Promise.all([
       supabase.from("bath_plans").select("planned_time").eq("user_id", userId).maybeSingle(),
       supabase
@@ -112,15 +117,18 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
         .order("started_at", { ascending: false })
         .limit(BATH_HISTORY_LIMIT),
     ]);
+    const latest = current === generation.current;
     if (plan.error || recs.error) {
-      setLoadFailed(true);
+      if (latest) setLoadFailed(true);
       return null;
     }
-    setLoadFailed(false);
     const planned = formatPlannedTime(plan.data?.planned_time as string | undefined);
     const rows = (recs.data ?? []) as BathRecordRow[];
-    setPlannedTime(planned);
-    setRecords(rows);
+    if (latest) {
+      setLoadFailed(false);
+      setPlannedTime(planned);
+      setRecords(rows);
+    }
     return { planned, rows };
   }, [supabase, userId, loadCoins, loadExp]);
 
@@ -138,12 +146,25 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
     };
   }, [load]);
 
+  // アプリに戻ったときに読み直す。開いたままの古い画面に「入浴中」が残り、次の入浴を始められなくなるのを防ぐ。
+  // 入力中の予定時刻は上書きしない（load は入力欄を変えない）
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      // 書き込みの途中なら任せる（書き込みの後にも読み直すため）
+      if (state === "active" && !writing.current) void load();
+    });
+    return () => sub.remove();
+  }, [load]);
+
   async function run(action: () => Promise<string>) {
     if (!loaded || busy) return;
     setBusy(true);
+    writing.current = true;
+    generation.current++;
     try {
       setMessage(await action());
     } finally {
+      writing.current = false;
       setBusy(false);
     }
   }
@@ -217,7 +238,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   const disabled = !loaded || busy;
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>おふろ</Text>
 
       {openRecord ? (
@@ -282,7 +303,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 24, gap: 12, backgroundColor: "#fff" },
+  container: { padding: 24, paddingBottom: 64, gap: 12, backgroundColor: "#fff" },
   title: { fontSize: 24, fontWeight: "bold" },
   subtitle: { fontSize: 18, fontWeight: "bold" },
   section: { gap: 8, marginTop: 16 },
