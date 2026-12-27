@@ -1839,5 +1839,5 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 変更理由: 媒体が `instagram` の固定で、ほかの面から来ても区別できず、配信面と、`/`・`/yado` の区別が記録に残っていないため
 - 読み方の注意: 旧 URL の `instagram` と新しい URL の `ig` は別の行になる。件数が少ないため、媒体・配信面・LP の優劣は断定しない
 - 相談役の操作（この決定では行わない）: 本番 DB へのマイグレーションの適用、配信中の広告の URL の変更。適用前にコードが公開されても、登録とイベントの保存は続く（新しい列だけ残らない）
-- 影響する文書・コード: EXPERIMENT_PLAN.md（4.1〜4.5）、DATA_HANDLING.md、`marketing/ads/`、`docs/gates/GATE_0_LAUNCH_RUNBOOK.md`、`supabase/migrations/20261227120000_waitlist_attribution.sql`、`src/lib/waitlist/`、`src/lib/analytics/track.ts`、`src/server/waitlist/service.ts`、`scripts/ads/`、`scripts/report/gate0-report.mjs`
+- 影響する文書・コード: EXPERIMENT_PLAN.md（4.1〜4.5）、DATA_HANDLING.md、`marketing/ads/`、`docs/gates/GATE_0_LAUNCH_RUNBOOK.md`、`supabase/migrations/20261227130000_waitlist_attribution.sql`、`src/lib/waitlist/`、`src/lib/analytics/track.ts`、`src/server/waitlist/service.ts`、`scripts/ads/`、`scripts/report/gate0-report.mjs`
 - 保留: プライバシーポリシーに「登録した LP の種類」の記録を書き足すか（文面はこの決定では変えない）

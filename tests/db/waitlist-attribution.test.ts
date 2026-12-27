@@ -6,7 +6,7 @@ import { fetchBySource } from "../../scripts/report/gate0-report.mjs";
 import { asRole, createTestDatabase, type Sql } from "./helpers";
 
 // 媒体・配信面・LP の記録（Issue #282）。本番ではコードの公開がマイグレーションの適用より先になるため、列がない DB でも確かめる
-const MIGRATION = "20261227120000_waitlist_attribution.sql";
+const MIGRATION = "20261227130000_waitlist_attribution.sql";
 const UTM = { utm_source: "ig", utm_medium: "paid_social", utm_campaign: "gate0", utm_content: "ad_a_v1", utm_term: "instagram_stories" };
 
 let sent: { confirmUrl: string }[] = [];

@@ -30,18 +30,19 @@ describe("public.items・user_items・pet_levels（Issue #163）", () => {
     ]);
   });
 
-  it("初期アイテムは 12 個【仮】で、ペット・衣装・家具が 4 個ずつ", async () => {
+  it("マスタは、仮の初期アイテム 12 個【仮】（ペット・衣装・家具が 4 個ずつ）と、ゆのすけ（Issue #288）", async () => {
     const rows = await sql`select kind, count(*)::int as n from public.items group by kind order by kind`;
     expect(rows).toEqual([
       { kind: "costume", n: 4 },
       { kind: "furniture", n: 4 },
-      { kind: "pet", n: 4 },
+      { kind: "pet", n: 5 },
     ]);
+    expect(await sql`select id from public.items where kind = ${"pet"} and id !~ ${"^pet_0[1-4]$"}`).toEqual([{ id: "pet_yunosuke" }]);
   });
 
   it("ログインした利用者はマスタを読めるが、書き込めない。未ログイン（anon）は読めない", async () => {
     const rows = await asUser(sql, alice, (tx) => tx`select id from public.items`);
-    expect(rows).toHaveLength(12);
+    expect(rows).toHaveLength(13);
     await expect(asUser(sql, alice, (tx) => tx`insert into public.items (id, kind, name, rarity_tier) values (${"x_01"}, ${"pet"}, ${"x"}, 1)`)).rejects.toThrow(
       /permission denied/,
     );
@@ -61,10 +62,16 @@ describe("public.items・user_items・pet_levels（Issue #163）", () => {
     await sql`select public.grant_item(${alice}, ${"pet_01"}, ${"grant"})`;
     await sql`select public.grant_item(${bob}, ${"costume_02"}, ${"gacha"})`;
 
-    const mine = await asUser(sql, alice, (tx) => tx`select user_id, item_id, source from public.user_items`);
-    expect(mine).toEqual([{ user_id: alice, item_id: "pet_01", source: "grant" }]);
-    const bobs = await asUser(sql, bob, (tx) => tx`select user_id, item_id from public.user_items`);
-    expect(bobs).toEqual([{ user_id: bob, item_id: "costume_02" }]);
+    const mine = await asUser(sql, alice, (tx) => tx`select user_id, item_id, source from public.user_items order by id`);
+    expect(mine).toEqual([
+      { user_id: alice, item_id: "pet_yunosuke", source: "starter" }, // 登録のときに全員へ渡す（Issue #288）
+      { user_id: alice, item_id: "pet_01", source: "grant" },
+    ]);
+    const bobs = await asUser(sql, bob, (tx) => tx`select user_id, item_id from public.user_items order by id`);
+    expect(bobs).toEqual([
+      { user_id: bob, item_id: "pet_yunosuke" },
+      { user_id: bob, item_id: "costume_02" },
+    ]);
     // 利用者が未特定・anon は読めない
     expect(await asUser(sql, null, (tx) => tx`select 1 from public.user_items`)).toHaveLength(0);
     await expect(asRole(sql, "anon", (tx) => tx`select 1 from public.user_items`)).rejects.toThrow(/permission denied/);
@@ -130,6 +137,6 @@ describe("public.items・user_items・pet_levels（Issue #163）", () => {
     await sql`delete from auth.users where id = ${carol}`;
     expect(await sql`select 1 from public.user_items where user_id = ${carol}`).toHaveLength(0);
     expect(await sql`select 1 from public.pet_levels where user_id = ${carol}`).toHaveLength(0);
-    expect(await sql`select 1 from public.items`).toHaveLength(12);
+    expect(await sql`select 1 from public.items`).toHaveLength(13);
   });
 });
