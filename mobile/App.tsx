@@ -1,7 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./src/auth/client";
 import { cleanUpLeftovers } from "./src/photo/leftovers";
 import { BathScreen } from "./src/screens/BathScreen";
@@ -22,7 +22,11 @@ export default function App() {
       setSession(data.session);
       setLoading(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      // ログアウトの後は「おふろ」に戻す（次にログインした人にも、入浴の画面を最初に出す）
+      if (!next) setTab("bath");
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -86,7 +90,8 @@ function TabButton({ label, selected, onPress }: { label: string; selected: bool
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: "#fff" },
+  // SafeAreaView は iPhone だけで効く。Android は画面の端まで描くため、上のタブが時計の表示に重ならないよう空ける
+  fill: { flex: 1, backgroundColor: "#fff", paddingTop: Platform.OS === "android" ? (NativeStatusBar.currentHeight ?? 0) : 0 },
   tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: "#ddd" },
   tab: { flex: 1, alignItems: "center", paddingVertical: 14, minHeight: 48 },
   tabSelected: { borderBottomWidth: 3, borderColor: "#d9633b" },
