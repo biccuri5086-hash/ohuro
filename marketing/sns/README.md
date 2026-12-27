@@ -41,7 +41,7 @@ npm run sns:render -- --file 自作.json   # 新しく書いた 1 件（書式�
 npm run dev                              # 別の画面で動かしておく（次の行のため）
 npm run sns:shot -- /yado .sns-out/battle.png "#battle" "バトル開始"
 ```
-出力は `.sns-out/<番号>/`（コミットしない）。Playwright（Chromium）と ffmpeg が要る。文字がはみ出すとエラーで止まる。
+出力は `.sns-out/<番号>/`（コミットしない）。撮影中はアプリの API と書き込みの通信を止める（訪問・登録の集計に混ぜないため）。Playwright（Chromium）と ffmpeg が要る。文字がはみ出すとエラーで止まる。
 ネタ帳は `ideas-instagram.json`・`ideas-x.json`、毎日の自動作成の手順は [DAILY.md](DAILY.md)。
 
 ## 出してはいけないもの
