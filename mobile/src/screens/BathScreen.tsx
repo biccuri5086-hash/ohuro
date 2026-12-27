@@ -17,6 +17,8 @@ import {
   normalizeTimeZone,
   parsePlannedTime,
 } from "../shared/app";
+import { TowelPhotoEntry } from "../photo/TowelPhotoEntry";
+import { photoDay } from "../shared/photo-check";
 import { Button } from "./LoginScreen";
 
 type BathRecordRow = {
@@ -156,6 +158,8 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   // 「入浴中」の判定は表示のためだけに端末の時計を使う（完了を記録できるかは DB が決める）
   const openRecord = findOpenRecord(records, Date.now());
   const disabled = !loaded || busy;
+  // タオルの写真（任意）は入浴前だけ。入浴中と、今日の入浴を記録した後は入口を出さない（#136）
+  const canTakePhoto = loaded && !openRecord && !records.some((r) => r.bath_date === photoDay(Date.now()));
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -173,6 +177,8 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
         </Text>
       )}
       {loadFailed && <Button label="再読み込み" onPress={reload} disabled={busy} />}
+
+      {canTakePhoto && <TowelPhotoEntry />}
 
       <View style={styles.section}>
         <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>
