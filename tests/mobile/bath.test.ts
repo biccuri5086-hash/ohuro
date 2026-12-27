@@ -81,8 +81,8 @@ describe("コインの表示（#271）", () => {
 
   it("残高は本人の残高の関数、もらったコインは完了した記録の台帳の行から読む", () => {
     expect(loadCoins).toContain('.rpc("my_coin_balance")');
-    expect(loadCoins).toMatch(/\.from\("coin_ledger"\)\.select\("amount"\)\.eq\("user_id", userId\)\.eq\("bath_record_id", recordId\)\.maybeSingle\(\)/);
-    expect(loadCoins).toContain("earnedCoinsMessage(parseCoinValue(earned.data?.amount))");
+    expect(loadCoins).toMatch(/\.from\("coin_ledger"\)\.select\("amount, reason"\)\.eq\("user_id", userId\)\.eq\("bath_record_id", recordId\)/);
+    expect(loadCoins).toContain("earnedCoinsMessageFromLedger(earned.data ?? [])");
     expect(bath).toContain("finishedRecordId.current = String(row.id);");
   });
 

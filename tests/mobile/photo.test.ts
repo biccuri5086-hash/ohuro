@@ -18,12 +18,14 @@ const device = read("src/photo/device.ts");
 const entry = read("src/photo/TowelPhotoEntry.tsx");
 const store = read("src/photo/attempts-store.ts");
 const bath = read("src/screens/BathScreen.tsx");
+const passStore = read("src/photo/passed-store.ts");
+const bonus = read("src/screens/usePhotoBonus.ts");
 const flow = readFileSync("src/lib/photo-check/flow.ts", "utf8");
 
 describe("写真を外に出さない・残さない", () => {
   const files = [
     ...readdirSync(photoDir).map((f) => join(photoDir, f)),
-    ...["flow", "preprocess", "postprocess", "attempts"].map((f) => `src/lib/photo-check/${f}.ts`),
+    ...["flow", "preprocess", "postprocess", "attempts", "passed"].map((f) => `src/lib/photo-check/${f}.ts`),
   ];
 
   it("撮影・判定のコードに、送信・ログ・ブラウザの保存・写真ライブラリの処理がない", () => {
@@ -58,10 +60,12 @@ describe("写真を外に出さない・残さない", () => {
     expect(leftovers).toContain("if (!checking) cleaning = cleaning.then(() => photoDevice.cleanUp());");
   });
 
-  it("端末に残すのは回数だけ（SecureStore に書くのは 1 か所で、日付と回数の文字列）", () => {
+  it("端末に残すのは、回数と、通ったことの控えだけ（SecureStore に書くのはそれぞれ 1 か所。写真・点数は書かない）", () => {
     expect(store.match(/setItemAsync\(/g)?.length).toBe(1);
     expect(store).toContain("setItemAsync(KEY, serializeAttempts(attempts), OPTIONS)");
-    for (const src of [device, entry, bath]) expect(src).not.toContain("SecureStore");
+    expect(passStore.match(/setItemAsync\(/g)?.length).toBe(1);
+    expect(passStore).toContain("setItemAsync(KEY, serializePhotoPass(pass), OPTIONS)");
+    for (const src of [device, entry, bath, bonus]) expect(src).not.toContain("SecureStore");
   });
 });
 
@@ -121,14 +125,30 @@ describe("画面", () => {
     expect(entry).toContain("今日はボーナスなしで入ろう");
   });
 
-  it("入浴の証明・コインの付与・効果の断定・責める言い方を書かない", () => {
+  it("入浴の証明・コインの量・効果の断定・責める言い方を書かない（量は DB が決める）", () => {
     const code = stripComments(entry);
-    for (const word of ["証明", "コイン", "1.25", "失敗", "ダメ", "不合格", "必ず", "科学的"]) expect(code, word).not.toContain(word);
+    for (const word of ["証明", "1.25", "250", "1,250", "失敗", "ダメ", "不合格", "必ず", "科学的"]) expect(code, word).not.toContain(word);
   });
 
   it("回数を増やすのは、判定が終わったときだけ", () => {
     expect(entry.match(/addAttempt\(/g)?.length).toBe(1);
     expect(entry).toMatch(/if \(outcome\.status === "judged"\) \{\s*attempts = addAttempt\(attempts\);/);
+  });
+});
+
+describe("撮影ボーナス（#284）", () => {
+  it("送るのは入浴の記録の ID とモデルの版だけ（写真・点数・量は送らない）", () => {
+    expect([...bonus.matchAll(/\.rpc\((.*)\);/g)].map((m) => m[1])).toEqual(['"record_bath_photo_check", { p_record_id: recordId, p_model_version: pass.model }']);
+    expect(bonus).not.toMatch(/\.from\(|towelScore|bathTowelScore|COIN_/);
+    expect(bonus).toContain('if (judgement.verdict !== "towel") return;');
+  });
+
+  it("届いたときだけ控えを消し、届かなくても入浴の完了を止めない", () => {
+    expect(bonus).toContain("if (!error) await clearPhotoPass();");
+    expect(bonus).toContain("Promise.race([send(),");
+    expect(stripComments(bonus)).not.toMatch(/throw /);
+    expect(bath.indexOf("await photo.settle();")).toBeLessThan(bath.indexOf('"record_bath_finish"'));
+    expect(bath.indexOf("await photo.settle();")).toBeGreaterThan(bath.indexOf("const finishBath"));
   });
 });
 
