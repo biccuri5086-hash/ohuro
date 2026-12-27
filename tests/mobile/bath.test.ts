@@ -52,7 +52,13 @@ describe("入浴の記録の画面（#138）", () => {
   });
 
   it("アプリに戻ったときに読み直す（開いたままの古い「入浴中」で、次の入浴を始められなくならない。#285）", () => {
-    expect(bath).toMatch(/AppState\.addEventListener\("change"[\s\S]{0,80}state === "active"\) void load\(\)/);
+    expect(bath).toMatch(/AppState\.addEventListener\("change"[\s\S]{0,160}state === "active" && !writing\.current\) void load\(\)/);
+  });
+
+  it("書き込みの前に始めた読み込みが遅れて届いても、記録を古い状態に戻さない（#292 の指摘）", () => {
+    expect(bath).toMatch(/const current = \+\+generation\.current;/);
+    expect(bath).toMatch(/writing\.current = true;\s*generation\.current\+\+;/);
+    expect(bath).toMatch(/if \(latest\) \{\s*setLoadFailed\(false\);\s*setPlannedTime\(planned\);\s*setRecords\(rows\);/);
   });
 
   it("責める言い方・効果の断定をしない", () => {
