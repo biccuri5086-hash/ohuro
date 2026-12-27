@@ -2,6 +2,7 @@
 // 「本人は可能 / 他人は不可 / 未ログインは不可」（SECURITY.md 3 章・TEST_PLAN.md）と、書き込みがサーバー側の関数だけであること
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { GACHA_PETS } from "@/lib/game/pets";
 import { asRole, asUser, createTestDatabase, type Sql } from "./helpers";
 
 let sql: Sql;
@@ -30,19 +31,20 @@ describe("public.items・user_items・pet_levels（Issue #163）", () => {
     ]);
   });
 
-  it("マスタは、仮の初期アイテム 12 個【仮】（ペット・衣装・家具が 4 個ずつ）と、ゆのすけ（Issue #288）", async () => {
+  it("マスタは、仮の初期アイテム 12 個【仮】（ペット・衣装・家具が 4 個ずつ）と、ゆのすけ（Issue #288）と、お湯わらし 12 体【仮】（Issue #299）", async () => {
     const rows = await sql`select kind, count(*)::int as n from public.items group by kind order by kind`;
     expect(rows).toEqual([
       { kind: "costume", n: 4 },
       { kind: "furniture", n: 4 },
-      { kind: "pet", n: 5 },
+      { kind: "pet", n: 17 },
     ]);
-    expect(await sql`select id from public.items where kind = ${"pet"} and id !~ ${"^pet_0[1-4]$"}`).toEqual([{ id: "pet_yunosuke" }]);
+    const named = await sql`select id from public.items where kind = ${"pet"} and id !~ ${"^pet_0[1-4]$"}`;
+    expect(named.map((r) => r.id).sort()).toEqual(["pet_yunosuke", ...GACHA_PETS.map((p) => p.id)].sort());
   });
 
   it("ログインした利用者はマスタを読めるが、書き込めない。未ログイン（anon）は読めない", async () => {
     const rows = await asUser(sql, alice, (tx) => tx`select id from public.items`);
-    expect(rows).toHaveLength(13);
+    expect(rows).toHaveLength(25);
     await expect(asUser(sql, alice, (tx) => tx`insert into public.items (id, kind, name, rarity_tier) values (${"x_01"}, ${"pet"}, ${"x"}, 1)`)).rejects.toThrow(
       /permission denied/,
     );
@@ -137,6 +139,6 @@ describe("public.items・user_items・pet_levels（Issue #163）", () => {
     await sql`delete from auth.users where id = ${carol}`;
     expect(await sql`select 1 from public.user_items where user_id = ${carol}`).toHaveLength(0);
     expect(await sql`select 1 from public.pet_levels where user_id = ${carol}`).toHaveLength(0);
-    expect(await sql`select 1 from public.items`).toHaveLength(13);
+    expect(await sql`select 1 from public.items`).toHaveLength(25);
   });
 });
