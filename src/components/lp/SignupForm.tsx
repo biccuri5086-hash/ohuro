@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { captureUtm, withLpTag } from "@/lib/waitlist/attribution";
+import { captureUtm, lpIdFor, withLpTag } from "@/lib/waitlist/attribution";
 import { readSenderDisplay, type SenderDisplay } from "@/lib/waitlist/confirmation-mail";
 import { CONSENT_TEXT_MARKETING } from "@/lib/waitlist/consent";
 import { isValidEmail, type Utm } from "@/lib/waitlist/validation";
@@ -64,6 +64,7 @@ export function SignupForm({ onEvent }: { onEvent?: (name: SignupFormEvent) => v
         consent: true,
         marketingOptIn: input.marketingOptIn,
         utm: utm.current,
+        lp: lpIdFor(window.location.pathname),
         website: input.website,
         elapsedMs: Date.now() - shownAt.current,
         // 再送ボタンからの送信は、サーバーの理由別の件数で区別するためだけに印を付ける

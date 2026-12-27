@@ -159,7 +159,7 @@ function copyMarkdown(ad, timing) {
 自動生成ファイル（編集は scripts/ads/ads.config.mjs）。
 
 - 目的: ${ad.purpose}
-- 遷移先 URL: \`${landingUrl(ad)}\`（広告マネージャーにはこの URL をそのまま貼る。UTM を消さない・書き換えない）
+- 遷移先 URL: \`${landingUrl(ad)}\`（広告マネージャーにはこの URL をそのまま貼る。UTM を消さない・書き換えない。\`{{...}}\` は Meta が配信時に置き換えるので、波かっこのまま貼る）
 
 ## 入稿テキスト（掲載用）
 | 項目 | 内容 |

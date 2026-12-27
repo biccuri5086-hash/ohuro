@@ -29,6 +29,36 @@
    1 場面だけ作り直したいときは、聴いて選んだ MP3 を `voice/<id>/scene-<n>.mp3` に置き、`npm run ads:voice -- --keep-files` で記録を作り直す
 4. `npm run ads:render` で動画を作り直し、聴いて確かめる（文字起こしではイントネーションは確かめられない）
 
+## 広告の URL と計測（Issue #282・D-282-1）
+URL のひな形は `ads.config.mjs` の `utm` にある。広告ごとの完成形は各 `copy.md` の「遷移先 URL」。
+
+```
+https://ohuro-quest.com/?utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign=gate0&utm_content=<固定の広告 ID>&utm_term={{placement}}
+```
+
+- LP を変えるときは、パスだけを `/yado`・`/yado2` にする（LP の種類は自動で記録される。utm_content に LP の目印を書かない）
+- `{{...}}` は配信時に Meta が置き換える。波かっこのまま貼る（`%7B%7B` にしない）。置き換わらなかった値は保存されず、集計では `(none)` になる
+- utm_content は固定の ID を手で入れる。`{{ad.name}}` は、最初に公開したときの広告名のままになる
+
+| パラメータ | 入る値（Meta 公式ヘルプの記載。2026-12-27 に確認） |
+|---|---|
+| `{{site_source_name}}` | `fb`（Facebook）、`ig`（Instagram）、`msg`（Messenger）、`an`（Audience Network）、`th`（Threads） |
+| `{{placement}}` | `instagram_feed`、`instagram_stories`、`facebook_feed`、`facebook_instream`、`facebook_marketplace`、`facebook_right_column`、`messenger_inbox`、`threads_stream`、`audience_network_classic` など |
+
+- 出典: [Meta 広告マネージャーの動的 URL パラメータの仕様](https://www.facebook.com/business/help/2360940870872492)（Meta 広告の公式コネクタのヘルプ検索で本文を確認）
+- **未確認**: Instagram リールの `{{placement}}` の値（上の一覧に載っていない）。実際に届く値の表記（大文字・小文字を含む）。届いた値はそのまま保存するので、配信後に `waitlist.funnel_by_source` で確かめる
+- 同じヘルプに、Instagram の配置のコレクション形式の広告では動的パラメータを使えないこと、Meta が流入元などのパラメータを自動で足す場合があることが書かれている
+
+### 配信中・配信済みの広告（旧 URL）
+配信中・配信済みの広告は旧 URL のまま（`utm_source=instagram` 固定・utm_term なし）で、配信面は記録されない。切り替えの判断と操作は相談役が行う。
+
+1. **先に**、本番 DB にマイグレーション `20261227130000_waitlist_attribution.sql` を適用する（適用前に来た訪問と登録には、配信面と LP が残らない。登録そのものは失敗しない）
+2. 広告マネージャーで広告の遷移先 URL を、上のひな形（utm_content は今の広告 ID のまま）に変える。公開後の URL パラメータの変更で、広告セットが情報収集期間（学習）に戻ることがある（Meta 公式ヘルプ）。再審査になる場合もある
+3. 変えた日時を `EXPERIMENT_PLAN.md` 4.9 に記録し、変える前と後を分けて読む
+4. 広告マネージャーのプレビューのリンクに `&ohuro_test=1` を付けて開き、LP が表示されることを確かめる（プレビューで動的パラメータが置き換わるかは未確認）
+
+旧 URL の `instagram` と新しい URL の `ig` は、集計では別の行になる。過去の記録は書き換えない。
+
 ## 表現上の配慮（自動テスト: `tests/unit/ads-config.test.mjs`）
 - 全シーンに「開発中のアプリ・コンセプトイメージ」を表示。本文にも明記
 - ストア公開済み・完成品に見せない。公開日未定を明記
