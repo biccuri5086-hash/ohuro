@@ -5,7 +5,7 @@
 //  - 遅延の表示で責める言い方をしない（formatDelay）
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   BATH_HISTORY_LIMIT,
   DEFAULT_TIME_ZONE,
@@ -84,6 +84,15 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
     };
   }, [load]);
 
+  // アプリに戻ったときに読み直す。開いたままの古い画面に「入浴中」が残り、次の入浴を始められなくなるのを防ぐ。
+  // 入力中の予定時刻は上書きしない（load は入力欄を変えない）
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void load();
+    });
+    return () => sub.remove();
+  }, [load]);
+
   async function run(action: () => Promise<string>) {
     if (!loaded || busy) return;
     setBusy(true);
@@ -158,7 +167,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   const disabled = !loaded || busy;
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>おふろ</Text>
 
       {openRecord ? (
@@ -209,7 +218,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 24, gap: 12, backgroundColor: "#fff" },
+  container: { padding: 24, paddingBottom: 64, gap: 12, backgroundColor: "#fff" },
   title: { fontSize: 24, fontWeight: "bold" },
   subtitle: { fontSize: 18, fontWeight: "bold" },
   section: { gap: 8, marginTop: 16 },

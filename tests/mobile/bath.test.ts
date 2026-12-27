@@ -51,6 +51,10 @@ describe("入浴の記録の画面（#138）", () => {
     expect(bath).toMatch(/if \(!already\) setRecords\(\(prev\) => \[row, \.\.\.prev\]\)/);
   });
 
+  it("アプリに戻ったときに読み直す（開いたままの古い「入浴中」で、次の入浴を始められなくならない。#285）", () => {
+    expect(bath).toMatch(/AppState\.addEventListener\("change"[\s\S]{0,80}state === "active"\) void load\(\)/);
+  });
+
   it("責める言い方・効果の断定をしない", () => {
     for (const word of ["遅刻", "サボ", "怠け", "科学的", "必ず"]) expect(bath).not.toContain(word);
     expect(bath).toContain("formatDelay(");
