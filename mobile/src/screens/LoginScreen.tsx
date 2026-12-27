@@ -2,7 +2,7 @@
 // パスワードは使わない。「そのメールアドレスにアカウントがあるか」は画面に出さない。
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput } from "react-native";
 import { loginErrorMessage, normalizeEmail, normalizeOtpCode } from "../shared/app";
 
 type Step = { kind: "email" } | { kind: "code"; email: string };
@@ -48,7 +48,8 @@ export function LoginScreen({ supabase }: { supabase: SupabaseClient }) {
   }
 
   return (
-    <View style={styles.container}>
+    // キーボードで入力欄とボタンが隠れないようにする
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <Text style={styles.title}>ログイン</Text>
       {step.kind === "email" ? (
         <>
@@ -93,7 +94,7 @@ export function LoginScreen({ supabase }: { supabase: SupabaseClient }) {
         </Text>
       )}
       <Text style={styles.note}>パスワードは使いません。ログインのたびに、メールでコードをお送りします。</Text>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
