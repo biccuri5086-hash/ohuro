@@ -2,12 +2,15 @@
 // TS の一覧との一致、適用しても所持品・育成・排出の表が変わらないこと、12 体が今のガチャから出ないこと
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { FURNITURE_ITEMS } from "@/lib/game/furniture";
 import { GACHA_COST_COINS } from "@/lib/game/gacha";
 import { GACHA_PETS, PLACEHOLDER_PET_IDS, STARTER_PET } from "@/lib/game/pets";
 import { createTestDatabase, type Sql } from "./helpers";
 
 const MIGRATION = "20261227150000_pet_master.sql";
 const NEW_IDS: string[] = GACHA_PETS.map((p) => p.id);
+/** applyRest は後のマイグレーションも適用する。その後から足した品目（Issue #300 の家具） */
+const LATER_IDS: string[] = FURNITURE_ITEMS.map((f) => f.id);
 
 type Db = Awaited<ReturnType<typeof createTestDatabase>>;
 
@@ -60,7 +63,7 @@ describe("適用前から居る利用者と、適用前からある排出の表"
       ledger: await sql`select * from public.coin_ledger order by id`,
       pool: await sql`select * from public.gacha_pool order by item_id`,
       draws: await sql`select * from public.gacha_draws order by id`,
-      oldItems: await sql`select * from public.items where id not in ${sql(NEW_IDS)} order by id`,
+      oldItems: await sql`select * from public.items where id not in ${sql([...NEW_IDS, ...LATER_IDS])} order by id`,
     };
   }
 
