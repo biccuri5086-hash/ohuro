@@ -26,10 +26,11 @@ const AUTH_STUB_FILE = join(process.cwd(), "tests", "db", "auth-stub.sql");
 
 /**
  * stopBefore を渡すと、そのファイル名から後のマイグレーションを適用せずに止める（適用前から居る利用者の埋め戻しの確認用）。
- * 残りは applyRest で適用する
+ * 残りは applyRest で適用する。
+ * omitMigrations は、最後まで適用しないマイグレーションのファイル名（本番への適用前の DB を再現する）
  */
 export async function createTestDatabase(
-  opts: { stopBefore?: string } = {},
+  opts: { stopBefore?: string; omitMigrations?: string[] } = {},
 ): Promise<{ sql: Sql; url: string; drop: () => Promise<void>; applyRest: () => Promise<void> }> {
   const admin = adminUrl();
   const name = `ohuro_test_${randomBytes(6).toString("hex")}`;
@@ -51,8 +52,10 @@ export async function createTestDatabase(
   const sql = postgres(dbUrl.toString(), { max: 4, onnotice: () => {} });
   // Supabase Auth の最小限の再現（auth.users と auth.uid()）。テスト専用で、マイグレーションには含めない
   await sql.unsafe(readFileSync(AUTH_STUB_FILE, "utf8"));
-  const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
-  const { stopBefore } = opts;
+  const { stopBefore, omitMigrations = [] } = opts;
+  const all = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
+  for (const f of omitMigrations) if (!all.includes(f)) throw new Error(`マイグレーション ${f} がありません`);
+  const files = all.filter((f) => !omitMigrations.includes(f));
   if (stopBefore && !files.includes(stopBefore)) throw new Error(`マイグレーションが見つかりません: ${stopBefore}`);
   const apply = async (targets: string[]) => {
     for (const file of targets) await sql.unsafe(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
