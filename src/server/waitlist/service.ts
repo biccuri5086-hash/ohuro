@@ -106,7 +106,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
   };
   const L = WAITLIST_LIMITS;
 
-  // 配信面（utm_term）と LP の列（20261227090000_waitlist_attribution.sql）があるか。本番へのマイグレーションの適用は公開より
+  // 配信面（utm_term）と LP の列（20261227120000_waitlist_attribution.sql）があるか。本番へのマイグレーションの適用は公開より
   // 後になることがあるため、列がない間は新しい列なしで保存する。「ある」と分かったときだけ覚え、ない間は毎回調べる（Issue #282）。
   // トランザクションの中で失敗すると登録ごと取り消されるため、必ずトランザクションの外で呼ぶ
   let attributionColumnsReady = false;
