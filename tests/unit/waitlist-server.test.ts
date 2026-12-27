@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { CONFIRM_NOTICES } from "@/lib/waitlist/confirm-notice";
 import { buildConfirmationEmail, createConsoleSender, createResendSender, maskEmail, redactUrlSecrets } from "@/server/waitlist/email";
 import {
   checkSameOrigin,
@@ -183,8 +184,10 @@ describe("公開時期の表記（D-191-1 の「2027年春ごろ予定」に合�
   });
 
   it("登録完了の画面", () => {
-    const page = readFileSync(new URL("../../src/app/confirm/result/page.tsx", import.meta.url), "utf8");
-    expect(page).toContain(when);
-    expect(page).not.toContain("公開日は未定");
+    // 文面は確認ページと結果ページで共通の定義にある（Issue #283）
+    expect(CONFIRM_NOTICES.confirmed.body.join("")).toContain(when);
+    for (const file of ["../../src/lib/waitlist/confirm-notice.ts", "../../src/app/confirm/result/page.tsx", "../../src/app/confirm/page.tsx"]) {
+      expect(readFileSync(new URL(file, import.meta.url), "utf8")).not.toContain("公開日は未定");
+    }
   });
 });

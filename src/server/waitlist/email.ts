@@ -1,5 +1,6 @@
 import "server-only";
-import { CONFIRMATION_SUBJECT, REWARD_MAIL_LINE } from "@/lib/waitlist/reward";
+import { CONFIRMATION_SUBJECT } from "@/lib/waitlist/confirmation-mail";
+import { REWARD_MAIL_LINE } from "@/lib/waitlist/reward";
 
 export type ConfirmationEmailInput = { to: string; confirmUrl: string; unsubscribeUrl: string; oneClickUrl: string };
 

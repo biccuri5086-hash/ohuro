@@ -91,7 +91,7 @@ def simulate(bathes, days=180, photo=0.5):
             streak_reward("bath", bath_streak)  # 連続入浴
             if week == 4:
                 coins["mission"] += ONE
-            if baths % 5 == 0 and areas < 6:
+            if (baths - 1) % 5 == 0 and areas < 6:  # 最初の区画は 1 回、残りは 5 回ずつ（D-263-1）
                 areas += 1
                 coins["mission"] += ONE + (TEN if areas == 6 else 0)
             wins = 5
