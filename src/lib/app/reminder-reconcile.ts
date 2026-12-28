@@ -1,4 +1,4 @@
-import { dayToBlock, reminderDates } from "./reminder-plan";
+import { dayToBlock, localDay, reminderDates } from "./reminder-plan";
 
 export type ReminderStatus = "off" | "scheduled" | "no-plan" | "denied" | "unavailable";
 export type ReminderPreferences = { userId: string | null; dates: number[]; blockedDay: string | null };
@@ -15,7 +15,7 @@ type ReminderOperations = {
 
 export async function reconcileReminders(
   ops: ReminderOperations,
-  request: { userId: string | null; enabled?: boolean; confirmedPlan?: string | null },
+  request: { userId: string | null; enabled?: boolean; confirmedPlan?: string | null; completedDay?: string },
 ): Promise<ReminderStatus> {
   let preferences = await ops.readPreferences();
   const userId = request.userId && (request.enabled === true ||
@@ -23,7 +23,7 @@ export async function reconcileReminders(
 
   async function reset(user: string | null) {
     await ops.cancel();
-    const blockedDay = dayToBlock(ops.now(), preferences.dates, preferences.blockedDay);
+    const blockedDay = request.completedDay === localDay(ops.now()) ? request.completedDay : dayToBlock(ops.now(), preferences.dates, preferences.blockedDay);
     preferences = { userId: user, dates: [], blockedDay };
     await ops.storePreferences(preferences);
   }
@@ -33,6 +33,9 @@ export async function reconcileReminders(
     await reset(userId);
     if (!userId) return "off";
   }
+
+  // 完了日は先に保存し、予定を読み直せない場合にも当日の予約を止める。
+  if (request.completedDay) await reset(userId);
 
   if (!await ops.permission(request.enabled === true)) {
     await reset(userId);

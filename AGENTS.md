@@ -124,6 +124,13 @@ Claude Code・Codex・Antigravity の 3 つが実装を担当する。どの担�
 - Claude Code は `codex/` の PR に `ohuro-audit` を投稿しない（CLAUDE.md 3 章）
 - Antigravity は、そのとき残りの利用量（トークン）が多いモデルで作業し、使ったモデルを PR または監査結果に書く
 - 共通で触るファイル（`mobile/App.tsx`・`mobile/package.json`・`package-lock.json`・`DECISIONS.md`）は、後からマージする側が取り込んで合わせる
+- **マージ条件（D-169-1）**: 実装した AI とは別の AI による監査が 1 回通ること。上の表の担当が基本で、Audit Gate の仕組み・信頼する投稿元は変えない
+- Codex が使えないとき（利用上限など）、`claude/` の PR は Antigravity が監査してよい。上の「報告書式（必須）」で、使ったモデルを書き、相談役のアカウントで PR にコメントとして投稿する。Audit Gate は `claude/` の PR でこの投稿を信頼しないため、相談役が既存のラベル `audit:human-override` で通し、DECISIONS.md に記録する（新しい仕組みは作らない。`.github/audit-gate.json` の `auditors` に相談役のアカウントを足さない。SECURITY.md R-1）
+  - Antigravity は自分の PR（`antigravity/`）を監査しない。Codex が使えないときの `antigravity/` の PR は、実装者以外の AI を相談役が決める
+  - override を付ける前提: 現在の head に対する `verdict: pass` の監査があること（監査した head が今の head と一致していること）。付けるのは相談役で、Claude Code は付けない
+  - Medium が残る場合: Audit Gate は override ラベルがあると重大度を見ない。そのため、Medium は修正するか、相談役が `audit:medium-accepted` と DECISIONS.md の記録（上の「重大度の定義」）で対応判断をしてから override を付ける。`verdict: pass` でも Medium が残っていれば同じ
+  - override の後に head が変わったとき: Audit Gate はラベルがあると head を見ない。Claude Code は相談役に報告し、相談役が旧ラベルを取り消して、最新 head の監査と CI を確認してから付け直す。マージの直前にも、DECISIONS.md に記録した head と PR の現在の head が一致することを照合する
+  - DECISIONS.md に記録する項目: 対象の PR・head の SHA・監査コメントの URL・使ったモデル
 
 ### Antigravity が Codex の PR を監査するとき
 

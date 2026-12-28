@@ -51,6 +51,8 @@ export default defineConfig({
       RATE_LIMIT_SECRET: E2E.rateLimitSecret,
       EMAIL_PROVIDER: "outbox",
       EMAIL_OUTBOX_FILE: E2E.outboxFile,
+      // outbox では送信に使わない。登録直後の画面に出す送信元の表示を確かめるための値（実在しないドメイン）
+      EMAIL_FROM: "おふろクエスト <noreply@mail.ohuro-e2e.example>",
       NEXT_TELEMETRY_DISABLED: "1",
       // 写真チェックの試作（/lab。Issue #38）を本番ビルドでも開く。Vercel の本番では開かない（src/lib/lab/enabled.ts）
       OHURO_LAB: "1",

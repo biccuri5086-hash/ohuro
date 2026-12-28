@@ -31,7 +31,7 @@ describe("端末内の入浴予定通知", () => {
   });
 });
 
-import { reconcileReminders } from "../../src/lib/app/reminder-reconcile";
+import { reconcileReminders, type ReminderPreferences } from "../../src/lib/app/reminder-reconcile";
 
 describe("端末通知の同期と停止", () => {
   const now = new Date(2026, 11, 23, 12);
@@ -79,6 +79,36 @@ describe("端末通知の同期と停止", () => {
     expect(await reconcileReminders(ops, { userId: "u2", enabled: true })).toBe("unavailable");
     expect(ops.cancel).toHaveBeenCalled();
     expect(ops.storePreferences).toHaveBeenCalledWith({ userId: "u2", dates: [], blockedDay: null });
+  });
+  it("予定変更・入浴完了・再起動・ログアウト後の予約を端末の日ごとに確認する", async () => {
+    const pending = new Set<number>();
+    let saved: ReminderPreferences = { userId: null, dates: [], blockedDay: null };
+    const ops = {
+      ...operations(),
+      readPreferences: async () => saved,
+      storePreferences: async (next: ReminderPreferences) => { saved = next; },
+      cancel: async () => { pending.clear(); },
+      schedule: async (date: number) => { pending.add(date); },
+    };
+    const user = { userId: "u1" };
+    await reconcileReminders(ops, { ...user, enabled: true, confirmedPlan: "19:00" });
+    expect([...pending]).toEqual(reminderDates("19:00", now, null));
+    await reconcileReminders(ops, { ...user, confirmedPlan: "21:30" });
+    expect([...pending]).toEqual(reminderDates("21:30", now, null));
+
+    const today = localDay(now);
+    await reconcileReminders(ops, { ...user, completedDay: today });
+    expect([...pending]).toEqual(reminderDates("21:30", now, today));
+    await reconcileReminders(ops, user);
+    expect([...pending]).toEqual(reminderDates("21:30", now, today));
+    await reconcileReminders(ops, { ...user, confirmedPlan: null });
+    expect(pending.size).toBe(0);
+    await reconcileReminders(ops, { ...user, confirmedPlan: "20:15" });
+    expect([...pending]).toEqual(reminderDates("20:15", now, today));
+    await reconcileReminders(ops, { userId: null });
+    expect(pending.size).toBe(0);
+    expect(await reconcileReminders(ops, user)).toBe("off");
+    expect(pending.size).toBe(0);
   });
   it("設定とログアウトは端末通知の停止に接続し、文言を責めない", () => {
     const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
