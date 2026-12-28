@@ -102,3 +102,27 @@ describe("Supabase のメールの設定手順（Codex の指摘 #142）", () =>
     expect(security).toContain("{{ .Token }}");
   });
 });
+
+describe("通しの確認で見つけた不具合（#285）", () => {
+  const app = read("App.tsx");
+  const profile = read("src/screens/ProfileScreen.tsx");
+  it("ログアウトしたら「ホーム」に戻す（次のログインでも入浴の画面を最初に出す）", () => {
+    expect(app).toContain("<SignedInScreens key={session.user.id}");
+    expect(app).toMatch(/useState<Tab>\("ホーム"\)/);
+  });
+  it("Android では、時計の表示の分だけ上を空ける（SafeAreaView は iPhone だけで効く）", () => {
+    expect(app).toMatch(/paddingTop: Platform\.OS === "android" \? \(NativeStatusBar\.currentHeight/);
+  });
+  it("プロフィールの読み込みに失敗したら、編集・保存を止めたまま「再読み込み」を出す", () => {
+    expect(profile).toMatch(/setLoadFailed\(true\);\s*return;/);
+    expect(profile).toMatch(/\{loadFailed && <Button label="再読み込み" onPress=\{reload\}/);
+  });
+  it("ビルドの種類ごとに、EAS の環境（公開してよい設定値の置き場所）を選ぶ", () => {
+    const eas = JSON.parse(read("eas.json")) as { build: Record<string, { environment?: string }> };
+    expect(Object.fromEntries(Object.entries(eas.build).map(([k, v]) => [k, v.environment]))).toEqual({
+      development: "development",
+      preview: "preview",
+      production: "production",
+    });
+  });
+});

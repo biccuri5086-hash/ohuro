@@ -122,3 +122,46 @@ describe("サンプル数の限界の表示", () => {
     expect(md).not.toContain("上限 10,000円");
   });
 });
+
+describe("LP 別の内訳（D-233-1）", () => {
+  const funnel = (utm_content, lp, confirmed) => ({ utm_content, lp_sessions: lp, form_view_sessions: lp, form_submit_sessions: confirmed, signups_created: confirmed, signups_confirmed: confirmed });
+  it("/yado2 の訪問・登録を、ほかの LP と分けて出す", () => {
+    const rows = computeRows({ funnel: [funnel("ad_x_v1", 100, 4), funnel("ad_x_v1.yado2", 50, 5), funnel("yado2", 10, 1), funnel("(none)", 20, 2)], summary: [], adMetrics: [] });
+    const md = renderReport({ rows, survey: aggregateSurvey([]), generatedAt: "t" });
+    expect(md).toContain("| /yado2 | 60 | 6 | 10.0% |");
+    expect(md).toContain("| /yado2 以外 | 120 | 6 | 5.0% |");
+  });
+  it("/yado2 の記録がなければ 0 件で、率は未取得にする", () => {
+    const rows = computeRows({ funnel: [funnel("ad_x_v1", 100, 4)], summary: [], adMetrics: [] });
+    expect(renderReport({ rows, survey: aggregateSurvey([]), generatedAt: "t" })).toContain("| /yado2 | 0 | 0 | 未取得 |");
+  });
+});
+
+describe("媒体・配信面・LP 別の内訳（Issue #282）", () => {
+  const base = { utm_campaign: "gate0", utm_content: "ad_a_v1", form_view_sessions: "3", form_submit_sessions: "2", signups_created: "1", signups_confirmed: "1" };
+  const bySource = [
+    { ...base, lp: "yado", utm_source: "ig", utm_term: "instagram_stories", lp_sessions: "12" },
+    { ...base, lp: "(none)", utm_source: "instagram", utm_term: "(none)", lp_sessions: "40" },
+  ];
+  const render = (extra) => renderReport({ rows: computeRows({ funnel, summary, adMetrics: [] }), survey: aggregateSurvey([]), generatedAt: "t", ...extra });
+
+  it("組ごとの件数を並べ、割合は出さず、旧 URL の媒体が別の行になることを書く", () => {
+    const md = render({ bySource });
+    const old = "| (none) | instagram | gate0 | ad_a_v1 | (none) | 40 | 3 | 2 | 1 | 1 |";
+    const now = "| yado | ig | gate0 | ad_a_v1 | instagram_stories | 12 | 3 | 2 | 1 | 1 |";
+    expect(md).toContain(`${old}\n${now}`);
+    const section = md.split("## 媒体・配信面・LP 別の内訳")[1].split("\n## ")[0];
+    expect(section).not.toContain("%");
+    expect(section).toContain("判定には使わない");
+    expect(section).toContain("同じ Instagram でも別の行");
+  });
+  it("ビューがない DB では未取得と書き、ほかの表と判定は変わらない", () => {
+    const missing = render({ bySource: null });
+    expect(missing).toContain("媒体・配信面・LP 別のデータ: 未取得");
+    const strip = (md) => md.replace(/## 媒体・配信面・LP 別の内訳[\s\S]*?\n(?=## )/, "");
+    expect(strip(render({ bySource }))).toBe(strip(missing));
+  });
+  it("記録が 0 件でも表の形が崩れない", () => {
+    expect(render({ bySource: [] })).toContain("| （記録なし） | — | — | — | — | 0 | 0 | 0 | 0 | 0 |");
+  });
+});

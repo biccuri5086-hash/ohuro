@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { isLineAddFriendEnabled } from "@/lib/line/config";
 import { PRIVACY_POLICY_VERSION } from "@/lib/waitlist/consent";
 
 export const metadata: Metadata = {
@@ -14,6 +15,8 @@ export default function PrivacyPage() {
   const operator = process.env.OPERATOR_NAME || "（運営者名：公開前に記入）";
   const contact = process.env.OPERATOR_CONTACT || "（問い合わせ先：公開前に記入）";
   const isDraft = PRIVACY_POLICY_VERSION.endsWith("-draft");
+  // LINE の友だち追加を LP に出しているとき（友だち追加 URL が設定されているとき）だけ、LINE に関する記載を出す（Issue #273）
+  const lineEnabled = isLineAddFriendEnabled();
 
   return (
     <main className="simple-page policy">
@@ -37,6 +40,11 @@ export default function PrivacyPage() {
         <li>
           事前登録ページの利用状況（ページの表示、50% までのスクロール、登録ボタンの押下、登録フォームの表示・入力の開始・送信などの記録。入力した内容は記録しません。タブごとに発行するランダムな識別子と日時のみで、メールアドレスとは結び付けません）
         </li>
+        {lineEnabled && (
+          <li>
+            LINE の「友だち追加」ボタンの押下の記録（押した日時と、どの広告・リンクから訪れたかを示す識別子のみ。メールアドレスや LINE のアカウントの情報は記録せず、メールアドレスとは結び付けません）
+          </li>
+        )}
         <li>
           不正な大量登録を防ぐための送信元情報（IP アドレスをそのまま保存せず、復元できない形に変換した値を短期間だけ保存します）
         </li>
@@ -70,6 +78,25 @@ export default function PrivacyPage() {
       <p>
         トップページの最初に表示する演出（のれん）を 2 回目以降に表示しないため、お使いのブラウザの保存領域（localStorage）に「表示済み」の印だけを保存します。この印は当サイトにも外部にも送信せず、個人を特定する情報を含みません。ブラウザのサイトデータを削除すると消えます。
       </p>
+
+      {lineEnabled && (
+        <>
+          <h2>5-2. LINE 公式アカウントでの連絡（友だち追加）</h2>
+          <p className="caution">この章の文言は仮です。法務の確認を経て、公開前に確定します。</p>
+          <ul>
+            <li>
+              事前登録ページの「LINE で友だち追加」から、おふろクエストの LINE 公式アカウントを友だち追加すると、運営者は、その公式アカウントから LINE で連絡できるようになります。友だち追加は、メールでの事前登録とは別の手続きです。
+            </li>
+            <li>
+              友だち追加・LINE 上のやり取りには、LINE 社の利用規約・プライバシーポリシーが適用されます。LINE 社が取得・利用する情報は、LINE 社の定めに従います。
+            </li>
+            <li>
+              運営者は、LINE 公式アカウントの機能の範囲で、友だち追加の人数（追加の経路ごとの人数を含みます）や、LINE 上で送信されたメッセージを、連絡・お問い合わせへの対応・集計のために参照することがあります。個人を特定しない形で集計し、需要検証の参考値としますが、事前登録（メール確認済み）の人数の判定には使いません。
+            </li>
+            <li>LINE での連絡は、公式アカウントをブロックすると、いつでも停止できます。</li>
+          </ul>
+        </>
+      )}
 
       <h2>6. 保存期間</h2>
       <p>取得した情報は、次の期間を過ぎたものから削除します。</p>

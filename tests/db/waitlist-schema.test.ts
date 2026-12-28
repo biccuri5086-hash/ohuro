@@ -118,6 +118,7 @@ describe("waitlist スキーマ（G0-1）", () => {
         "id",
         "is_test",
         "last_confirmation_sent_at",
+        "lp",
         "marketing_opt_in",
         "marketing_opt_in_at",
         "survey",
@@ -128,6 +129,7 @@ describe("waitlist スキーマ（G0-1）", () => {
         "utm_content",
         "utm_medium",
         "utm_source",
+        "utm_term",
       ].sort(),
     );
   });

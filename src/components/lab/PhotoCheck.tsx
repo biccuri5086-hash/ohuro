@@ -55,7 +55,7 @@ function finalVerdict(result: PhotoResult): "towel" | "not-sure" {
 const SLOT_LABEL: Record<Slot, string> = { before: "1 枚目（入浴前のつもり）", after: "2 枚目（入浴後のつもり）" };
 
 /** canvas の中身を消し、大きさを 0 にする（画素を残さない） */
-function wipe(canvas: HTMLCanvasElement) {
+export function wipe(canvas: HTMLCanvasElement) {
   canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
   canvas.width = 0;
   canvas.height = 0;
@@ -82,7 +82,7 @@ function extractFeatures(source: HTMLCanvasElement): PhotoFeatures {
 }
 
 /** 判定器を作る（WASM とモデルは自分のオリジンから読む）。かかった時間も返す */
-async function createClassifier(): Promise<{ classifier: ImageClassifier; ms: number }> {
+export async function createClassifier(): Promise<{ classifier: ImageClassifier; ms: number }> {
   const t0 = performance.now();
   const { FilesetResolver, ImageClassifier } = await import("@mediapipe/tasks-vision");
   const fileset = await FilesetResolver.forVisionTasks(LAB_ASSETS.wasmBase);
@@ -121,7 +121,7 @@ function matchTimed(embedder: ImageEmbedder, canvas: HTMLCanvasElement, profile:
 }
 
 /** 選んだ画像を MAX_SIDE 以下に縮めて canvas に描く */
-async function drawToCanvas(file: File, canvas: HTMLCanvasElement) {
+export async function drawToCanvas(file: File, canvas: HTMLCanvasElement) {
   const bitmap = await createImageBitmap(file);
   try {
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -134,7 +134,7 @@ async function drawToCanvas(file: File, canvas: HTMLCanvasElement) {
 }
 
 /** 判定して、上位の候補と、かかった時間（準備の時間を含まない）を返す */
-function classifyTimed(classifier: ImageClassifier, canvas: HTMLCanvasElement): { categories: Category[]; ms: number } {
+export function classifyTimed(classifier: ImageClassifier, canvas: HTMLCanvasElement): { categories: Category[]; ms: number } {
   const t0 = performance.now();
   const res = classifier.classify(canvas);
   const ms = Math.round(performance.now() - t0);
