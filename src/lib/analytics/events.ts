@@ -10,3 +10,19 @@ export function isClientEventName(v: unknown): v is ClientEventName {
 export function isValidSessionId(v: unknown): v is string {
   return typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
 }
+
+/**
+ * DB（waitlist.events）の名前の制約に載せないイベント（Issue #273）。
+ * 受け取っても DB には保存せず、個人情報を含まない構造化ログ 1 行だけを残す（参考値。Gate 0 の判定には使わない）。
+ * DB に保存するにはマイグレーションが要るため、この Issue では行わない。
+ * line_click: LP の「LINE で友だち追加」ボタンを押した
+ */
+export const LOG_ONLY_EVENT_NAMES = ["line_click"] as const;
+export type LogOnlyEventName = (typeof LOG_ONLY_EVENT_NAMES)[number];
+
+export function isLogOnlyEventName(v: unknown): v is LogOnlyEventName {
+  return typeof v === "string" && (LOG_ONLY_EVENT_NAMES as readonly string[]).includes(v);
+}
+
+/** ブラウザの計測関数 track() に渡せるイベント名 */
+export type TrackableEventName = ClientEventName | LogOnlyEventName;

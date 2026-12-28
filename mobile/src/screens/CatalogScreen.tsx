@@ -44,7 +44,7 @@ export function CatalogScreen({ supabase, session }: { supabase: SupabaseClient;
         return <View style={styles.card}>
           <Image source={catalogArt[item.id]} style={[styles.art, status !== "owned" && styles.silhouette]} resizeMode="contain" accessible accessibilityLabel={`${item.name}・${displayLabel}${status === "owned" ? "" : "・シルエット"}`} />
           <Text style={styles.name}>{item.name}</Text>
-          {item.tier !== null && <Text>★{item.tier}（仮）</Text>}
+          {item.stars !== null && <Text>★{item.stars}（仮）</Text>}
           <Text>{displayLabel}</Text>
         </View>;
       }}

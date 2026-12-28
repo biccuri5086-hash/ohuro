@@ -443,7 +443,7 @@ function renderSurveyRates(label, st) {
   return `- ${label}: ${st.rate === null ? NA : pct(st.rate)}（${st.hits}/${st.valid}人${st.ci ? `、95% 区間 ${pct(st.ci[0])}〜${pct(st.ci[1])}` : ""}）。この質問の未回答 ${st.unanswered}人`;
 }
 
-export function renderReport({ rows, survey, generatedAt, surveyRows = [], testSignups = null, daily = [], csvTotal = null }) {
+export function renderReport({ rows, survey, generatedAt, surveyRows = [], testSignups = null, daily = [], csvTotal = null, bySource = null }) {
   const total = (k) => {
     const vals = rows.map((r) => r[k]);
     return vals.some((v) => v === null) ? null : vals.reduce((x, y) => x + y, 0);
@@ -484,6 +484,7 @@ export function renderReport({ rows, survey, generatedAt, surveyRows = [], testS
     ...(csvTotal ? [`- CSV の合計行（照合用）: 広告費 ${yen(csvTotal.spend)}・表示回数 ${int(csvTotal.impressions)}・クリック ${int(csvTotal.clicks)}`] : []),
     "",
     ...renderByLp(rows),
+    ...renderBySource(bySource),
     ...renderStages(rows),
     ...renderDaily(daily),
     ...render7Day(rows),
@@ -515,7 +516,6 @@ export function renderReport({ rows, survey, generatedAt, surveyRows = [], testS
   return lines.join("\n");
 }
 
-/** 段階別の件数と通過率（広告別。分母は LP ビュー） */
 /** utm_content の末尾の目印（src/lib/waitlist/attribution.ts の LP_TAGS）から、/yado2 の記録かを調べる */
 export const isYado2 = (utmContent) => utmContent === "yado2" || utmContent.endsWith(".yado2");
 
@@ -540,6 +540,31 @@ function renderByLp(rows) {
   ];
 }
 
+/** 媒体・配信面・LP 別の内訳（Issue #282）。bySource は waitlist.funnel_by_source の行。ビューがない DB では null */
+function renderBySource(bySource) {
+  const title = ["## 媒体・配信面・LP 別の内訳（Issue #282）", ""];
+  if (bySource === null) return [...title, `媒体・配信面・LP 別のデータ: ${NA}（集計ビュー waitlist.funnel_by_source が DB にない）`, ""];
+  const keys = ["lp", "utm_source", "utm_campaign", "utm_content", "utm_term"];
+  const counts = ["lp_sessions", "form_view_sessions", "form_submit_sessions", "signups_created", "signups_confirmed"];
+  const sorted = [...bySource].sort((a, b) => {
+    const k = keys.find((x) => a[x] !== b[x]);
+    return k ? (a[k] < b[k] ? -1 : 1) : 0;
+  });
+  return [
+    ...title,
+    "| LP | 媒体（utm_source） | キャンペーン | 広告（utm_content） | 配信面（utm_term） | LP訪問（セッション） | フォーム表示 | フォーム送信 | 登録 | 確認済み登録 |",
+    "|---|---|---|---|---|---|---|---|---|---|",
+    ...(sorted.length ? sorted.map((r) => `| ${[...keys.map((k) => r[k]), ...counts.map((k) => Number(r[k]))].join(" | ")} |`) : ["| （記録なし） | — | — | — | — | 0 | 0 | 0 | 0 | 0 |"]),
+    "",
+    "- 判定には使わない。1 行の件数が少ないため割合は出さず、媒体・配信面・LP の優劣は断定しない",
+    "- LP は home が `/`、yado が `/yado`、yado2 が `/yado2`。「(none)」は値がない記録（配信面・LP の記録を始める前、UTM なし、置き換わらなかった動的パラメータなど）",
+    "- 旧 URL の広告は媒体が `instagram`（固定の値）、新しい URL の広告は `ig`・`fb` などになる。同じ Instagram でも別の行に出る",
+    "- 同じタブが複数の組で記録されると、それぞれの行で数える。行の合計は広告別の表と一致しないことがある",
+    "",
+  ];
+}
+
+/** 段階別の件数と通過率（広告別。分母は LP ビュー） */
 function renderStages(rows) {
   return [
     "## 段階別の件数と通過率（D-017）",
@@ -654,6 +679,12 @@ function renderEvaluation(rows, surveyRows) {
   ];
 }
 
+/** 媒体・配信面・LP 別の行。ビューがまだない DB（マイグレーションの適用前）では null（未取得） */
+export async function fetchBySource(sql) {
+  const [{ ready }] = await sql`select to_regclass('waitlist.funnel_by_source') is not null as ready`;
+  return ready ? await sql`select * from waitlist.funnel_by_source` : null;
+}
+
 async function main() {
   const url = process.env.REPORT_DATABASE_URL;
   if (!url) throw new Error("REPORT_DATABASE_URL を指定してください");
@@ -680,6 +711,7 @@ async function main() {
       select day::text as day, utm_content, lp_sessions, scroll_50_sessions, engaged_sessions, form_submit_sessions,
         signups_created, signups_confirmed, surveys_answered
       from waitlist.funnel_by_creative_daily`;
+    const bySource = await fetchBySource(sql);
     const surveyRows = await sql`
       select survey, coalesce(utm_content, '(none)') as utm_content from waitlist.signups
       where not is_test and confirmed_at is not null and survey is not null`;
@@ -688,7 +720,7 @@ async function main() {
     const rows = computeRows({ funnel, summary, adMetrics: ad.perAd, stages });
     const daily = computeDaily({ dbDaily, adDaily: ad.daily });
     console.log(
-      renderReport({ rows, survey: aggregateSurvey(surveyRows), surveyRows, testSignups, daily, csvTotal: ad.csvTotal, generatedAt: new Date().toISOString() }),
+      renderReport({ rows, survey: aggregateSurvey(surveyRows), surveyRows, testSignups, daily, csvTotal: ad.csvTotal, bySource, generatedAt: new Date().toISOString() }),
     );
   } finally {
     await sql.end();

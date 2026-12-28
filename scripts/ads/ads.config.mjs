@@ -16,11 +16,14 @@
 // LP の公開 URL（所有者が 2026-11-24 に購入したドメイン。DECISIONS.md D-014）
 export const LP_URL = "https://ohuro-quest.com/";
 
+// {{...}} は Meta の動的パラメータ（配信時に Meta が値に置き換える。Issue #282。値の一覧は marketing/ads/README.md）。
+// utm_content は広告名に連動させず、固定の広告 ID にする（{{ad.name}} は最初に公開したときの名前のままになるため）
 const utm = (content) => ({
-  utm_source: "instagram",
+  utm_source: "{{site_source_name}}",
   utm_medium: "paid_social",
   utm_campaign: "gate0",
   utm_content: content,
+  utm_term: "{{placement}}",
 });
 
 export const ADS = [
@@ -66,7 +69,8 @@ export const ADS = [
 
 /** 広告から LP への URL（UTM 付き）。LP の URL を変えたら `npm run ads:render` で作り直す */
 export function landingUrl(ad, base = LP_URL) {
-  const q = new URLSearchParams(ad.utm).toString();
+  // URLSearchParams は波かっこを %7B%7D にする。Meta が置き換えられるよう、動的パラメータの波かっこだけ元に戻す
+  const q = new URLSearchParams(ad.utm).toString().replace(/%7B%7B([a-z_.]+)%7D%7D/g, "{{$1}}");
   return `${base}?${q}`;
 }
 

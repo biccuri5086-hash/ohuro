@@ -3,15 +3,17 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./src/auth/client";
-import { CatalogScreen } from "./src/screens/CatalogScreen";
+import { cleanUpLeftovers } from "./src/photo/leftovers";
 import { BathScreen } from "./src/screens/BathScreen";
+import { CatalogScreen } from "./src/screens/CatalogScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { PetsScreen } from "./src/screens/PetsScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
+import { ShopScreen } from "./src/screens/ShopScreen";
 
 // アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
-// ログイン後は「おふろ」を最初に出し、育成・編成、図鑑、プロフィールへ切り替える。
-type Tab = "bath" | "pets" | "catalog" | "profile";
+// ログイン後は「おふろ」を最初に出す。写真チェックの入口は「おふろ」の中にある。
+type Tab = "bath" | "pets" | "catalog" | "shop" | "profile";
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
@@ -30,6 +32,12 @@ export default function App() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // ログインしていないときも、前回の途中で残った写真の一時ファイルを消す（ログイン中は「おふろ」の画面が消す）
+  const signedOut = !loading && !session;
+  useEffect(() => {
+    if (signedOut) void cleanUpLeftovers();
+  }, [signedOut]);
 
   let body;
   if (!supabase) {
@@ -54,6 +62,7 @@ export default function App() {
           <TabButton label="おふろ" selected={tab === "bath"} onPress={() => setTab("bath")} />
           <TabButton label="お湯わらし" selected={tab === "pets"} onPress={() => setTab("pets")} />
           <TabButton label="図鑑" selected={tab === "catalog"} onPress={() => setTab("catalog")} />
+          <TabButton label="お店" selected={tab === "shop"} onPress={() => setTab("shop")} />
           <TabButton label="プロフィール" selected={tab === "profile"} onPress={() => setTab("profile")} />
         </View>
         {tab === "bath" ? (
@@ -62,6 +71,8 @@ export default function App() {
           <PetsScreen key={session.user.id} supabase={supabase} session={session} />
         ) : tab === "catalog" ? (
           <CatalogScreen key={session.user.id} supabase={supabase} session={session} />
+        ) : tab === "shop" ? (
+          <ShopScreen key={session.user.id} supabase={supabase} session={session} />
         ) : (
           <ProfileScreen supabase={supabase} session={session} />
         )}
@@ -94,9 +105,10 @@ const styles = StyleSheet.create({
   // SafeAreaView は iPhone だけで効く。Android は画面の端まで描くため、上のタブが時計の表示に重ならないよう空ける
   fill: { flex: 1, backgroundColor: "#fff", paddingTop: Platform.OS === "android" ? (NativeStatusBar.currentHeight ?? 0) : 0 },
   tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: "#ddd" },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 14, minHeight: 48 },
+  // 幅は文字の長さに合わせて分ける
+  tab: { flexGrow: 1, flexShrink: 1, alignItems: "center", paddingVertical: 14, paddingHorizontal: 4, minHeight: 48 },
   tabSelected: { borderBottomWidth: 3, borderColor: "#d9633b" },
-  tabText: { fontSize: 14, color: "#555" },
+  tabText: { fontSize: 16, color: "#555", textAlign: "center" },
   tabTextSelected: { color: "#222", fontWeight: "bold" },
   center: { flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", gap: 8 },
   title: { fontSize: 24, fontWeight: "bold" },

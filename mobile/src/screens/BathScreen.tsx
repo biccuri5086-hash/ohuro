@@ -12,7 +12,7 @@ import {
   BATH_HISTORY_LIMIT,
   DEFAULT_TIME_ZONE,
   computeDelayMinutes,
-  earnedCoinsMessage,
+  earnedCoinsMessageFromLedger,
   earnedExpMessage,
   findOpenRecord,
   formatCoins,
@@ -23,7 +23,11 @@ import {
   parseCoinValue,
   parsePlannedTime,
 } from "../shared/app";
+import { cleanUpLeftovers } from "../photo/leftovers";
+import { TowelPhotoEntry } from "../photo/TowelPhotoEntry";
+import { usePhotoDay } from "../photo/usePhotoDay";
 import { Button } from "./LoginScreen";
+import { usePhotoBonus } from "./usePhotoBonus";
 
 type BathRecordRow = {
   id: number | string;
@@ -53,6 +57,10 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   const [records, setRecords] = useState<BathRecordRow[]>([]);
   // 読み込みに失敗したら、画面が古いことを示して「再読み込み」を出す（書き込みの成功を読み込みの失敗で隠さない）
   const [loadFailed, setLoadFailed] = useState(false);
+  // 「入浴中」の判定は表示のためだけに端末の時計を使う（完了を記録できるかは DB が決める）
+  const openRecord = findOpenRecord(records, Date.now());
+  // 写真チェックに通ったことを、入浴中の記録に付ける（任意。失敗しても入浴の操作は妨げない。#284）
+  const photo = usePhotoBonus(supabase, userId, openRecord);
 
   // コインの表示。入浴の記録とは別に読み、遅れても失敗しても開始・完了を止めない
   const [balance, setBalance] = useState<number | null>(null);
@@ -68,13 +76,15 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       supabase.rpc("my_coin_balance"),
       recordId === null
         ? null
-        : supabase.from("coin_ledger").select("amount").eq("user_id", userId).eq("bath_record_id", recordId).maybeSingle(),
+        : supabase.from("coin_ledger").select("amount, reason").eq("user_id", userId).eq("bath_record_id", recordId),
     ]);
     if (request !== coinsRequest.current) return; // 後から始めた読み込みを、遅い応答で上書きしない
     const nextBalance = total.error ? null : parseCoinValue(total.data);
     setBalance(nextBalance);
-    setEarnedMessage(earned && !earned.error ? earnedCoinsMessage(parseCoinValue(earned.data?.amount)) : null);
-    setCoinsFailed(nextBalance === null || Boolean(earned?.error));
+    // 入浴のコインと撮影ボーナスは別の行（#284）
+    const nextEarned = earned && !earned.error ? earnedCoinsMessageFromLedger(earned.data ?? []) : null;
+    setEarnedMessage(nextEarned);
+    setCoinsFailed(nextBalance === null || (earned !== null && nextEarned === null));
   }, [supabase, userId]);
 
   // もらった経験値の表示。コインと同じく、遅れても失敗しても入浴の操作を止めない
@@ -219,6 +229,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   const finishBath = (recordId: number | string) =>
     run(async () => {
+      await photo.settle();
       const { data, error } = await supabase
         .rpc("record_bath_finish", { p_record_id: String(recordId) })
         .select("id, bath_date, time_zone, planned_at, started_at, finished_at")
@@ -233,9 +244,14 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       return reloadAfterWrite("おふろから出たことを記録しました。");
     });
 
-  // 「入浴中」の判定は表示のためだけに端末の時計を使う（完了を記録できるかは DB が決める）
-  const openRecord = findOpenRecord(records, Date.now());
   const disabled = !loaded || busy;
+  // タオルの写真（任意）は入浴前だけ。入浴中と、今日の入浴を記録した後は入口を出さない（#136）
+  const today = usePhotoDay();
+  const canTakePhoto = loaded && !openRecord && !records.some((r) => r.bath_date === today);
+  // 入口を出さないときも、前回の途中で残った写真の一時ファイルを消す（入口を出すときは、入口が消す）
+  useEffect(() => {
+    if (loaded && !canTakePhoto) void cleanUpLeftovers();
+  }, [loaded, canTakePhoto]);
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -267,6 +283,8 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       {balance !== null && <Text style={styles.message}>持っているコイン: {formatCoins(balance)}</Text>}
       {coinsFailed && <Text style={styles.note}>コインの表示を更新できませんでした。入浴の記録はそのまま使えます。</Text>}
       {coinsFailed && !loadFailed && <Button label="コインを読み直す" onPress={() => void loadCoins()} disabled={busy} />}
+      {/* key: 日付が変わったら作り直し、前の日の回数・結果・メッセージを残さない */}
+      {canTakePhoto && <TowelPhotoEntry key={today} passedBefore={photo.passedToday} onResult={photo.onResult} />}
 
       <View style={styles.section}>
         <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>

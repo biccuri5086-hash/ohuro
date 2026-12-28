@@ -1,0 +1,1569 @@
+[
+  {
+    "id": "ig-001",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "「そろそろ入ろ」から2時間",
+    "scenes": [
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "「そろそろ入ろ」\nから2時間"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "breathe",
+        "sec": 2.2,
+        "text": "ソファと体が\n一体化してきた"
+      },
+      {
+        "bg": "yado-room",
+        "char": "phone",
+        "motion": "float",
+        "sec": 2.2,
+        "text": "立つきっかけを\n画面の中で探す"
+      },
+      {
+        "bg": "night-sky",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "入れば最高って\n知ってるのに",
+        "say": "知ってるのにね"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "よし\nあと1本だけ",
+        "say": "これで最後…"
+      }
+    ],
+    "caption": "立つだけなんです。立つだけ。\n\nいま何時間目ですか。",
+    "hashtags": [
+      "#風呂キャンセル界隈",
+      "#おふろキャンセル界隈",
+      "#お風呂あるある",
+      "#めんどくさい"
+    ],
+    "alt": "夜空の前で、紫色の丸いキャラクターがとろんとした目で沈んでいるイラスト。「そろそろ入ろ」から2時間、の文字。"
+  },
+  {
+    "id": "ig-002",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "お風呂の本体は髪を乾かす時間",
+    "scenes": [
+      {
+        "bg": "dressing",
+        "char": "yuno",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "お風呂の本体は\n髪を乾かす時間"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno-bath",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "つかるところは\nおまけみたいな物"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "出てからが\n残業なんよ"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "towel",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "頭にタオルのまま\nぼーっと10分"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno",
+        "motion": "shake",
+        "sec": 2.6,
+        "text": "しっぽもある子は\nもっと大変",
+        "say": "毛、多いよ？"
+      }
+    ],
+    "caption": "ドライヤー、だれか代わりに持っていてほしい。\n\n髪が長い人も、しっぽがある人も、毎晩おつかれさまです。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#風呂キャンセル界隈",
+      "#ドライヤー",
+      "#めんどくさい"
+    ],
+    "alt": "脱衣所に立つ、頭にタオルをのせた白いきつねのイラスト。お風呂の本体は髪を乾かす時間、の文字。"
+  },
+  {
+    "id": "ig-003",
+    "kind": "character",
+    "format": "reel",
+    "title": "紹介：ゆのすけ",
+    "scenes": [
+      {
+        "bg": "gate-night",
+        "char": "yuno",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "お風呂の前から\n頭にタオル"
+      },
+      {
+        "bg": "gate-night",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.2,
+        "text": "準備だけなら\nもうできてる"
+      },
+      {
+        "bg": "gate-night",
+        "char": "yuno",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "湯けむりから\n生まれたきつね"
+      },
+      {
+        "bg": "gate-night",
+        "char": "yuno",
+        "motion": "hop",
+        "sec": 2.2,
+        "text": "名前は\nゆのすけ",
+        "say": "よろしくね"
+      },
+      {
+        "bg": "gate-night",
+        "char": "yuno-bath",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "桶のサイズも\nぴったりです"
+      }
+    ],
+    "caption": "ゆのすけ。湯けむりから生まれた、お湯のきつねです。\n\n開発中のゲーム「おふろクエスト」の主役です。タオルは、いまのところ落としたことがありません。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#オリジナルキャラクター",
+      "#きつね",
+      "#ゆるいイラスト"
+    ],
+    "alt": "夜の湯宿の入口に立つ、頭に青い線のタオルをのせた白いきつね、ゆのすけのイラスト。"
+  },
+  {
+    "id": "ig-004",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "沸いた音から30分",
+    "scenes": [
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "お風呂が沸いた\nいい返事をした",
+        "say": "はーい！"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "あれから30分\n同じ姿勢です"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "towel",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "いまごろお湯は\nひとりで湯気"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "shake",
+        "sec": 2.4,
+        "text": "気まずくて\n近づきにくい"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "追いだきで\n仲直りしよう",
+        "say": "まだ間に合う"
+      }
+    ],
+    "caption": "返事の良さだけなら、だれにも負けません。\n\n追いだきボタンに何回助けられたことか。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#風呂キャンセル界隈",
+      "#追いだき",
+      "#お風呂"
+    ],
+    "alt": "和室で白いきつねが元気に跳ねて返事をしているイラスト。お風呂が沸いた、いい返事をした、の文字。"
+  },
+  {
+    "id": "ig-005",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "冬の脱衣所は屋外",
+    "scenes": [
+      {
+        "bg": "dressing-night",
+        "char": "kage",
+        "motion": "shake",
+        "sec": 2.2,
+        "text": "冬の脱衣所\nもはや屋外"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "kage",
+        "motion": "shake",
+        "sec": 2.2,
+        "text": "くつ下を片方\nぬいだだけで後悔"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "towel",
+        "motion": "sway",
+        "sec": 2.2,
+        "text": "お湯まで\nあと3歩"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.2,
+        "text": "その3歩が\n遠いんだなあ"
+      },
+      {
+        "bg": "dressing",
+        "char": "awamoko",
+        "motion": "pop",
+        "sec": 2.6,
+        "text": "だれか\nもこもこ貸して",
+        "say": "泡だけどいい？"
+      }
+    ],
+    "caption": "あの3歩、体感では徒歩15分。\n\n脱衣所にもこもこを置いておきたい季節です。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#冬あるある",
+      "#おふろキャンセル界隈",
+      "#めんどくさい"
+    ],
+    "alt": "夜の脱衣所で、紫色の丸いキャラクターがぷるぷる震えているイラスト。冬の脱衣所、もはや屋外、の文字。"
+  },
+  {
+    "id": "ig-006",
+    "kind": "world",
+    "format": "cards",
+    "title": "お湯わらしって？",
+    "scenes": [
+      {
+        "bg": "gate-night",
+        "char": "yuno",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "湯けむりから\n生まれる子たち"
+      },
+      {
+        "bg": "gate-night",
+        "char": "awamoko",
+        "motion": "pop",
+        "sec": 2.4,
+        "text": "その名も\n「お湯わらし」"
+      },
+      {
+        "bg": "yado-room",
+        "char": "rakkoru",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "湯宿に住んでる\n小さな住人です"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuzukapi",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "カピバラもいれば"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kuragera",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "くらげもいます\n気になる子いた？"
+      }
+    ],
+    "caption": "湯気をじっと見ていると、たまに何かの形に見えませんか。\n\nこの子たちは、開発中のゲーム「おふろクエスト」に出てくるお湯わらしです。ほかの子はプロフィールから。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#オリジナルキャラクター",
+      "#ゲーム開発",
+      "#ゆるいイラスト"
+    ],
+    "alt": "夜の湯宿の前に立つ白いきつねのイラスト。湯けむりから生まれる子たち、の文字。"
+  },
+  {
+    "id": "ig-007",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "準備OKからのスマホ",
+    "scenes": [
+      {
+        "bg": "dressing",
+        "char": "towel",
+        "motion": "pop",
+        "sec": 2.0,
+        "text": "お風呂の準備OK\nからのスマホ"
+      },
+      {
+        "bg": "dressing",
+        "char": "phone",
+        "motion": "sway",
+        "sec": 2.2,
+        "text": "通知を1つ\n見るだけの予定"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuzunyan",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "なぜかいま\n猫の動画",
+        "say": "よんだ？"
+      },
+      {
+        "bg": "dressing",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.2,
+        "text": "タオル持ったまま\n20分たった"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno",
+        "motion": "shake",
+        "sec": 2.4,
+        "text": "足先が冷えて\nやっと帰ってきた",
+        "say": "おかえり"
+      }
+    ],
+    "caption": "いちばん危険な場所は、ソファじゃなくて脱衣所かもしれない。\n\n猫はかわいかったです。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#風呂キャンセル界隈",
+      "#スマホ見すぎ",
+      "#猫"
+    ],
+    "alt": "明るい脱衣所に置かれたタオルのイラスト。お風呂の準備OKからのスマホ、の文字。"
+  },
+  {
+    "id": "ig-008",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "入る前と入ったあと",
+    "scenes": [
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "入る前\n「めんどくさい」"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno-bath",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "湯船の中\n「出たくない」"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "出たあと\n「よかった〜」"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "つぎの日\n「めんどくさい」"
+      },
+      {
+        "bg": "night-sky",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "記憶だけ毎晩\n洗い流してる",
+        "say": "きれいさっぱり"
+      }
+    ],
+    "caption": "きのうの「よかった〜」は、どこへ行ったんでしょうね。\n\n毎日、初対面の気持ちでお風呂と向き合っています。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#おふろキャンセル界隈",
+      "#風呂キャンセル界隈",
+      "#お風呂"
+    ],
+    "alt": "夜空の前で、眠そうな紫色の丸いキャラクターが沈んでいるイラスト。入る前「めんどくさい」、の文字。"
+  },
+  {
+    "id": "ig-009",
+    "kind": "character",
+    "format": "reel",
+    "title": "紹介：あわもこ",
+    "scenes": [
+      {
+        "bg": "dressing",
+        "char": "awamoko",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "ひつじ？\nいいえ、泡です"
+      },
+      {
+        "bg": "dressing",
+        "char": "awamoko",
+        "motion": "hop",
+        "sec": 2.2,
+        "text": "名前は\nあわもこ"
+      },
+      {
+        "bg": "dressing",
+        "char": "awamoko",
+        "motion": "sway",
+        "sec": 2.2,
+        "text": "顔のまわり\nほぼ泡です"
+      },
+      {
+        "bg": "dressing",
+        "char": "awamoko",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "なでたら手が\n洗えそう"
+      },
+      {
+        "bg": "dressing",
+        "char": "awamoko",
+        "motion": "shake",
+        "sec": 2.4,
+        "text": "ふわふわ…\nしゅわしゅわ？",
+        "say": "もこもこ！"
+      }
+    ],
+    "caption": "泡のお湯わらし、あわもこ。\n\nシャンプーがうまく泡立った日は、ちょっとだけこの子に近づけた気がします。開発中のゲームのキャラです。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#オリジナルキャラクター",
+      "#もこもこ",
+      "#ゆるいイラスト"
+    ],
+    "alt": "もこもこの泡に包まれて笑っている、ひつじのようなキャラクター、あわもこのイラスト。"
+  },
+  {
+    "id": "ig-010",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "朝入ればいい、を信じた夜",
+    "scenes": [
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "「朝入ればいい」\nを信じた夜"
+      },
+      {
+        "bg": "night-sky",
+        "char": "phone",
+        "motion": "pop",
+        "sec": 2.4,
+        "text": "アラームを\n30分早くした"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "翌朝\nふつうに二度寝"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "きのうの自分\n人を信じすぎ"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "早起きの自分は\n伝説の生き物",
+        "say": "見たことない"
+      }
+    ],
+    "caption": "夜の自分は、朝の自分をやたら高く評価している。\n\n会ったこともないのに。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#朝風呂",
+      "#二度寝",
+      "#風呂キャンセル界隈"
+    ],
+    "alt": "夜空の前でゆらゆら揺れる紫色の丸いキャラクターのイラスト。「朝入ればいい」を信じた夜、の文字。"
+  },
+  {
+    "id": "ig-011",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "座ったら終わり",
+    "scenes": [
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "hop",
+        "sec": 2.2,
+        "text": "帰ってすぐなら\n入れてた"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.2,
+        "text": "一回だけ\n座ってしまった"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "breathe",
+        "sec": 2.2,
+        "text": "床が\n離してくれない"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.2,
+        "text": "かばんもまだ\n肩にいる"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "hop",
+        "sec": 2.8,
+        "text": "立てたら優勝\n座ってても準優勝",
+        "say": "表彰しよう"
+      }
+    ],
+    "caption": "玄関からお風呂場まで、座れる場所が多すぎる。\n\n今日も帰ってきただけでえらい。準優勝、おめでとうございます。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#おふろキャンセル界隈",
+      "#仕事終わり",
+      "#めんどくさい"
+    ],
+    "alt": "和室で紫色の丸いキャラクターがぴょんと跳ねているイラスト。帰ってすぐなら入れてた、の文字。"
+  },
+  {
+    "id": "ig-012",
+    "kind": "world",
+    "format": "reel",
+    "title": "かげの精、頭にタオル",
+    "scenes": [
+      {
+        "bg": "town",
+        "char": "kage-big",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "夜の町に\nあやしいもくもく"
+      },
+      {
+        "bg": "town",
+        "char": "kage-big",
+        "motion": "shake",
+        "sec": 2.2,
+        "text": "水を汚す\n「かげの精」"
+      },
+      {
+        "bg": "town",
+        "char": "yuno",
+        "motion": "shake",
+        "sec": 2.2,
+        "text": "町はお風呂\nどころじゃない"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "……ん？\n頭にタオル？"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sway",
+        "sec": 2.6,
+        "text": "もしかして\n入りたい？",
+        "say": "…べつに"
+      }
+    ],
+    "caption": "町を困らせている「かげの精」。よく見ると、頭にタオルをのせている子がいます。\n\nどんな気持ちなんでしょう。開発中のゲームの、敵キャラのお話でした。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#オリジナルキャラクター",
+      "#ゲーム開発",
+      "#ゆるいイラスト"
+    ],
+    "alt": "夜の温泉町の上に浮かぶ、角の生えた紫色の雲のようなキャラクターのイラスト。"
+  },
+  {
+    "id": "ig-013",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "お風呂の前に立ちはだかる敵",
+    "scenes": [
+      {
+        "bg": "dungeon",
+        "char": "kage-big",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "お風呂の前に\n立ちはだかる敵"
+      },
+      {
+        "bg": "dungeon",
+        "char": "kage",
+        "motion": "pop",
+        "sec": 2.4,
+        "text": "第1の敵\nメイク落とし"
+      },
+      {
+        "bg": "dungeon",
+        "char": "kage",
+        "motion": "shake",
+        "sec": 2.4,
+        "text": "第2の敵\nコンタクト外し"
+      },
+      {
+        "bg": "dungeon",
+        "char": "kage",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "第3の敵\nパジャマの捜索"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno-bath",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "奥にいたのは\n敵じゃなくて湯船",
+        "say": "味方だよ"
+      }
+    ],
+    "caption": "たどり着く前の道のりが長い。もうダンジョンと呼んでいいと思う。\n\n…と思って、お風呂を冒険にするゲームをつくっています。開発中です。プロフィールから。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#風呂キャンセル界隈",
+      "#おふろクエスト",
+      "#個人開発"
+    ],
+    "alt": "ダンジョンの扉の前に浮かぶ、角の生えた紫色の雲のキャラクターのイラスト。お風呂の前に立ちはだかる敵、の文字。"
+  },
+  {
+    "id": "ig-014",
+    "kind": "character",
+    "format": "cards",
+    "title": "紹介：みずはね",
+    "scenes": [
+      {
+        "bg": "night-sky",
+        "char": "mizuhane",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "髪の先まで\nちゃぷちゃぷ"
+      },
+      {
+        "bg": "night-sky",
+        "char": "mizuhane",
+        "motion": "pop",
+        "sec": 2.4,
+        "text": "名前は\nみずはね"
+      },
+      {
+        "bg": "night-sky",
+        "char": "mizuhane",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "水属性の\nお湯わらしです"
+      },
+      {
+        "bg": "night-sky",
+        "char": "yuno",
+        "motion": "shake",
+        "sec": 2.4,
+        "text": "水なのに\n「お湯」わらし？"
+      },
+      {
+        "bg": "night-sky",
+        "char": "mizuhane",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "細かいことは\n水に流そう",
+        "say": "ぱしゃっ"
+      }
+    ],
+    "caption": "名前の矛盾には、つくっている側も気づいています。\n\n水のお湯わらし、みずはね。開発中のゲームのキャラです。水に流してください。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#オリジナルキャラクター",
+      "#水彩風",
+      "#ゆるいイラスト"
+    ],
+    "alt": "水しぶきに囲まれて浮かぶ、青い髪に白い花をつけたキャラクター、みずはねのイラスト。"
+  },
+  {
+    "id": "ig-015",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "脳内会議",
+    "scenes": [
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "入る？寝る？\n脳内会議スタート"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "「今日はもう\n寝ましょうよ」",
+        "say": "眠い派です"
+      },
+      {
+        "bg": "night-sky",
+        "char": "yuno",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "「せめて髪だけ」\n「逆に大変では」",
+        "say": "洗いたい派"
+      },
+      {
+        "bg": "night-sky",
+        "char": "phone",
+        "motion": "breathe",
+        "sec": 2.2,
+        "text": "全員スマホを\n見はじめる"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "本日の結論\n「また後日」"
+      }
+    ],
+    "caption": "議長も自分、反対派も自分。\n\n会議をしていた時間で、たぶん髪は洗えた。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#めんどくさい",
+      "#おふろキャンセル界隈",
+      "#脳内会議"
+    ],
+    "alt": "夜空の前にぽんと現れた紫色の丸いキャラクターのイラスト。入る？寝る？脳内会議スタート、の文字。"
+  },
+  {
+    "id": "ig-016",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "シャンプーしたっけ問題",
+    "scenes": [
+      {
+        "bg": "dressing",
+        "char": "yuno-bath",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "シャンプー\nもうしたっけ？"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno-bath",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "考えごとしてたら\n記憶がない"
+      },
+      {
+        "bg": "dressing",
+        "char": "awamoko",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "念のため\nもう1回"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno-bath",
+        "motion": "shake",
+        "sec": 2.4,
+        "text": "で、いまのは\nどっちのボトル？"
+      },
+      {
+        "bg": "dressing",
+        "char": "awamoko",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "今夜の髪だけ\n念入りすぎる",
+        "say": "泡、追加する？"
+      }
+    ],
+    "caption": "ポンプを押した記憶はある。どっちのポンプかの記憶がない。\n\nお風呂の中って、なんであんなに考えごとが進むんでしょう。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#シャンプー",
+      "#お風呂",
+      "#ゆるいイラスト"
+    ],
+    "alt": "木の桶のお風呂に入った白いきつねが、ぼんやりしているイラスト。シャンプーもうしたっけ？の文字。"
+  },
+  {
+    "id": "ig-017",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "あと1本が長い",
+    "scenes": [
+      {
+        "bg": "night-sky",
+        "char": "phone",
+        "motion": "float",
+        "sec": 2.2,
+        "text": "「あと1本だけ」\nの1本が長い"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "breathe",
+        "sec": 2.2,
+        "text": "3分のつもりが\n48分の完全版"
+      },
+      {
+        "bg": "night-sky",
+        "char": "phone",
+        "motion": "hop",
+        "sec": 2.2,
+        "text": "おすすめ欄が\n空気を読まない"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.2,
+        "text": "完全版にも\n後編があった"
+      },
+      {
+        "bg": "night-sky",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.6,
+        "text": "後編はお風呂の\nあとの楽しみに",
+        "say": "先に行ってるね"
+      }
+    ],
+    "caption": "再生時間を見てから押せばいいのに、見ないふりをして押している。\n\n「あと1本だけ」の夜を、ゆるい冒険に変えたくてゲームをつくっています。開発中です。プロフィールから。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#風呂キャンセル界隈",
+      "#動画見すぎ",
+      "#おふろクエスト"
+    ],
+    "alt": "夜空にふわふわ浮かぶスマートフォンのイラスト。「あと1本だけ」の1本が長い、の文字。"
+  },
+  {
+    "id": "ig-018",
+    "kind": "character",
+    "format": "cards",
+    "title": "紹介：ゆずかぴとゆずにゃん",
+    "scenes": [
+      {
+        "bg": "gate-night",
+        "char": "yuzukapi",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "のぞいたら\nもう入ってた"
+      },
+      {
+        "bg": "gate-night",
+        "char": "yuzukapi",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "ゆずかぴです\nおじゃましてます",
+        "say": "ふぅ…"
+      },
+      {
+        "bg": "gate-night",
+        "char": "yuzunyan",
+        "motion": "pop",
+        "sec": 2.4,
+        "text": "こちらは\nゆずにゃん"
+      },
+      {
+        "bg": "gate-night",
+        "char": "yuzunyan",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "頭のゆず\n落ちそうで落ちない"
+      },
+      {
+        "bg": "gate-night",
+        "char": "yuzukapi",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "ゆずを見たら\n思い出してね"
+      }
+    ],
+    "caption": "ゆずかぴは、タオルをのせてもう入っています。ゆずにゃんは、ゆずをのせています。\n\n頭に何かのせがちな世界です。開発中のゲームのキャラより。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#オリジナルキャラクター",
+      "#カピバラ",
+      "#ゆず湯"
+    ],
+    "alt": "岩のお風呂にゆずと一緒につかる、頭にタオルをのせたカピバラのキャラクター、ゆずかぴのイラスト。"
+  },
+  {
+    "id": "ig-019",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "お先にどうぞ合戦",
+    "scenes": [
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "「お先にどうぞ」\nの応酬がはじまる"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "「いやいや\nそちらこそ」"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "やさしさの形をした\n時間かせぎ"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "ゆずり合って\nもう23時"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuzukapi",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "一番風呂は\nカピバラでした",
+        "say": "いいお湯です"
+      }
+    ],
+    "caption": "家族でも同居人でも起こる、世界一やさしい押しつけ合い。\n\nこのときだけ、みんな礼儀正しい。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#家族あるある",
+      "#おふろキャンセル界隈",
+      "#お風呂"
+    ],
+    "alt": "和室でゆらゆら揺れる白いきつねのイラスト。「お先にどうぞ」の応酬がはじまる、の文字。"
+  },
+  {
+    "id": "ig-020",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "外出てないから実質セーフ",
+    "scenes": [
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "今日は外に\n出てないから…"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "実質セーフ\nという理論"
+      },
+      {
+        "bg": "yado-room",
+        "char": "phone",
+        "motion": "sway",
+        "sec": 2.2,
+        "text": "この理論\n先週も使った"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "判決\n「おまかせします」",
+        "say": "とんとん"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "そういう日も\nあるよね"
+      }
+    ],
+    "caption": "裁判長がきつねだったので、わりとゆるめの判決が出ました。\n\nそういう日もある。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#風呂キャンセル界隈",
+      "#休日の過ごし方",
+      "#めんどくさい"
+    ],
+    "alt": "和室でゆっくり呼吸する紫色の丸いキャラクターのイラスト。今日は外に出てないから、の文字。"
+  },
+  {
+    "id": "ig-021",
+    "kind": "world",
+    "format": "cards",
+    "title": "水・お湯・泡、いちばん強いのは",
+    "scenes": [
+      {
+        "bg": "dungeon",
+        "char": "yuno",
+        "motion": "pop",
+        "sec": 2.4,
+        "text": "水・お湯・泡\nいちばん強いのは"
+      },
+      {
+        "bg": "dungeon",
+        "char": "mizuhane",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "水は\n泡を流す",
+        "say": "ざばーん"
+      },
+      {
+        "bg": "dungeon",
+        "char": "awamoko",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "泡は\nお湯を包む",
+        "say": "もこもこ"
+      },
+      {
+        "bg": "dungeon",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "お湯は\n水を温める",
+        "say": "ぽかぽか"
+      },
+      {
+        "bg": "dungeon",
+        "char": "awamoko",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "ぐるっと回って\n決着つかず"
+      }
+    ],
+    "caption": "じゃんけんみたいな三すくみです。言われてみれば、お風呂場でも毎日この戦いが起きている。\n\nおためしバトルで遊べます。開発中です。プロフィールから。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#ゲーム開発",
+      "#個人開発",
+      "#オリジナルキャラクター"
+    ],
+    "alt": "ダンジョンの扉の前に立つ白いきつねのイラスト。水・お湯・泡、いちばん強いのは、の文字。"
+  },
+  {
+    "id": "ig-022",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "きりのいい時間が来ない",
+    "scenes": [
+      {
+        "bg": "night-sky",
+        "char": "yuno",
+        "motion": "hop",
+        "sec": 2.2,
+        "text": "21時になったら\n入ると決めた"
+      },
+      {
+        "bg": "night-sky",
+        "char": "phone",
+        "motion": "breathe",
+        "sec": 2.2,
+        "text": "21時3分\nもう、きりが悪い"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sway",
+        "sec": 2.2,
+        "text": "次は22時\nちょうどで行こう"
+      },
+      {
+        "bg": "night-sky",
+        "char": "phone",
+        "motion": "shake",
+        "sec": 2.2,
+        "text": "22時1分\nおしい"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.6,
+        "text": "きりのいい時間\n一瞬すぎない？",
+        "say": "つぎ23時ね"
+      }
+    ],
+    "caption": "00分になった瞬間に動かないといけないルール、だれが決めたんでしょう。\n\n21時3分も、けっこういい時間だと思う。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#風呂キャンセル界隈",
+      "#めんどくさい",
+      "#夜ふかし"
+    ],
+    "alt": "夜空の前でぴょんと跳ねる白いきつねのイラスト。21時になったら入ると決めた、の文字。"
+  },
+  {
+    "id": "ig-023",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "入るまで長い、入ると出ない",
+    "scenes": [
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "入るまでが長い\n入ると出てこない"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "shake",
+        "sec": 2.4,
+        "text": "あんなに\nしぶってたのに"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno-bath",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "いまはもう\nここに住みたい",
+        "say": "表札つける？"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "towel",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "外が寒くて\n出る理由がない"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno-bath",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "入口も出口も\nむずかしい場所"
+      }
+    ],
+    "caption": "入る前の自分に「出たくなくなるよ」と教えても、絶対に信じない。\n\nお風呂の出入り口には、見えない段差がある。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#お風呂",
+      "#おふろキャンセル界隈",
+      "#冬あるある"
+    ],
+    "alt": "夜空の前で沈んでいく紫色の丸いキャラクターのイラスト。入るまでが長い、入ると出てこない、の文字。"
+  },
+  {
+    "id": "ig-024",
+    "kind": "character",
+    "format": "reel",
+    "title": "紹介：あさひぎつね",
+    "scenes": [
+      {
+        "bg": "yado-room",
+        "char": "asahigitsune",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "おでこに\nお日さまマーク"
+      },
+      {
+        "bg": "yado-room",
+        "char": "asahigitsune",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "朝いちばんの\n湯けむり生まれ"
+      },
+      {
+        "bg": "yado-room",
+        "char": "asahigitsune",
+        "motion": "hop",
+        "sec": 2.2,
+        "text": "名前は\nあさひぎつね",
+        "say": "おはよ〜"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "hop",
+        "sec": 2.2,
+        "text": "ゆのすけの\n親友です",
+        "say": "そうなんです"
+      },
+      {
+        "bg": "yado-room",
+        "char": "asahigitsune",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "ぽかぽかの\nのんびり屋さん"
+      }
+    ],
+    "caption": "ゆのすけの親友、あさひぎつね。朝いちばんの湯けむりから生まれた、ぽかぽかのんびり屋です。\n\n朝が苦手な側からすると、まぶしい。開発中のゲームのキャラです。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#オリジナルキャラクター",
+      "#きつね",
+      "#ゆるいイラスト"
+    ],
+    "alt": "おでこに太陽の模様があり、前足をあげて笑うきつねのキャラクター、あさひぎつねのイラスト。"
+  },
+  {
+    "id": "ig-025",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "「入る」の中身は11工程",
+    "scenes": [
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "shake",
+        "sec": 2.4,
+        "text": "「お風呂に入る」\n実は11工程ある"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "立つ、服を探す\nお湯をためる"
+      },
+      {
+        "bg": "dressing",
+        "char": "awamoko",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "髪、顔、体を洗う\nつかる、ふく"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "towel",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "塗る、乾かす\n歯もみがく"
+      },
+      {
+        "bg": "night-sky",
+        "char": "yuno",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "「入る」の一言で\nすむ量じゃない",
+        "say": "おつかれさま"
+      }
+    ],
+    "caption": "数えてみたら11個ありました。まだある気もします。\n\nめんどくさいのは、ちゃんと量が多いから。あなたの家は何工程ですか。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#風呂キャンセル界隈",
+      "#めんどくさい",
+      "#ひとり暮らしあるある"
+    ],
+    "alt": "夜空の前で震える紫色の丸いキャラクターのイラスト。「お風呂に入る」実は11工程ある、の文字。"
+  },
+  {
+    "id": "ig-026",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "アイスのために入る",
+    "scenes": [
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "hop",
+        "sec": 2.2,
+        "text": "アイスのために\nお風呂に入る"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.2,
+        "text": "動機が不純？\n作戦と呼んで"
+      },
+      {
+        "bg": "dressing",
+        "char": "yuno-bath",
+        "motion": "float",
+        "sec": 2.2,
+        "text": "冷凍庫で\n待っててくれ",
+        "say": "バニラ…"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "yuno",
+        "motion": "shake",
+        "sec": 2.0,
+        "text": "……あれ\nない"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "kage",
+        "motion": "pop",
+        "sec": 2.6,
+        "text": "きのう食べたの\n忘れてた",
+        "say": "おいしかった"
+      }
+    ],
+    "caption": "ごほうびの在庫確認は、入る前に。\n\nお風呂あがりの一口め、何派ですか。アイス、牛乳、麦茶。",
+    "hashtags": [
+      "#お風呂上がり",
+      "#アイス",
+      "#お風呂あるある",
+      "#ゆるいイラスト"
+    ],
+    "alt": "和室でうれしそうに跳ねる白いきつねのイラスト。アイスのためにお風呂に入る、の文字。"
+  },
+  {
+    "id": "ig-027",
+    "kind": "aruaru",
+    "format": "cards",
+    "title": "休日はいつでも入れる",
+    "scenes": [
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "休みの日は\nいつでも入れる"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "昼\n「まだ明るいし」"
+      },
+      {
+        "bg": "yado-room",
+        "char": "kage",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "夕方\n「ごはんが先か」"
+      },
+      {
+        "bg": "night-sky",
+        "char": "kage",
+        "motion": "sink",
+        "sec": 2.4,
+        "text": "夜\n「平日と同じだ」"
+      },
+      {
+        "bg": "night-sky",
+        "char": "yuno",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "「いつでも」って\n何時のこと？",
+        "say": "さあ…"
+      }
+    ],
+    "caption": "昼のお風呂、最高なのは知っている。\n\n知っているまま、日が暮れました。",
+    "hashtags": [
+      "#お風呂あるある",
+      "#休日の過ごし方",
+      "#おふろキャンセル界隈",
+      "#昼風呂"
+    ],
+    "alt": "和室でゆらゆら揺れる白いきつねのイラスト。休みの日はいつでも入れる、の文字。"
+  },
+  {
+    "id": "ig-028",
+    "kind": "world",
+    "format": "reel",
+    "title": "からっぽの湯宿に置いてみた",
+    "scenes": [
+      {
+        "bg": "yado-room",
+        "char": "coin",
+        "motion": "breathe",
+        "sec": 2.0,
+        "text": "からっぽの\n湯宿のお部屋"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuzunyan",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "ゆずにゃんを\n置いてみた"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "ゆのすけも\n置いてみた"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuzukapi",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "ゆずかぴも…\nお風呂ごと来た"
+      },
+      {
+        "bg": "yado-room",
+        "char": "awamoko",
+        "motion": "shake",
+        "sec": 2.6,
+        "text": "家具の場所\n残ってる？",
+        "say": "つめて〜"
+      }
+    ],
+    "caption": "家具を飾る部屋のはずが、住人でいっぱいになりました。\n\n部屋づくりのおためし版は、いまでもさわれます。開発中です。プロフィールから。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#ゲーム開発",
+      "#個人開発",
+      "#部屋づくり"
+    ],
+    "alt": "木の床の湯宿の部屋に、コインが1枚だけあるイラスト。からっぽの湯宿のお部屋、の文字。"
+  },
+  {
+    "id": "ig-029",
+    "kind": "aruaru",
+    "format": "reel",
+    "title": "お風呂あがりの無敵タイム",
+    "scenes": [
+      {
+        "bg": "yado-room",
+        "char": "yuno-cape",
+        "motion": "pop",
+        "sec": 2.2,
+        "text": "お風呂あがりの\n無敵タイム"
+      },
+      {
+        "bg": "yado-room",
+        "char": "yuno-cape",
+        "motion": "sway",
+        "sec": 2.2,
+        "text": "今日の用事\n全部終わった顔"
+      },
+      {
+        "bg": "night-sky",
+        "char": "yuno-cape",
+        "motion": "hop",
+        "sec": 2.2,
+        "text": "あとはもう\n寝るだけだ〜",
+        "say": "かんぺき"
+      },
+      {
+        "bg": "night-sky",
+        "char": "yuno-cape",
+        "motion": "breathe",
+        "sec": 1.8,
+        "text": "…………"
+      },
+      {
+        "bg": "dressing-night",
+        "char": "kage",
+        "motion": "pop",
+        "sec": 2.6,
+        "text": "歯みがき\n忘れてない？",
+        "say": "よばれた？"
+      }
+    ],
+    "caption": "布団に入ってから思い出すの、なんなんでしょうね。\n\n洗面所、さっき通ったのに。",
+    "hashtags": [
+      "#お風呂上がり",
+      "#お風呂あるある",
+      "#寝る前",
+      "#歯みがき"
+    ],
+    "alt": "緑色のケープを着た白いきつねが、得意げに立っているイラスト。お風呂あがりの無敵タイム、の文字。"
+  },
+  {
+    "id": "ig-030",
+    "kind": "character",
+    "format": "cards",
+    "title": "紹介：ひのまる・いしころり・ほたるび",
+    "scenes": [
+      {
+        "bg": "dressing",
+        "char": "hinomaru",
+        "motion": "pop",
+        "sec": 2.4,
+        "text": "こうらかと思ったら\n樽でした"
+      },
+      {
+        "bg": "dressing",
+        "char": "hinomaru",
+        "motion": "hop",
+        "sec": 2.4,
+        "text": "かめの\nひのまるです"
+      },
+      {
+        "bg": "dungeon",
+        "char": "ishikorori",
+        "motion": "breathe",
+        "sec": 2.4,
+        "text": "岩みたいな子は\nいしころり"
+      },
+      {
+        "bg": "night-sky",
+        "char": "hotarubi",
+        "motion": "float",
+        "sec": 2.4,
+        "text": "ぽわっと光る子は\nほたるび"
+      },
+      {
+        "bg": "yado-room",
+        "char": "hinomaru",
+        "motion": "sway",
+        "sec": 2.4,
+        "text": "つれて帰るなら\nどの子？"
+      }
+    ],
+    "caption": "樽のかめ、岩のけもの、ほたる。並べると、温泉旅館の庭みたいです。\n\n気になる子がいたら、名前だけでも覚えて帰ってください。開発中です。プロフィールから。",
+    "hashtags": [
+      "#おふろクエスト",
+      "#オリジナルキャラクター",
+      "#かめ",
+      "#ゆるいイラスト"
+    ],
+    "alt": "木の樽をこうらのように背負った緑色のかめのキャラクター、ひのまるのイラスト。"
+  }
+]
