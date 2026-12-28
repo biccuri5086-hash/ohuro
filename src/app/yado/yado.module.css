@@ -1167,6 +1167,16 @@
   font-size: 14px;
 }
 
+/* 特典は無料のアプリ内アイテムで、購入・課金が条件でないことの注記（Issue #302） */
+.freeNote {
+  margin: 10px auto 0;
+  max-width: 34em;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #d3d9ff;
+}
+
 .milestoneLead {
   margin: 22px 0 0;
   text-align: center;

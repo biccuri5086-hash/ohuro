@@ -16,6 +16,7 @@ import { InlineCta } from "@/components/lp2/Cta";
 import { TRIAL_LINKS } from "@/components/lp2/config";
 import { BG, CHAR, PROP, LOGO_WORDMARK } from "@/components/lp2/assets";
 import { Ph } from "@/components/lp2/Ph";
+import { BONUS_FREE_ITEM_NOTE } from "@/lib/lp/bonus-copy";
 import { Portrait } from "@/components/lp2/battle/art";
 import s from "./yado.module.css";
 
@@ -437,6 +438,9 @@ export default function YadoLp() {
             <span className={s.nb}>ぽかぽかのんびり屋。</span>
             <b>お湯属性</b>
           </p>
+          <p className={s.freeNote}>
+            <Ph t={BONUS_FREE_ITEM_NOTE} />
+          </p>
           <p className={s.milestoneLead}>
             <Ph t="登録が増えると、おまけが増える予定です" />
           </p>
@@ -481,7 +485,7 @@ export default function YadoLp() {
           <details className={s.moreNote}>
             <summary>人数の数え方・受け取り方</summary>
             <p className={s.noteLight}>
-              <Ph t="人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です。特典もおまけも、登録したメールアドレスで受け取る予定です（配信停止・登録データの削除をした方は受け取れません）。" />
+              <Ph t="人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です。特典もおまけも、登録したメールアドレスで受け取る予定です（メールの配信停止・登録データの削除をした方は受け取れません）。" />
             </p>
           </details>
         </div>

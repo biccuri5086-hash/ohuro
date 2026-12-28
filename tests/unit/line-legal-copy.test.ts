@@ -1,0 +1,225 @@
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement, type ComponentType } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LineAddFriendView } from "@/components/lp/LineAddFriend";
+import { LINE_ADD_FRIEND_COPY } from "@/lib/line/copy";
+import { BONUS_EMAIL_STOP_NOTE, BONUS_FREE_ITEM_NOTE, bonusNotifyNote } from "@/lib/lp/bonus-copy";
+
+// LINE の導線・プライバシーポリシー・LP の特典の注記の確認（Issue #302）。
+// 法務の確認（個人情報保護法・景品表示法）の代わりではない。文言の「必須項目がある」「断定表現がない」を機械的に守るためのテスト。
+// 見た目の確認は PR のスクリーンショットで行う。
+
+const COMMON = "https://lin.ee/common-test"; // テスト用（実在する友だち追加 URL ではない）
+
+// 効果・特典・結果を断定する言い回し（CLAUDE.md 0 章・3 章 13）。LP・ポリシー・LINE の文言のどこにも出さない
+const ASSERTIVE_WORDS = ["必ず", "確実", "間違いなく", "絶対", "効果", "医学", "科学", "治る", "治り", "証明します", "保証"];
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
+  vi.doUnmock("next/image");
+});
+
+async function renderPrivacy(env: Record<string, string>) {
+  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+  vi.resetModules();
+  const mod = await import("@/app/privacy/page");
+  return renderToStaticMarkup(mod.default());
+}
+
+function text(html: string): string {
+  return html.replace(/<[^>]+>/g, "");
+}
+
+describe("LINE の注記（ボタンの近く）", () => {
+  it("相談役の指定の文言を含み、メール登録とは別の手続きと、特典のご案内（予定）に触れる", () => {
+    expect(LINE_ADD_FRIEND_COPY.note).toContain("リリース時のお知らせをお送りします（不要な場合はいつでもブロックできます）");
+    expect(LINE_ADD_FRIEND_COPY.note).toContain("メール登録とは別の手続き");
+    expect(LINE_ADD_FRIEND_COPY.note).toContain("特典のご案内");
+    expect(LINE_ADD_FRIEND_COPY.note).toContain("予定");
+    expect(LINE_ADD_FRIEND_COPY.note).toContain("（仮）");
+  });
+  it("注記はボタンの直後に出る", () => {
+    const html = renderToStaticMarkup(createElement(LineAddFriendView, { url: COMMON }));
+    expect(html.indexOf(LINE_ADD_FRIEND_COPY.button)).toBeGreaterThan(-1);
+    expect(html.indexOf("リリース時のお知らせをお送りします")).toBeGreaterThan(html.indexOf(LINE_ADD_FRIEND_COPY.button));
+  });
+  it("注記に、断定表現・特典の中身・課金等の条件の言い切りがない", () => {
+    const all = Object.values(LINE_ADD_FRIEND_COPY).join("\n");
+    for (const word of ASSERTIVE_WORDS) expect(all, word).not.toContain(word);
+    // 特典の中身・条件は LP の注記（bonus-copy）に合わせ、LINE の注記では書かない。「条件なし」とも書かない
+    for (const word of ["プレゼント", "ガチャ", "あさひぎつね", "条件はありません", "課金等", "無料"]) expect(all, word).not.toContain(word);
+  });
+});
+
+describe("特典の注記（トップページ・/yado・/yado2 で共通）", () => {
+  it("特典が無料のアプリ内のゲームアイテムで、購入や課金は条件でない", () => {
+    expect(BONUS_FREE_ITEM_NOTE).toContain("無料のアプリ内のゲームアイテム");
+    expect(BONUS_FREE_ITEM_NOTE).toContain("購入や課金は、特典の条件ではありません");
+  });
+  it("受け取れない場合の注記は、メールについてだけ書く（LINE のブロックの扱いは書かない。D-302-2 は提案のため）", () => {
+    expect(BONUS_EMAIL_STOP_NOTE).toContain("メールの配信停止・登録データの削除をした方は受け取れません");
+    for (const note of [BONUS_EMAIL_STOP_NOTE, bonusNotifyNote(true), bonusNotifyNote(false), BONUS_FREE_ITEM_NOTE]) {
+      expect(note).not.toContain("ブロック");
+    }
+  });
+  it("受け取りの案内は、LINE を出していないときは「メールで」、出しているときは「メールまたは LINE で」", () => {
+    expect(bonusNotifyNote(false)).toBe("特典の内容・受け取りの条件・方法は、公開時にメールでお知らせします。内容は変更する場合があります。");
+    expect(bonusNotifyNote(true)).toBe("特典の内容・受け取りの条件・方法は、公開時にメールまたは LINE でお知らせします。内容は変更する場合があります。");
+  });
+  it("断定表現・確約の言い方がない", () => {
+    const all = [BONUS_FREE_ITEM_NOTE, BONUS_EMAIL_STOP_NOTE, bonusNotifyNote(true), bonusNotifyNote(false)].join("\n");
+    for (const word of [...ASSERTIVE_WORDS, "もらえます", "今だけ", "期間限定", "追加条件なし", "条件なし"]) expect(all, word).not.toContain(word);
+  });
+  it("トップページ・/yado・/yado2 が、この共通の文言を使っている", () => {
+    const home = readFileSync("src/app/page.tsx", "utf8");
+    for (const word of ["BONUS_FREE_ITEM_NOTE", "BONUS_EMAIL_STOP_NOTE", "bonusNotifyNote(lineEnabled)", "isLineAddFriendEnabled()"]) {
+      expect(home, word).toContain(word);
+    }
+    for (const path of ["src/app/yado/page.tsx", "src/app/yado2/page.tsx"]) {
+      const page = readFileSync(path, "utf8");
+      expect(page, path).toContain("BONUS_FREE_ITEM_NOTE");
+      expect(page, path).toContain("（メールの配信停止・登録データの削除をした方は受け取れません）");
+      // 配信停止・削除の注記は、「メールの」を付けずに書かない
+      expect(page, path).not.toMatch(/[^ルの]配信停止・登録データの削除をした方は受け取れません/);
+    }
+  });
+});
+
+describe("トップページ（/）の描画", () => {
+  async function renderHome(env: Record<string, string>) {
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    vi.resetModules();
+    vi.doMock("next/image", () => ({
+      default: (props: { alt?: string }) => createElement("img", { alt: props.alt ?? "" }),
+    }));
+    const mod = (await import("@/app/page")) as { default: ComponentType };
+    return renderToStaticMarkup(createElement(mod.default));
+  }
+
+  it("LINE の URL が未設定: 「メールで」とだけ書き、LINE の語を出さない。無料のゲームアイテムの注記がある", async () => {
+    const html = await renderHome({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: "" });
+    const t = text(html);
+    expect(t).toContain(bonusNotifyNote(false));
+    expect(t).not.toContain("メールまたは LINE");
+    expect(t).not.toContain("LINE");
+    expect(t).toContain(BONUS_FREE_ITEM_NOTE);
+    expect(t).toContain(BONUS_EMAIL_STOP_NOTE);
+  });
+
+  it("LINE の URL を設定: 受け取りの案内が「メールまたは LINE で」になる。配信停止の注記はメールのまま、LINE のブロックの扱いは書かない", async () => {
+    const html = await renderHome({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON });
+    const t = text(html);
+    expect(t).toContain(bonusNotifyNote(true));
+    expect(t).not.toContain(bonusNotifyNote(false));
+    expect(t).toContain(BONUS_EMAIL_STOP_NOTE);
+    expect(t).not.toContain("ブロック");
+  });
+
+  it("特典の注記は、公開前の確約にならないよう「予定」「変更する場合があります」を保つ（ページ内に 2 か所とも）", async () => {
+    const t = text(await renderHome({}));
+    expect(t.split(BONUS_FREE_ITEM_NOTE).length - 1).toBe(2);
+    expect(t).toContain("特典の内容は変更する場合があります。");
+  });
+
+  it("運営者と連絡先が未設定のときは、フッターに出さない。両方あるときだけ出す", async () => {
+    const off = text(await renderHome({ OPERATOR_NAME: "", OPERATOR_CONTACT: "" }));
+    expect(off).not.toContain("運営：");
+    expect(off).not.toContain("お問い合わせ：");
+    // 片方だけのときも出さない（/yado と同じ）
+    const onlyName = text(await renderHome({ OPERATOR_NAME: "テスト運営者", OPERATOR_CONTACT: "" }));
+    expect(onlyName).not.toContain("運営：");
+    const on = text(await renderHome({ OPERATOR_NAME: "テスト運営者", OPERATOR_CONTACT: "test-contact" }));
+    expect(on).toContain("運営：テスト運営者");
+    expect(on).toContain("お問い合わせ：test-contact");
+    // プライバシーポリシーへのリンクは、これまでどおり出る
+    expect(on).toContain("プライバシーポリシー");
+  });
+
+  it("効果・結果を断定する表現がない", async () => {
+    const t = text(await renderHome({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON }));
+    for (const word of ASSERTIVE_WORDS) expect(t, word).not.toContain(word);
+  });
+});
+
+describe("LP のソース（/yado・/yado2・トップ）に、効果・結果を断定する表現がない", () => {
+  it("読み上げ用の見出しも含め、断定表現を使っていない", () => {
+    const sources = ["src/app/page.tsx", "src/app/yado/page.tsx", "src/app/yado2/page.tsx", "src/components/lp/Tracking.tsx", "src/lib/lp/bonus-copy.ts"];
+    for (const path of sources) {
+      const body = readFileSync(path, "utf8")
+        // コメント行は、禁止語を説明に使うことがあるため除く
+        .split("\n")
+        .filter((line) => !/^\s*(\/\/|\/\*|\*|\{\/\*)/.test(line))
+        .join("\n");
+      for (const word of ASSERTIVE_WORDS) expect(body, `${path}: ${word}`).not.toContain(word);
+    }
+  });
+});
+
+describe("プライバシーポリシー: LINE 公式アカウントにおける情報の取り扱い（10 章）", () => {
+  it("LINE の URL が未設定なら、LINE に関する記載は一切出ず、「改定」は 10 章のまま（これまでの文書のまま）", async () => {
+    const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: "" }));
+    expect(t).not.toContain("LINE");
+    expect(t).not.toContain("LINEヤフー");
+    expect(t).toContain("10. 改定");
+    expect(t).not.toContain("11. 改定");
+    expect(t).not.toContain("10. LINE");
+  });
+
+  it("LINE の URL を設定すると、独立した 10 章が出て、「改定」は 11 章になる", async () => {
+    const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON }));
+    expect(t).toContain("10. LINE公式アカウントにおける情報の取り扱い（仮・法務確認前）");
+    expect(t).toContain("11. 改定");
+    expect(t).not.toContain("10. 改定");
+    // 章の順番: 9 お問い合わせ → 10 LINE → 11 改定
+    expect(t.indexOf("9. お問い合わせ")).toBeLessThan(t.indexOf("10. LINE公式アカウント"));
+    expect(t.indexOf("10. LINE公式アカウント")).toBeLessThan(t.indexOf("11. 改定"));
+    // 旧 5-2 章は残っていない
+    expect(t).not.toContain("5-2.");
+  });
+
+  it("必須項目: 取得する情報・利用目的・第三者提供と外部送信（LINEヤフー株式会社）・停止方法（ブロック）・ログイン／ID 連携を行わない旨", async () => {
+    const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON }));
+    const chapter = t.slice(t.indexOf("10. LINE公式アカウント"), t.indexOf("11. 改定"));
+    // 取得する情報
+    for (const part of ["LINE のユーザー ID", "表示名", "アイコン画像", "プロフィール情報", "お問い合わせの内容"]) expect(chapter, part).toContain(part);
+    // 利用目的
+    for (const part of ["アプリのリリース通知", "事前登録特典のご案内", "重要なお知らせの配信", "お問い合わせへの対応"]) expect(chapter, part).toContain(part);
+    // 第三者提供・外部送信
+    expect(chapter).toContain("法令に基づく場合を除き、ご本人の同意なく第三者に提供しません");
+    expect(chapter).toContain("LINEヤフー株式会社のプラットフォーム上で運営されており");
+    expect(chapter).toContain("同社のシステム上で処理されます");
+    // 停止方法
+    expect(chapter).toContain("LINE 上でこの公式アカウントをブロックすると、いつでも配信を停止できます");
+    // ログイン・ID 連携は行わない（行う場合は事前に改定）
+    expect(chapter).toContain("「LINE ログイン」");
+    expect(chapter).toContain("ID 連携");
+    expect(chapter).toContain("行っていません");
+    expect(chapter).toContain("事前に本ポリシーを改定してお知らせします");
+    // 友だち追加はメール登録とは別の手続き。仮・法務確認前であること
+    expect(chapter).toContain("メールでの事前登録とは別の手続きです");
+    expect(t).toContain("この章の文言は仮です。法務の確認を経て、公開前に確定します。");
+  });
+
+  it("LINE の保存期間を、確定として書かない（D-302-3 は保留）。LINEヤフー株式会社の定めにも従う、とだけ書く", async () => {
+    const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON }));
+    const chapter = t.slice(t.indexOf("10. LINE公式アカウント"), t.indexOf("11. 改定"));
+    expect(chapter).toContain("LINE 上の情報の保存・削除は、LINEヤフー株式会社の定めにも従います");
+    expect(chapter).not.toMatch(/\d+\s*(日|か月|ヶ月|年)/);
+    expect(chapter).not.toMatch(/保存期間|削除から|対応完了から/);
+  });
+
+  it("LINE の URL を設定したとき、1 章（取得する情報）と 2 章（利用目的）から 10 章を指す", async () => {
+    const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON }));
+    expect(t).toContain("LINE 公式アカウントを友だち追加した方については、10 章に記載する情報");
+    expect(t).toContain("LINE 公式アカウントでの連絡の目的は、10 章に記載します");
+  });
+
+  it("ポリシー全体に、効果・結果を断定する表現がない（LINE あり・なし）", async () => {
+    for (const url of ["", COMMON]) {
+      const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: url }));
+      for (const word of ASSERTIVE_WORDS) expect(t, `${url}: ${word}`).not.toContain(word);
+    }
+  });
+});

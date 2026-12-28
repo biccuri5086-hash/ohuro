@@ -134,14 +134,15 @@ describe("LINE のボタンと注記（表示）", () => {
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain(LINE_ADD_FRIEND_COPY.button);
-    expect(html).toContain("公式アカウントから連絡を受け取れます");
-    expect(html).toContain("ブロックすると、いつでも停止できます");
+    expect(html).toContain("リリース時のお知らせをお送りします（不要な場合はいつでもブロックできます）");
   });
   it("文言は仮で、効果・特典・完了を断定しない。メール登録とは別の手続きと書く", () => {
     const all = Object.values(LINE_ADD_FRIEND_COPY).join("\n");
     expect(LINE_ADD_FRIEND_COPY.lead).toContain("（仮）");
-    for (const word of ["特典", "プレゼント", "ガチャ", "必ず", "確実", "科学", "証明", "効果", "完了", "無料"]) expect(all).not.toContain(word);
+    // 「特典」は、#302 で「特典のご案内（予定）」と触れる（相談役の指定）。特典の中身・条件（プレゼント・ガチャ・無料）は書かない
+    for (const word of ["プレゼント", "ガチャ", "必ず", "確実", "科学", "証明", "効果", "完了", "無料"]) expect(all).not.toContain(word);
     expect(LINE_ADD_FRIEND_COPY.note).toContain("メール登録とは別の手続き");
+    expect(LINE_ADD_FRIEND_COPY.note).toContain("特典のご案内も、こちらでお送りする予定です（仮）");
   });
   it("ボタンを押すと、渡された記録の関数が呼ばれる", () => {
     const onClick = vi.fn();
@@ -278,11 +279,11 @@ describe("プライバシーポリシーの LINE の記載（URL が設定され
     expect(html).not.toContain("LINE");
     expect(html).toContain("氏名・住所・電話番号・写真は取得しません。");
   });
-  it("URL を設定すると、LINE 経由の連絡と LINE 社の規約・ポリシーの適用を記載する", async () => {
+  it("URL を設定すると、LINE 公式アカウントにおける情報の取り扱い（10 章）と、LINEヤフー株式会社の規約・ポリシーの適用を記載する", async () => {
     const html = await render(COMMON);
-    expect(html).toContain("LINE 公式アカウントでの連絡");
-    expect(html).toContain("LINE 社の利用規約・プライバシーポリシーが適用されます");
+    expect(html).toContain("LINE公式アカウントにおける情報の取り扱い");
+    expect(html).toContain("同社の利用規約・プライバシーポリシーが適用されます");
     expect(html).toContain("事前登録（メール確認済み）の人数の判定には使いません");
-    expect(html).toContain("ブロックすると、いつでも停止できます");
+    expect(html).toContain("ブロックすると、いつでも配信を停止できます");
   });
 });
