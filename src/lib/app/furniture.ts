@@ -94,6 +94,8 @@ export function furnitureErrorMessage(message: string | undefined): string | nul
       return `コインが足りないため、買えませんでした。${NOT_CHARGED}`;
     case "purchase limit reached":
       return `買える数まで持っているため、買えませんでした。${NOT_CHARGED}`;
+    case "player level too low":
+      return `プレイヤーレベルが足りないため、買えませんでした。${NOT_CHARGED}`;
     case "furniture is not on sale":
       return `この家具は、いまは売っていません。${NOT_CHARGED}`;
     case "furniture not found":

@@ -2,12 +2,12 @@
 // 数値はすべて【仮】。値段・買える数・売っているか・置ける数を決めるのは DB（public.furniture_catalog と購入の関数）で、
 // ここは表示用の写し。一致は tests/db/furniture-shop.test.ts で確かめる
 
-/** グレードと値段【仮】。値段はグレードだけで決まる。限定は 1 つずつ決めるので、ここでは持たない */
+/** グレードごとの値段と、買うのに必要なプレイヤーレベル【仮】（Issue #309）。限定の値段は 1 つずつ決めるので、ここでは持たない。限定はレベルで制限しない */
 export const FURNITURE_GRADES = {
-  ume: { label: "梅", price: 500 },
-  take: { label: "竹", price: 1000 },
-  matsu: { label: "松", price: 1500 },
-  limited: { label: "限定", price: null },
+  ume: { label: "梅", price: 500, requiredPlayerLevel: 1 },
+  take: { label: "竹", price: 1000, requiredPlayerLevel: 5 },
+  matsu: { label: "松", price: 1500, requiredPlayerLevel: 15 },
+  limited: { label: "限定", price: null, requiredPlayerLevel: 1 },
 } as const;
 export type FurnitureGrade = keyof typeof FURNITURE_GRADES;
 

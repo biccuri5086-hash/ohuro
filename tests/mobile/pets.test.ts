@@ -26,7 +26,7 @@ describe("DB の使い方", () => {
       expect(pets).toMatch(new RegExp(`\\.from\\("${table}"\\)\\s*\\.select\\([^)]*\\)\\s*\\.eq\\("user_id", userId\\)`));
     }
     const args = [...pets.matchAll(/\.rpc\("[a-z_]+", \{([^}]*)\}\)/g)].map((m) => m[1]!.trim());
-    expect(args).toEqual(["p_item_id: pet.item_id", "p_item_ids: selected"]);
+    expect(args).toEqual(["p_item_id: pet.item_id, p_milestone: milestone", "p_item_ids: selected"]);
   });
 });
 
