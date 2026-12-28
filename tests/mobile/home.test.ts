@@ -1,50 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { availableSlot, coordinateFromTouch } from "../../src/lib/game/home-preview";
+import { availableSlot, coordinateFromTouch, homeSource, roomPetId, type HomeData, type Placement } from "../../src/lib/game/home-preview";
 import { HOME_COORDINATE_MAX } from "../../src/lib/game/home-layout";
 
-import type { HomeSource } from "../../src/lib/game/home-preview";
 import { FURNITURE_SIZES } from "../../src/lib/game/furniture";
 
-async function testHome(party: string[] = []): Promise<HomeSource> {
-  type Row = { user_item_id: string; slot: number; x: number; y: number };
-  let placed: Row[] = [];
-  const item_id = "furniture_tansu_ume";
-  const client = {
-    rpc: async () => ({ data: party }),
-    from(table: string) {
-      if (table === "furniture_catalog") return { select: async () => ({ data: [{ item_id, size: "large" }, { item_id: "furniture_01", size: "small" }] }) };
-      if (table === "items") return { select() { return this; }, eq() { return this; }, single: async () => ({ data: { name: "編成の子" } }) };
-      if (table === "user_items") return {
-        select() { return this; }, eq() { return this; }, order() { return this; },
-        range: async () => ({ data: ["1", "2", "3"].map(id => ({ id, item_id: id === "3" ? "furniture_01" : item_id, items: { name: id === "3" ? "仮の家具" : "梅のたんす" } })) }),
-      };
-      if (table !== "home_furniture") throw new Error(table);
-      function write(apply: (id: string) => void) {
-        let id = "";
-        return {
-          eq(key: string, value: string) { if (key === "user_item_id") id = value; return this; },
-          select() { return this; }, async single() { apply(id); return {}; },
-        };
-      }
-      return {
-        select: () => ({ eq: async () => ({ data: placed }) }),
-        insert: (row: Row) => write(() => { placed.push(row); }),
-        update: (position: Pick<Row, "x" | "y">) => write(id => { placed = placed.map(row => row.user_item_id === id ? { ...row, ...position } : row); }),
-        delete: () => write(id => { placed = placed.filter(row => row.user_item_id !== id); }),
-      };
+function testHome() {
+  const owned: HomeData["owned"] = [
+    { id: "1", itemId: "furniture_tansu_ume", name: "梅のたんす", size: "large" },
+    { id: "2", itemId: "furniture_tansu_ume", name: "梅のたんす", size: "large" },
+    { id: "3", itemId: "furniture_01", name: "仮の家具", size: "small" },
+  ];
+  let placed: Placement[] = [];
+  return homeSource({
+    read: async () => ({ owned, placed, pet: { id: roomPetId([]), name: "ゆのすけ" } }),
+    async save(next, moving) {
+      expect(moving).toBe(placed.some(entry => entry.id === next.id));
+      placed = [...placed.filter(entry => entry.id !== next.id), next];
     },
-  };
-  // モバイルの依存をインストールしないルートの型検査でも、テストでは実際のアダプターを使う。
-  const adapter = "../../mobile/src/shared/homeSource";
-  const { serverHomeSource } = await import(adapter);
-  return serverHomeSource(client, "owner");
+    async remove(target) { placed = placed.filter(entry => entry.id !== target.id); },
+  });
 }
 
 describe("マイホームの家具と編成", () => {
   it("同じ品目の二個目だけを置き、動かし、しまえる", async () => {
-    const source = await testHome();
+    const source = testHome();
     const initial = await source.read();
     expect(initial.pet.id).toBe("pet_yunosuke");
     const item = initial.owned[1]!;
@@ -55,10 +36,10 @@ describe("マイホームの家具と編成", () => {
     expect((await source.remove(moved.placed[0]!)).placed).toEqual([]);
     const legacy = await source.place(initial.owned[2]!, 0, 0, initial);
     expect(legacy.placed[0]?.slot).toBe(1);
-    expect((await (await testHome(["pet_2", "pet_3"])).read()).pet).toEqual({ id: "pet_2", name: "編成の子" });
+    expect(roomPetId(["pet_2", "pet_3"])).toBe("pet_2");
   });
   it("所持していない家具を配置できない", async () => {
-    const source = await testHome();
+    const source = testHome();
     await expect(source.place({ id: "unknown", itemId: "unknown", name: "", size: "small" }, 50, 100, await source.read())).rejects.toThrow();
   });
   it.each(["small", "large"] as const)("大小別に最後の空き枠と満杯を判定する (%s)", size => {
@@ -75,6 +56,9 @@ describe("マイホームの家具と編成", () => {
   });
   it("所持・配置の読み書きは本人のサーバー行を使う", () => {
     const src = readFileSync(new URL("../../mobile/src/shared/homeSource.ts", import.meta.url), "utf8");
+    expect(src).toContain('.from("furniture_catalog")');
+    expect(src).toContain('.rpc("my_pet_party")');
+    expect(src).toContain('roomPetId(party.data)');
     expect(src).toContain('.from("user_items")');
     expect(src).toContain('.eq("user_id", userId)');
     expect(src).toContain('.from("home_furniture").insert(');

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { availableSlot, HomeCapacityError, type HomeSource, type HomeData } from "../../../src/lib/game/home-preview";
+import { homeSource, roomPetId, type HomeSource, type HomeData } from "../../../src/lib/game/home-preview";
 
 import { STARTER_PET_ID } from "../../../src/lib/game/growth";
 import type { FurnitureSize } from "../../../src/lib/game/furniture";
@@ -10,13 +10,13 @@ export function serverHomeSource(supabase: SupabaseClient, userId: string): Home
       supabase.from("furniture_catalog").select("item_id,size"),
       supabase.rpc("my_pet_party"),
       supabase.from("home_furniture")
-      .select("user_item_id::text,slot,x,y").eq("user_id", userId),
+        .select("user_item_id::text,slot,x,y").eq("user_id", userId),
     ]);
     if (catalog.error) throw catalog.error;
     if (party.error) throw party.error;
     if (placedResult.error) throw placedResult.error;
     const sizes = new Map<string, FurnitureSize>(catalog.data.map(row => [row.item_id, row.size]));
-    const petId = party.data?.[0] ?? STARTER_PET_ID;
+    const petId = roomPetId(party.data);
     let petName = "ゆのすけ";
     if (petId !== STARTER_PET_ID) {
       const result = await supabase.from("items").select("name").eq("id", petId).single();
@@ -42,25 +42,19 @@ export function serverHomeSource(supabase: SupabaseClient, userId: string): Home
     }
     return { owned, pet: { id: petId, name: petName }, placed: placedResult.data.map((row) => ({ id: String(row.user_item_id), slot: row.slot, x: row.x, y: row.y })) };
   }
-  return {
+  return homeSource({
     read,
-    async place(item, x, y, current) {
-      if (!current.owned.some(entry => entry.id === item.id)) throw new Error("所持を確認できませんでした。");
-      const previous = current.placed.find((entry) => entry.id === item.id);
-      const slot = previous?.slot ?? availableSlot(current.placed, item.size);
-      if (slot === null) throw new HomeCapacityError("full");
-      // DB の制約と RLS が本人の所持・種類・上限を判定する。
-      const result = previous
-        ? await supabase.from("home_furniture").update({ x, y }).eq("user_id", userId).eq("slot", slot).eq("user_item_id", item.id).select("slot").single()
-        : await supabase.from("home_furniture").insert({ user_id: userId, slot, user_item_id: item.id, x, y }).select("slot").single();
+    async save(placement, moving) {
+      const { id, slot, x, y } = placement;
+      const result = moving
+        ? await supabase.from("home_furniture").update({ x, y }).eq("user_id", userId).eq("slot", slot).eq("user_item_id", id).select("slot").single()
+        : await supabase.from("home_furniture").insert({ user_id: userId, slot, user_item_id: id, x, y }).select("slot").single();
       if (result.error) throw result.error;
-      return read();
     },
     async remove(placement) {
       const { error } = await supabase.from("home_furniture").delete()
         .eq("user_id", userId).eq("slot", placement.slot).eq("user_item_id", placement.id).select("slot").single();
       if (error) throw error;
-      return read();
     },
-  };
+  });
 }
