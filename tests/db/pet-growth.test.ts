@@ -5,9 +5,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type postgres from "postgres";
 import {
   PET_BATH_EXP,
+  PET_EXP_BAND_LEVELS,
+  PET_EXP_BAND_STEP,
   PET_EXP_PER_LEVEL,
   PET_LEVEL_CAP,
-  PET_MILESTONE_COIN_STEP,
   PET_MILESTONE_STEP,
   PET_PARTY_SIZE,
   STARTER_PET_ID,
@@ -47,8 +48,9 @@ async function commitAsUser<T>(userId: string, fn: (tx: postgres.TransactionSql)
 
 const finish = (userId: string, recordId: string, db: Sql = sql) =>
   commitAsUser(userId, async (tx) => (await tx`select * from public.record_bath_finish(${recordId})`)[0]!, db);
-const breakMilestone = (userId: string, itemId = YUNO) =>
-  commitAsUser(userId, async (tx) => (await tx`select * from public.break_pet_milestone(${itemId})`)[0]!);
+// 節目のコインと素材・Lv10 から先は tests/db/pet-milestones.test.ts（Issue #309）。ここでは素材の要らない Lv5 を使う
+const breakMilestone = (userId: string, itemId = YUNO, milestone = 5) =>
+  commitAsUser(userId, async (tx) => (await tx`select * from public.break_pet_milestone(${itemId}, ${milestone})`)[0]!);
 const setParty = (userId: string, ids: (string | null)[]) =>
   commitAsUser(userId, async (tx) => (await tx`select public.set_pet_party(${ids as string[]}::text[]) as party`)[0]!.party as string[]);
 const myParty = (userId: string) => asUser(sql, userId, async (tx) => (await tx`select public.my_pet_party() as party`)[0]!.party as string[]);
@@ -110,8 +112,9 @@ describe("設定値の一致", () => {
       {
         bath_exp: PET_BATH_EXP,
         exp_per_level: PET_EXP_PER_LEVEL,
+        exp_band_levels: PET_EXP_BAND_LEVELS,
+        exp_band_step: PET_EXP_BAND_STEP,
         milestone_step: PET_MILESTONE_STEP,
-        milestone_coin_step: PET_MILESTONE_COIN_STEP,
         level_cap: PET_LEVEL_CAP,
         party_size: PET_PARTY_SIZE,
         awakening_baths: [...YUNOSUKE_AWAKENING_BATHS],
@@ -443,7 +446,7 @@ describe("レベルと節目", () => {
     ]);
   });
 
-  it("超えた後は Lv10 で止まり、止まっている間も経験値はたまる。Lv10 は「まだ用意していない」エラーで拒否し、何も減らない", async () => {
+  it("超えた後は Lv10 で止まり、止まっている間も経験値はたまる。Lv10 は素材が無ければ拒否し、何も減らない", async () => {
     const user = await newUser();
     await fund(user, 10_000);
     await setExp(user, 1000);
@@ -451,7 +454,7 @@ describe("レベルと節目", () => {
     await finish(user, await openRecord(user, "2026-12-10T12:00:00Z"));
     const before = await pet(user);
     expect(before).toMatchObject({ exp: 1100, level: 10, milestone_cleared: 5 });
-    await expect(breakMilestone(user)).rejects.toThrow(/next milestone is not available yet/);
+    await expect(breakMilestone(user, YUNO, 10)).rejects.toThrow(/^insufficient materials$/);
     expect(await pet(user)).toEqual(before);
     expect(await getCoinBalance(sql, user)).toBe(10_000 - 500 + 1000);
   });
@@ -476,9 +479,9 @@ describe("レベルと節目", () => {
     await expect(breakMilestone(user)).rejects.toThrow(/milestone not reached/);
     await setExp(user, 200);
     await breakMilestone(user);
-    await expect(breakMilestone(user)).rejects.toThrow(/milestone not reached/); // 再送
+    await expect(breakMilestone(user)).rejects.toThrow(/^milestone already cleared$/); // 再送
     await expect(breakMilestone(user, "pet_01")).rejects.toThrow(/pet not owned/);
-    await expect(commitAsUser(user, (tx) => tx`select public.break_pet_milestone(null)`)).rejects.toThrow(/pet not owned/);
+    await expect(commitAsUser(user, (tx) => tx`select public.break_pet_milestone(null, 5)`)).rejects.toThrow(/pet not owned/);
     expect(await getCoinBalance(sql, user)).toBe(4500);
   });
 
@@ -655,10 +658,10 @@ describe("権限（RLS・関数）", () => {
 
   it("利用者が分からない状態・anon では、編成も節目も変えられない", async () => {
     await expect(asUser(sql, null, (tx) => tx`select public.set_pet_party(array[${YUNO}])`)).rejects.toThrow(/not authenticated/);
-    await expect(asUser(sql, null, (tx) => tx`select public.break_pet_milestone(${YUNO})`)).rejects.toThrow(/not authenticated/);
+    await expect(asUser(sql, null, (tx) => tx`select public.break_pet_milestone(${YUNO}, 5)`)).rejects.toThrow(/not authenticated/);
     expect(await asUser(sql, null, (tx) => tx`select public.my_pet_party() as p`)).toEqual([{ p: [] }]);
     await expect(asRole(sql, "anon", (tx) => tx`select public.set_pet_party(array[${YUNO}])`)).rejects.toThrow(/permission denied/);
-    await expect(asRole(sql, "anon", (tx) => tx`select public.break_pet_milestone(${YUNO})`)).rejects.toThrow(/permission denied/);
+    await expect(asRole(sql, "anon", (tx) => tx`select public.break_pet_milestone(${YUNO}, 5)`)).rejects.toThrow(/permission denied/);
     await expect(asRole(sql, "anon", (tx) => tx`select public.my_pet_party()`)).rejects.toThrow(/permission denied/);
   });
 
