@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getWaitlist, checkSameOrigin } from "@/server/waitlist";
+import { logWaitlistMetric } from "@/server/waitlist/metrics";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,9 +21,12 @@ export async function POST(request: Request) {
       const result = await waitlist.service.confirm(form.get("token"), { marketingOptIn });
       status = result.status;
       surveyToken = result.surveyToken;
+    } else {
+      logWaitlistMetric({ metric: "confirm_result", reason: "forbidden_origin" });
     }
   } catch {
     console.error("[waitlist] confirm failed");
+    logWaitlistMetric({ metric: "confirm_result", reason: "error" });
     status = "error";
   }
   const target = new URL("/confirm/result", base ?? request.url);
