@@ -5,7 +5,7 @@
 export const ITEM_KINDS = ["pet", "costume", "furniture"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
-/** 仮の初期アイテムの数【仮】（Issue #163 のマイグレーションの件数。後から足した「ゆのすけ」（Issue #288）と、お湯わらし 12 体（Issue #299。pets.ts）は含まない） */
+/** 仮の初期アイテムの数【仮】（Issue #163 のマイグレーションの件数。後から足した「ゆのすけ」（Issue #288）と、お湯わらし 12 体（Issue #299。pets.ts）・家具 12 品目（Issue #300。furniture.ts）は含まない） */
 export const INITIAL_ITEM_COUNT = 12;
 
 /** ペットの共通育成レベル（pet_levels）の初期値【仮】と下限。今後使わない: レベルはお湯わらしごと（growth.ts。Issue #288） */
