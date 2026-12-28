@@ -1,0 +1,154 @@
+[
+  {
+    "itemId": "furniture_rotenburo_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/rotenburo.webp",
+        "sha256": "44cf29c127775017be77f09a71037d29bb07484596496af26aaa97712fb28045"
+      }
+    ],
+    "asset": "mobile/assets/furniture/rotenburo.png",
+    "sha256": "a6158acb52b507a8622829691d39ac70944112ff1818d43272b8b2bd659e16db",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_senmendai_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/senmendai.webp",
+        "sha256": "5cfec5d5d12178d1fe9579f78ba50ba7952f54c1986dc881b1ce00d53b330dc6"
+      }
+    ],
+    "asset": "mobile/assets/furniture/senmendai.png",
+    "sha256": "b3ca2474cad675cc61a491580c243cdda3499037cba9ea576475de53a6302468",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_rattan_chair_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/rattan-chair.webp",
+        "sha256": "e9bbb2146128a4d60121be888caa237c15005668e29f2f335b248c7d85fac502"
+      }
+    ],
+    "asset": "mobile/assets/furniture/rattan-chair.png",
+    "sha256": "0c325d8ad7b85491b91124bb9fb9b3062c9dc7cc897bb2961ac4f1971eae7d53",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_tansu_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/tansu.webp",
+        "sha256": "f779ef18e705ab0f7a0c96534155636ee9d1fe77710349956e81eca2fa294db7"
+      }
+    ],
+    "asset": "mobile/assets/furniture/tansu.png",
+    "sha256": "c9e9e6c9bbb880c247f2bdd12efdfe3b4597ec3e9be035b06ddfcbfdab9202be",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_bookshelf_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/bookshelf.webp",
+        "sha256": "0a9e04cafa4fc5a28115b31ffe86cb7984226612cc3cc05f0c93441d163b9d1e"
+      }
+    ],
+    "asset": "mobile/assets/furniture/bookshelf.png",
+    "sha256": "f7c05ab46fd2c7e2ad7b0ed74957596f9ce52ae5ad4d26dce266a9823940b0eb",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_chabudai_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/chabudai.webp",
+        "sha256": "a65f7629af87b5bd14f90eeb51a1efc13550a30d7454f880d9119f0e92632fc3"
+      }
+    ],
+    "asset": "mobile/assets/furniture/chabudai.png",
+    "sha256": "05ca0414a46815e842be6c95fa8ad22200e0f58f37d2369fb841e33ba8066eab",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_furoisu_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/furoisu.webp",
+        "sha256": "ea84424797518407d650d548f6f06d1a03d10e01de24d0a9ec4e386773e5a030"
+      }
+    ],
+    "asset": "mobile/assets/furniture/furoisu.png",
+    "sha256": "2246a8015b8850a9eaebce459f5374e8bcc765f3380ab42d68559531341a7777",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_kago_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/kago.webp",
+        "sha256": "dc463da40c57eccc2c9c5f7558b76786f17e7c7eab04db2e3811fbb2cdd0fb87"
+      }
+    ],
+    "asset": "mobile/assets/furniture/kago.png",
+    "sha256": "003b41b973abf59382c6935f2311931a4b117e790e8180ace8eefc27c5dc021b",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_andon_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/andon.webp",
+        "sha256": "e700740d80404c3bcfbc716ebd0a25d7d511cd5f8c477234ca65ff5aabf96c83"
+      }
+    ],
+    "asset": "mobile/assets/furniture/andon.png",
+    "sha256": "2b5fdc90d1f2b094314bac27421cafe0cd0fca63507f65ab61ff77efb6dfefda",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_hanakazari_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/hanakazari.webp",
+        "sha256": "98686a317d668f8b9d8a3c8ba566e745d6ecdbd0fa5e5113e7861562c2ddbd83"
+      }
+    ],
+    "asset": "mobile/assets/furniture/hanakazari.png",
+    "sha256": "a1d70b2f2210ee047dc8229a94513f4db6534cfa1fbf864bd66881688844206e",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_noren_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/noren-rod.webp",
+        "sha256": "b36f04ad8b3e44833099d90ef5e6db8d376b478dea1c6587f8995208f9e10d11"
+      },
+      {
+        "file": "src/assets/furniture/noren-left.webp",
+        "sha256": "8be41ee3a1efd19fcbd5e362d4154a8a46b84652663e25656dfe4c9ef4154e8e"
+      },
+      {
+        "file": "src/assets/furniture/noren-right.webp",
+        "sha256": "8b3b87fb1c6b9965f0539f0dc3261b4dfaea91a49672e88db7a0c7d4acbd9a13"
+      }
+    ],
+    "asset": "mobile/assets/furniture/noren.png",
+    "sha256": "f412381301a6388618c43e864ad025e74421c085f45aaa23956086e7c2d6ba5e",
+    "processing": "棒・左の布・右の布の 3 枚を、Web（NorenIntro）と同じ位置で 1 枚に重ね、長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  },
+  {
+    "itemId": "furniture_marumado_ume",
+    "sources": [
+      {
+        "file": "src/assets/furniture/marumado.webp",
+        "sha256": "020400e7ad66897b6d439f7f567f9bd30296a7c81944269af431c28e888a00f4"
+      }
+    ],
+    "asset": "mobile/assets/furniture/marumado.png",
+    "sha256": "32f8e4f1c27fecb071580ed5318f607e38c4aa18d98fe3f336f301668f7b7058",
+    "processing": "長辺 288px 以下の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  }
+]
