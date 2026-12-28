@@ -60,7 +60,8 @@ describe("一覧（受け入れ条件 2・4・6・7）", () => {
       "{item.name}</Text>",
       "グレード: {item.gradeLabel}",
       "{formatCoins(item.price)} コイン",
-      "持っている数: {item.owned} 個（{item.limit} 個まで）",
+      "持っている数: {item.owned} 個",
+      "買える数: {item.limit} 個まで",
       "持っているコイン: ",
       "値段と買える数は仮のもの",
     ]) {

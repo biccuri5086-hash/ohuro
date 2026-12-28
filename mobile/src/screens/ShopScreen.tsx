@@ -160,9 +160,8 @@ export function ShopScreen({ supabase, session }: { supabase: SupabaseClient; se
                 <Text style={styles.name}>{item.name}</Text>
                 <Text style={styles.text}>グレード: {item.gradeLabel}</Text>
                 <Text style={styles.text}>{formatCoins(item.price)} コイン</Text>
-                <Text style={styles.text}>
-                  持っている数: {item.owned} 個（{item.limit} 個まで）
-                </Text>
+                <Text style={styles.text}>持っている数: {item.owned} 個</Text>
+                <Text style={styles.text}>買える数: {item.limit} 個まで</Text>
               </View>
             </View>
             {reason && <Text style={styles.text}>{reason}</Text>}
