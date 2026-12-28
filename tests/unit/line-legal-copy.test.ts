@@ -216,6 +216,14 @@ describe("プライバシーポリシー: LINE 公式アカウントにおける
     expect(t).toContain("LINE 公式アカウントでの連絡の目的は、10 章に記載します");
   });
 
+  it("1 章の「写真は取得しません」と、10 章のアイコン画像の取得が矛盾しない（LINE を出すときだけ、10 章を指す）", async () => {
+    const off = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: "" }));
+    expect(off).toContain("氏名・住所・電話番号・写真は取得しません。");
+    const on = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON }));
+    expect(on).not.toContain("氏名・住所・電話番号・写真は取得しません。");
+    expect(on).toContain("氏名・住所・電話番号・写真は取得しません（LINE 公式アカウントを友だち追加した方については、アイコン画像などのプロフィール情報を含め、10 章のとおりです）。");
+  });
+
   it("ポリシー全体に、効果・結果を断定する表現がない（LINE あり・なし）", async () => {
     for (const url of ["", COMMON]) {
       const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: url }));
