@@ -1,4 +1,5 @@
 // お店の画面（Issue #300・#309）。「家具」と「素材」を切り替える。素材の中身は MaterialShop。
+// 素材は凍結 D-323-3 のため、SHOW_MATERIALS（../shared/features）が false の間は切り替えを出さず、家具だけを出す（Issue #328）。
 // 家具は、売っている物を並べ、確認してからコインで買う。
 //  - 読むのは、全員が読める一覧と本人の行だけ（RLS）。買うのは DB の関数 purchase_furniture だけで、送るのは品目と冪等キーだけ（値段は送らない）
 //  - 買った後は、成功でも失敗でも一覧・持っている数・残高を読み直す（../shared/app の buyFurniture）
@@ -24,6 +25,7 @@ import {
   type PlayerLevel,
   type ShopState,
 } from "../shared/app";
+import { SHOW_MATERIALS } from "../shared/features";
 import { furnitureArt } from "../shared/furnitureArt";
 import { MaterialShop } from "./MaterialShop";
 import { Button, styles } from "./shopUi";
@@ -147,11 +149,13 @@ export function ShopScreen({ supabase, session }: { supabase: SupabaseClient; se
       <Text style={styles.title} accessibilityRole="header">
         お店
       </Text>
-      <View style={styles.views} accessibilityRole="tablist">
-        <ViewTab label="家具" selected={view === "furniture"} onPress={showFurniture} />
-        <ViewTab label="素材" selected={view === "materials"} onPress={() => setView("materials")} />
-      </View>
-      {view === "materials" ? (
+      {SHOW_MATERIALS && (
+        <View style={styles.views} accessibilityRole="tablist">
+          <ViewTab label="家具" selected={view === "furniture"} onPress={showFurniture} />
+          <ViewTab label="素材" selected={view === "materials"} onPress={() => setView("materials")} />
+        </View>
+      )}
+      {SHOW_MATERIALS && view === "materials" ? (
         <MaterialShop supabase={supabase} session={session} />
       ) : (
         <>
