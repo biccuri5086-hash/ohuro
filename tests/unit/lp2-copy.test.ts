@@ -327,7 +327,10 @@ describe("新LP（/yado）の文言", () => {
     const shown = between('id="beats-title"', 'id="key"');
     expect(shown).not.toContain("バトル！");
     expect(shown).not.toContain("立ちはだかる！");
-    for (const part of ["めんどくさい夜。", "おふろへ！", "冒険スタート！", "湯宿がにぎやか！"]) expect(shown, part).toContain(part);
+    // カギ・ダンジョンの場面（冒険スタート！）も、凍結 D-323-2 のあいだは描画しない（相談役の発言 2026-12-29「洞窟も隠す」）
+    expect(beats).toContain("冒険スタート！");
+    expect(shown).not.toContain("冒険スタート！");
+    for (const part of ["めんどくさい夜。", "おふろへ！", "湯宿がにぎやか！"]) expect(shown, part).toContain(part);
   });
 });
 
@@ -351,11 +354,12 @@ describe("/yado のおためしバトルを隠し、注記を付ける（Issue #
     expect(text).toContain("おふろで、無料でためられる予定です。");
   });
 
-  it("冒険の説明（冒険スタートの場面・冒険でコインを集める）に注記がある", () => {
+  it("冒険の説明（冒険でコインを集める）に注記がある。冒険スタートの場面は洞窟と一緒に隠すので、その注記はコードに残すだけ", () => {
     expect(LP_LATER_NOTE).toBe("※バトル等の要素は、リリース後のアップデートで順次追加予定です（試作中）");
-    expect(text.split(LP_LATER_NOTE).length - 1).toBe(2);
-    const adventure = between("冒険スタート！", "湯宿がにぎやか！");
-    expect(adventure).toContain(LP_LATER_NOTE);
+    // 描画される注記は、ゲームの流れ（冒険でコインを集める）の 1 つだけ
+    expect(text.split(LP_LATER_NOTE).length - 1).toBe(1);
+    const beatsSrc = page.slice(page.indexOf("冒険スタート！"), page.indexOf("湯宿がにぎやか！"));
+    expect(beatsSrc).toContain("{LP_LATER_NOTE}");
     const coins = between("おふろの後、冒険でコインを集める", "ガチャで仲間と衣装を");
     expect(coins).toContain(LP_LATER_NOTE);
   });
@@ -365,7 +369,9 @@ describe("/yado のおためしバトルを隠し、注記を付ける（Issue #
     expect(world).toContain("ゆのすけたちと町を直し、");
     expect(world).not.toContain(LP_LATER_NOTE);
     const town = between("湯宿がにぎやか！", 'id="key"');
-    expect(town).toContain("冒険でためたコインで、汚れた湯宿を賑やかな町へ。");
+    // コインの出どころは、凍結 D-323-2 のあいだはおふろ（冒険の文はコードに残す）
+    expect(page).toContain("冒険でためたコインで、汚れた湯宿を賑やかな町へ。");
+    expect(town).toContain("おふろでためたコインで、汚れた湯宿を賑やかな町へ。");
     expect(town).not.toContain(LP_LATER_NOTE);
     const yado = between("ガチャで仲間と衣装を", 'id="bonus"');
     expect(yado).toContain("お店で家具を買って、飾る");
@@ -380,5 +386,34 @@ describe("/yado のおためしバトルを隠し、注記を付ける（Issue #
     for (const part of ["無料10連ガチャ ＋ あさひぎつね", "限定お湯わらし", "あさひぎつね", "10連ガチャをもう1回", "15,000コイン", "限定の家具", "プレゼント予定"]) {
       expect(text, part).toContain(part);
     }
+  });
+});
+
+describe("/yado の洞窟・ダンジョンの遊びの約束を、バトルと同じ設定値で隠し、かげの精の存在は見せる（Issue #327・D-327-1 の提案）", () => {
+  it("洞窟・ダンジョン・カギ（扉を開けるもの）の文言と絵を描画しない。コードには残す", () => {
+    expect(LP_SHOW_BATTLE).toBe(false);
+    for (const word of ["洞窟", "ダンジョン", "カギ"]) {
+      // 代替テキストも含め、描画した HTML 全体に出さない
+      expect(html, word).not.toContain(word);
+    }
+    for (const part of ["入ったら、冒険のカギがもらえる。", "カギで、ダンジョンの扉が開く。", "冒険スタート！"]) expect(page, part).toContain(part);
+    // ダンジョンの扉の背景（BG.dungeonB）を使う場面は、設定値の分岐の中にある
+    const beat3 = page.indexOf("BG.dungeonB");
+    expect(beat3).toBeGreaterThan(-1);
+    expect(page.lastIndexOf("{LP_SHOW_BATTLE ? (", beat3)).toBeGreaterThan(page.indexOf('aria-labelledby="beats-title"'));
+  });
+
+  it("かげの精の存在と設定（町の水を汚す）は描画に残し、元凶はいずれ倒しに行く相手として見せる", () => {
+    const world = between('id="world-title"', 'id="talk-title"');
+    for (const part of ["近ごろ、水を汚す", "「かげの精」が暴れ、", "町はお風呂どころではない…！", "元凶のもとへは、いつか。"]) expect(world, part).toContain(part);
+    // 戦う約束（倒そう）は出さない
+    expect(world).not.toContain("倒そう");
+  });
+
+  it("コインの出どころは、おふろ（入ったら、コインがもらえる → おふろでためたコインで町を直す）", () => {
+    const beats = between('id="beats-title"', 'id="key"');
+    expect(beats).toContain("入ったら、コインがもらえる。");
+    expect(beats).toContain("おふろでためたコインで、汚れた湯宿を賑やかな町へ。");
+    expect(beats).not.toMatch(/科学的|必ず|確実に/);
   });
 });

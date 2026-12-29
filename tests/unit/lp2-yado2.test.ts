@@ -104,7 +104,9 @@ describe("/yado2 のおためしバトルを隠し、注記を付ける（Issue 
   it("冒険の説明（ゲームの流れ）に注記がある。文言は効果を断定しない", () => {
     expect(LP_LATER_NOTE).toBe("※バトル等の要素は、リリース後のアップデートで順次追加予定です（試作中）");
     const flow = between('id="flow-title"', 'id="signup-title"');
-    expect(flow).toContain("冒険に出る");
+    // 「冒険に出る」の段（洞窟へ）は、凍結 D-323-2 のあいだ描画しない（相談役の発言 2026-12-29「洞窟も隠す」）。コードには残す
+    expect(page).toContain('title: "冒険に出る"');
+    expect(flow).not.toContain("冒険に出る");
     expect(flow).toContain(LP_LATER_NOTE);
     expect(text.split(LP_LATER_NOTE).length - 1).toBe(1);
     // コインの出どころは、MVP の入浴の記録（D-323-2 の 1）
@@ -124,5 +126,40 @@ describe("/yado2 のおためしバトルを隠し、注記を付ける（Issue 
     for (const part of ["特典予定：無料10連＋あさひぎつね", "あさひぎつね", "無料10連", "10連ガチャをもう1回", "15,000コイン", "限定の家具", "開発中", "内容・価格・時期は、変わる場合があります"]) {
       expect(text, part).toContain(part);
     }
+  });
+});
+
+describe("/yado2 の洞窟・ダンジョンの遊びの約束を、バトルと同じ設定値で隠し、やみの精の存在は見せる（Issue #327・D-327-1 の提案）", () => {
+  it("洞窟・ダンジョン・カギの文言と絵（代替テキストも）を描画しない。コードには残す", () => {
+    expect(LP_SHOW_BATTLE).toBe(false);
+    for (const word of ["洞窟", "ダンジョン", "カギ"]) expect(html, word).not.toContain(word);
+    for (const part of ["洞窟のカギがもらえるRPG", "カギで洞窟へ。", "すみかの夜の洞窟へ行くには、カギが必要。", "右奥に光る洞窟、左にかげの精。", "つぎのおふろで、また冒険へ。"]) {
+      expect(page, part).toContain(part);
+    }
+    // 最初の絵は、夜の湯宿の入口とゆのすけ（洞窟のカギをかかげる絵は出さない）
+    const hero = html.slice(0, html.indexOf('id="wara-title"'));
+    expect(hero).toContain("夜の湯宿の入口で待つ、ゆのすけ");
+    expect(plain(hero)).toContain("コインで町がにぎやかになるRPG");
+  });
+
+  it("やみの精の存在と設定（町のお湯をよごす・いずれ倒しに行く大元）は、物語の文と絵で描画に残す", () => {
+    const storyHtml = html.slice(html.indexOf('id="world-title"'), html.indexOf('id="flow-title"'));
+    const story = plain(storyHtml);
+    for (const part of ["「やみの精」が、町のお湯をよごしている。", "いまは、おふろでためたコインで、町を直して大きくしよう。", "「湯の力」で、町を取り戻そう。", "いつかは、大元のやみの精のもとへ。"]) {
+      expect(story, part).toContain(part);
+    }
+    // 物語の絵（やみの精のもや）も出す
+    expect(storyHtml).toContain("やみの精の黒いもやに包まれ");
+    // 戦う約束は出さない
+    expect(story).not.toMatch(/バトル|倒そう/);
+  });
+
+  it("ゲームの流れは、おふろ → コイン → つかう の 3 段で、番号は 1 から続く", () => {
+    const flow = between('id="flow-title"', 'id="signup-title"');
+    for (const part of ["おふろに入る", "コインがたまる", "コインをつかう", "おふろの記録で、", "つぎのおふろで、町がまたにぎやかに。"]) expect(flow, part).toContain(part);
+    expect(flow.indexOf("おふろに入る")).toBeLessThan(flow.indexOf("コインがたまる"));
+    expect(flow.indexOf("コインがたまる")).toBeLessThan(flow.indexOf("コインをつかう"));
+    const flowHtml = html.slice(html.indexOf('id="flow-title"'), html.indexOf('id="signup-title"'));
+    expect(flowHtml.match(/<li class="[^"]*vcard/g)?.length).toBe(3);
   });
 });
