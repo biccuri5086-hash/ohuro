@@ -9,8 +9,8 @@ import { asRole, asUser, createTestDatabase, type Sql } from "./helpers";
 // 2026-12-09 は水曜、12-10 は木曜、12-12 は土曜
 const WED = "2026-12-09T21:00:00+09:00";
 const THU = "2026-12-10T21:00:00+09:00";
-const LV10 = 2700;
-const LV20 = 5700;
+const LV10 = 1900;
+const LV20 = 4900;
 
 let sql: Sql;
 let drop: () => Promise<void>;
