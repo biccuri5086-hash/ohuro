@@ -22,12 +22,27 @@ export {
   parsePlannedTime,
 } from "../../../src/lib/app/bath";
 export { earnedCoinsMessageFromLedger, formatCoins, parseCoinValue } from "../../../src/lib/app/coins";
-export { earnedLevelRewardMessage } from "../../../src/lib/app/level";
+export { earnedLevelRewardMessage, parsePlayerLevel, playerLevelText, type PlayerLevel } from "../../../src/lib/app/level";
+export {
+  buyMaterial,
+  cannotBuyMaterialReason,
+  materialConfirmText,
+  materialShopItems,
+  newMaterialAttempt,
+  remainingText,
+  unresolvedMaterialText,
+  weekdaysText,
+  type MaterialAttempt,
+  type MaterialShopItem,
+  type MaterialShopState,
+} from "../../../src/lib/app/materials";
 export {
   awakeningText,
   breakMilestone,
   earnedExpMessage,
   milestoneCostView,
+  ownedMaterials,
+  ownedMaterialsText,
   partySelectionView,
   petGrowthView,
   petName,

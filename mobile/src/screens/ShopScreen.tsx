@@ -1,10 +1,11 @@
-// 家具のお店の画面（Issue #300）。売っている家具を並べ、確認してからコインで買う。
+// お店の画面（Issue #300・#309）。「家具」と「素材」を切り替える。素材の中身は MaterialShop。
+// 家具は、売っている物を並べ、確認してからコインで買う。
 //  - 読むのは、全員が読める一覧と本人の行だけ（RLS）。買うのは DB の関数 purchase_furniture だけで、送るのは品目と冪等キーだけ（値段は送らない）
 //  - 買った後は、成功でも失敗でも一覧・持っている数・残高を読み直す（../shared/app の buyFurniture）
 //  - 入浴の前にここを開く必要はない。急がせる表示（残りの数・期限など）は出さない
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import {
   buyFurniture,
   cannotBuyReason,
@@ -12,15 +13,20 @@ import {
   isUnresolved,
   newPurchaseAttempt,
   parseCoinValue,
+  parsePlayerLevel,
+  playerLevelText,
   purchaseConfirmText,
   shopItems,
   singleFlight,
   unresolvedText,
   type PurchaseAttempt,
   type ShopItem,
+  type PlayerLevel,
   type ShopState,
 } from "../shared/app";
 import { furnitureArt } from "../shared/furnitureArt";
+import { MaterialShop } from "./MaterialShop";
+import { Button, styles } from "./shopUi";
 
 // 送ったけれど結果が分からない購入（利用者と品目ごと）。タブを切り替えて画面が作り直されても、同じキーでやり直せるように画面の外に置く。
 // 端末には保存しない（アプリを終了したときは、読み直した所持数で確かめる）
@@ -31,7 +37,9 @@ type Dialog = { attempt: PurchaseAttempt; step: "confirm" | "sending" | "done" |
 
 export function ShopScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
   const userId = session.user.id;
+  const [view, setView] = useState<"furniture" | "materials">("furniture");
   const [state, setState] = useState<ShopState | null>(null);
+  const [player, setPlayer] = useState<PlayerLevel | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
@@ -41,28 +49,34 @@ export function ShopScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   const load = useCallback(async (): Promise<ShopState | null> => {
     const request = ++loadRequest.current;
+    let level: PlayerLevel | null = null;
     const read = async (): Promise<ShopState | null> => {
       const catalog = await supabase
         .from("furniture_catalog")
-        .select("item_id, name, grade, price, purchase_limit")
+        .select("item_id, name, grade, price, purchase_limit, required_player_level")
         .eq("on_sale", true)
         .order("size")
         .order("price")
         .order("item_id");
       if (catalog.error) return null;
       const ids = catalog.data.map((row) => String(row.item_id));
-      const [owned, coins] = await Promise.all([
+      const [owned, coins, mine] = await Promise.all([
         supabase.from("user_items").select("item_id").eq("user_id", userId).in("item_id", ids),
         supabase.rpc("my_coin_balance"),
+        supabase.rpc("my_player_level"),
       ]);
+      level = mine.error ? null : parsePlayerLevel(mine.data);
       const items = owned.error ? null : shopItems(catalog.data, owned.data);
-      return items && { items, balance: coins.error ? null : parseCoinValue(coins.data) };
+      return items && { items, balance: coins.error ? null : parseCoinValue(coins.data), playerLevel: level?.level ?? null };
     };
     const next = await read().catch(() => null);
     // 後から始めた読み込みを、遅い応答で上書きしない
     if (request === loadRequest.current) {
       setLoadFailed(!next);
-      if (next) setState(next);
+      if (next) {
+        setState(next);
+        setPlayer(level);
+      }
     }
     return next;
   }, [supabase, userId]);
@@ -89,6 +103,15 @@ export function ShopScreen({ supabase, session }: { supabase: SupabaseClient; se
     });
 
   const reload = () => run(async () => ((await load()) ? "いまの状態を読み込みました。" : null));
+
+  // 素材を買った後に戻ったときに、古い残高を出さないように読み直す
+  const showFurniture = () => {
+    setView("furniture");
+    void run(async () => {
+      await load();
+      return null;
+    });
+  };
 
   const unresolvedOf = (item: ShopItem): PurchaseAttempt | null => {
     const attempt = unresolved.get(`${userId}:${item.id}`);
@@ -124,57 +147,70 @@ export function ShopScreen({ supabase, session }: { supabase: SupabaseClient; se
       <Text style={styles.title} accessibilityRole="header">
         お店
       </Text>
-      <Text style={styles.text}>
-        入浴でもらったコインで、家具を買えます。部屋に置く画面は、まだ準備中です。買った家具は、持っている数に入ります。
-      </Text>
-      <Text style={styles.note}>値段と買える数は仮のもので、これから変わることがあります。</Text>
+      <View style={styles.views} accessibilityRole="tablist">
+        <ViewTab label="家具" selected={view === "furniture"} onPress={showFurniture} />
+        <ViewTab label="素材" selected={view === "materials"} onPress={() => setView("materials")} />
+      </View>
+      {view === "materials" ? (
+        <MaterialShop supabase={supabase} session={session} />
+      ) : (
+        <>
+          <Text style={styles.text}>
+            入浴でもらったコインで、家具を買えます。部屋に置く画面は、まだ準備中です。買った家具は、持っている数に入ります。
+          </Text>
+          <Text style={styles.note}>値段と買える数は仮のもので、これから変わることがあります。</Text>
 
-      {message && !dialog && (
-        <Text style={styles.text} accessibilityLiveRegion="polite">
-          {message}
-        </Text>
-      )}
-      {busy && <Text style={styles.note}>{state ? "確かめています…" : "読み込み中…"}</Text>}
-      {loadFailed && (
-        <Text style={styles.text} accessibilityLiveRegion="polite">
-          {state ? "いまの状態を読み込めませんでした。下の表示は古いかもしれません。" : "お店を読み込めませんでした。"}
-        </Text>
-      )}
-      {state && (
-        <Text style={[styles.text, styles.bold]}>
-          持っているコイン: {state.balance === null ? "読み込めませんでした" : formatCoins(state.balance)}
-        </Text>
-      )}
-      {(loadFailed || state?.balance === null) && <Button label="再読み込み" onPress={reload} disabled={busy} />}
+          {message && !dialog && (
+            <Text style={styles.text} accessibilityLiveRegion="polite">
+              {message}
+            </Text>
+          )}
+          {busy && <Text style={styles.note}>{state ? "確かめています…" : "読み込み中…"}</Text>}
+          {loadFailed && (
+            <Text style={styles.text} accessibilityLiveRegion="polite">
+              {state ? "いまの状態を読み込めませんでした。下の表示は古いかもしれません。" : "お店を読み込めませんでした。"}
+            </Text>
+          )}
+          {state && (
+            <Text style={[styles.text, styles.bold]}>
+              持っているコイン: {state.balance === null ? "読み込めませんでした" : formatCoins(state.balance)}
+            </Text>
+          )}
+          {(loadFailed || state?.balance === null || state?.playerLevel === null) && <Button label="再読み込み" onPress={reload} disabled={busy} />}
 
-      {state?.items.length === 0 && <Text style={styles.text}>いま売っている家具はありません。</Text>}
-      {state?.items.map((item) => {
-        const left = unresolvedOf(item) !== null;
-        const reason = left ? "前の購入の結果が、まだ分かっていません。" : cannotBuyReason(item, state.balance);
-        const label = left ? "前の購入を確かめる" : "買う";
-        return (
-          <View key={item.id} style={styles.card}>
-            <View style={styles.header}>
-              <FurnitureArt id={item.id} name={item.name} />
-              <View style={styles.headerText}>
-                <Text style={styles.name}>{item.name}</Text>
-                <Text style={styles.text}>グレード: {item.gradeLabel}</Text>
-                <Text style={styles.text}>{formatCoins(item.price)} コイン</Text>
-                <Text style={styles.text}>持っている数: {item.owned} 個</Text>
-                <Text style={styles.text}>買える数: {item.limit} 個まで</Text>
+          {state?.items.length === 0 && <Text style={styles.text}>いま売っている家具はありません。</Text>}
+          {state?.items.map((item) => {
+            const left = unresolvedOf(item) !== null;
+            const reason = left ? "前の購入の結果が、まだ分かっていません。" : cannotBuyReason(item, state.balance, state.playerLevel);
+            const label = left ? "前の購入を確かめる" : "買う";
+            return (
+              <View key={item.id} style={styles.card}>
+                <View style={styles.header}>
+                  <FurnitureArt id={item.id} name={item.name} />
+                  <View style={styles.headerText}>
+                    <Text style={styles.name}>{item.name}</Text>
+                    <Text style={styles.text}>グレード: {item.gradeLabel}</Text>
+                    <Text style={styles.text}>{formatCoins(item.price)} コイン</Text>
+                    <Text style={styles.text}>持っている数: {item.owned} 個</Text>
+                    <Text style={styles.text}>買える数: {item.limit} 個まで</Text>
+                      {item.requiredPlayerLevel > 1 && (
+                        <Text style={styles.text}>必要なプレイヤーレベル: {item.requiredPlayerLevel}</Text>
+                      )}
+                  </View>
+                </View>
+                {reason && <Text style={styles.text}>{reason}</Text>}
+                {/* 表示が古いかもしれない間は、コインを使う操作を止める */}
+                <Button
+                  label={label}
+                  spokenPrefix={item.name}
+                  onPress={() => open(item)}
+                  disabled={busy || loadFailed || (!left && reason !== null)}
+                />
               </View>
-            </View>
-            {reason && <Text style={styles.text}>{reason}</Text>}
-            {/* 表示が古いかもしれない間は、コインを使う操作を止める */}
-            <Button
-              label={label}
-              spokenPrefix={item.name}
-              onPress={() => open(item)}
-              disabled={busy || loadFailed || (!left && reason !== null)}
-            />
-          </View>
-        );
-      })}
+            );
+          })}
+        </>
+      )}
 
       <PurchaseDialog
         dialog={dialog}
@@ -252,56 +288,15 @@ function FurnitureArt({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** 塗りつぶし（primary）は、確認の表示の中だけで使う。一覧の「買う」は枠線にして目立たせない */
-function Button({
-  label,
-  spokenPrefix,
-  primary = false,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  spokenPrefix?: string;
-  primary?: boolean;
-  onPress: () => void;
-  disabled: boolean;
-}) {
+function ViewTab({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      accessibilityLabel={spokenPrefix ? `${spokenPrefix}、${label}` : label}
-      style={({ pressed }) => [styles.button, primary && styles.primary, disabled && styles.disabled, pressed && styles.pressed]}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      style={[styles.viewTab, selected && styles.viewTabSelected]}
     >
-      <Text style={[styles.text, styles.bold, primary && styles.primaryText, disabled && styles.disabledText]}>{label}</Text>
+      <Text style={[styles.text, selected && styles.bold]}>{label}</Text>
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { padding: 24, paddingBottom: 64, gap: 12, backgroundColor: "#fff" },
-  title: { fontSize: 24, fontWeight: "bold" },
-  text: { fontSize: 16, color: "#222" },
-  note: { fontSize: 14, color: "#555" },
-  bold: { fontWeight: "bold" },
-  card: { gap: 8, padding: 12, borderWidth: 1, borderColor: "#999", borderRadius: 12 },
-  // 文字を大きくして横に入りきらないときは、絵の下に折り返す
-  header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
-  headerText: { flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: 2 },
-  art: { width: 96, height: 96 },
-  name: { fontSize: 18, fontWeight: "bold", color: "#222" },
-  button: { alignItems: "center", justifyContent: "center", minHeight: 48, padding: 12, borderWidth: 1, borderColor: "#222", borderRadius: 8 },
-  // 白い文字とのコントラスト比 5.82:1
-  primary: { backgroundColor: "#8a5a3c", borderColor: "#8a5a3c" },
-  primaryText: { color: "#fff" },
-  // 押せないボタンは、色だけでなく点線の枠と理由の文でも分かるようにする
-  disabled: { backgroundColor: "#eee", borderColor: "#767676", borderStyle: "dashed" },
-  disabledText: { color: "#555" },
-  pressed: { opacity: 0.6 },
-  backdrop: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: "rgba(0, 0, 0, 0.5)" },
-  sheet: { flexGrow: 0, borderRadius: 12, backgroundColor: "#fff" },
-  sheetContent: { padding: 20, gap: 12 },
-  sheetArt: { alignItems: "center" },
-});
