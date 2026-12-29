@@ -117,9 +117,9 @@
   枠は主キーで 1 回しか使えないので、同時に書き込んでも大 6 個・小 20 個を超えない。
 - グレードごとに必要なプレイヤーレベル（`furniture_grades.required_player_level`【仮】）があり、`purchase_furniture` が DB のレベル（3.8）で確かめる（Issue #309）。
 
-### 3.8 プレイヤーレベル・強化素材（Issue #309）
+### 3.8 プレイヤーレベル・強化素材（Issue #309・#318）
 
-- 本人の行だけが読めるテーブル: `public.player_exp_ledger`（プレイヤーの経験値の履歴）・`public.material_ledger`（素材の増減の履歴）・`public.user_materials`（持っている数）・`public.material_purchases`（購入の履歴）。
+- 本人の行だけが読めるテーブル: `public.player_exp_ledger`（プレイヤーの経験値の履歴）・`public.material_ledger`（素材の増減の履歴）・`public.user_materials`（持っている数）・`public.material_purchases`（購入の履歴）・`public.player_level_rewards`（レベルのごほうびの台帳）。
   ログインした全員が読める設定: `public.materials`・`public.material_shop_items`・`public.pet_milestones`・`public.pet_milestone_materials`。
   どれも RLS を有効にして強制し、利用者に与える権限は読み取りだけ。anon には何も与えない。
 - 利用者が呼べる関数は `my_player_level`・`my_material_shop`（読むだけ）と `purchase_material` の 3 つ。`SECURITY DEFINER`・`search_path` 固定で、`auth.uid()` の本人だけを扱う。
@@ -127,6 +127,10 @@
 - 1 日の上限・レベル・残高の確認は、台帳と同じ advisory lock の中で行う。同じ冪等キーの再送は最初の結果を返す。台帳には `material:`（コイン）・`shop:`（素材）を頭に付けて記録する。
 - 持っている素材の数は `material_ledger` のトリガーだけが動かし、負になる行は CHECK 制約が拒否する（どの経路から書いても同じ）。
 - プレイヤーの経験値は正の行だけで、`record_bath_finish` の中で、完了した入浴の日ごとに 1 行だけ付く。
+- レベルのごほうび（コイン・湯の花。量は `player_level_reward`【仮】）は、`record_bath_finish` の中で `grant_player_level_rewards` が渡す（Issue #318・D-316-1）。
+  利用者・anon はこの関数を呼べず、アプリはレベルも量も送らない。1 レベル 1 回は `player_level_rewards` の主キー（利用者・レベル）と台帳の冪等キー
+  （`level_reward:<レベル>`）で守り、台帳と同じ advisory lock で直列にする。コインは `award_coins` を通し、理由 `level_reward` で、入浴のコインの 1 日の上限とは別。
+  途中で失敗したら、完了の記録ごと巻き戻る。
 
 ## 4. 秘密情報の扱い
 

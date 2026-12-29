@@ -115,6 +115,26 @@ describe("コインの表示（#271）", () => {
   });
 });
 
+describe("レベルのごほうびの表示（#318）", () => {
+  const loadReward = bath.slice(bath.indexOf("const loadReward ="), bath.indexOf("const generation ="));
+
+  it("この画面で完了した記録で渡った分だけを、本人の台帳から読む。量はアプリに書かない", () => {
+    expect(loadReward).toMatch(/if \(recordId === null\) return setRewardMessage\(null\);/);
+    expect(loadReward).toMatch(
+      /\.from\("player_level_rewards"\)\s*\.select\("level, coins, yunohana"\)\s*\.eq\("user_id", userId\)\s*\.eq\("bath_record_id", recordId\)/,
+    );
+    expect(bath).not.toMatch(/playerLevelReward|lib\/game\/player/);
+  });
+
+  it("待たずに読み、次の入浴を始めたら消す。開始・完了のボタンより下に置く", () => {
+    expect(bath).toContain("void loadReward();");
+    expect(bath).not.toMatch(/await loadReward/);
+    expect(loadReward).not.toMatch(/setLoadFailed|setLoaded|setBusy/);
+    expect(bath).toContain("setRewardMessage(null);\n      return reloadAfterWrite(already");
+    expect(bath.indexOf("{rewardMessage && (")).toBeGreaterThan(bath.indexOf('label="いまからおふろに入る"'));
+  });
+});
+
 describe("App の入口（#138）", () => {
   it("ログイン後に入浴の記録の画面を最初に出す（ログイン前は出さない）", () => {
     const app = read("App.tsx");
