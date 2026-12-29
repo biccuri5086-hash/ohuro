@@ -32,6 +32,8 @@ alter table public.bath_logs enable row level security;`;
   it("破壊的操作は承認番号が必要", () => {
     expect(checkMigrationSql("drop table public.old;").join()).toContain("approved-destructive");
     expect(checkMigrationSql("-- approved-destructive: D-012\ndrop table public.old;")).toEqual([]);
+    expect(checkMigrationSql("-- approved-destructive: D-72-1\ndrop table public.old;")).toEqual([]);
+    expect(checkMigrationSql("-- approved-destructive: D-123-0\ndrop table public.old;")).toHaveLength(1);
   });
   it("ファイル名形式と重複を検査する", () => {
     expect(checkMigrationNames(["20261117000000_init.sql", "20261118000000_add_pets.sql"])).toEqual([]);

@@ -35,5 +35,5 @@ description: 【運営・自動化部/事業の見直し】Gate の順番と作�
 
 ## 参照文書
 - EXPERIMENT_PLAN.md
-- DECISIONS.md（全文は読まない。`node scripts/harness/decisions-index.mjs --tail 10`、必要な 1 件だけ `... D-xxx`）
+- DECISIONS.md（全文は読まない。一覧は `docs/state/DECISIONS_INDEX.md`、必要な 1 件だけ Grep で `^）
 - `docs/gates/`

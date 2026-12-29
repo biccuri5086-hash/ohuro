@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const NAME_RE = /^(\d{14})_[a-z0-9_]+\.sql$/;
-const APPROVAL_RE = /--\s*approved-destructive:\s*D-\d{3,}/i;
+const APPROVAL_RE = /--\s*approved-destructive:\s*D-(?:[1-9]\d*-[1-9]\d*|\d{3,})(?![\w-])/i;
 
 function stripComments(sql) {
   return sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");

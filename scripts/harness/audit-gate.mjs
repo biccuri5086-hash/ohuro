@@ -84,7 +84,7 @@ export function parseCodexReviewState(body) {
  * Codex 標準形式の状態を、現在の head に対するゲート判定に変換する。head に対する結果がなければ null。
  * - 実行中 → pending
  * - 未解決の指摘あり → failure（重大度は標準形式から判別できないため、すべてブロック）
- * - 指摘があったが同一コミットのまま「解決済み」→ 人間の確認ラベル audit:medium-accepted が必要
+ * - 指摘があったが同一コミットのまま「解決済み」→ 相談役の確認ラベル audit:medium-accepted が必要
  *   （PR 作成者がスレッドを解決するだけでゲートを通過できないようにするため）
  * - 指摘なしで完了 → success
  */
@@ -104,7 +104,7 @@ export function evaluateCodexState(state, headSha, labelSet = new Set()) {
   if (reviews.some(([, r]) => r.has_any_findings === true) && !labelSet.has("audit:medium-accepted")) {
     return {
       state: "failure",
-      description: "Codex の指摘が同一コミットで解決済みにされています。人間の確認（audit:medium-accepted）が必要です",
+      description: "Codex の指摘が同一コミットで解決済みにされています。相談役の確認（audit:medium-accepted）が必要です",
     };
   }
   if (!reviews.some(([k]) => k === "code_review")) return null;
@@ -134,7 +134,7 @@ export function evaluateAuditGate({ headSha, headRef, labels, entries, config })
   if (labelSet.has("audit:human-override")) {
     return {
       state: "success",
-      description: "人間による監査上書き。DECISIONS.md への記録が必須",
+      description: "相談役による監査上書き。DECISIONS.md への記録が必須",
     };
   }
 
@@ -179,7 +179,7 @@ export function evaluateAuditGate({ headSha, headRef, labels, entries, config })
     if (rounds >= maxRounds && !labelSet.has("human:continue-fix-loop")) {
       return {
         state: "failure",
-        description: `修正ループ上限(${maxRounds}回)到達。自動修正を停止し人間に報告してください`,
+        description: `修正ループ上限(${maxRounds}回)到達。自動修正を停止し相談役に報告してください`,
       };
     }
     return {
@@ -190,7 +190,7 @@ export function evaluateAuditGate({ headSha, headRef, labels, entries, config })
   if (latest.medium > 0 && !labelSet.has("audit:medium-accepted")) {
     return {
       state: "failure",
-      description: `Medium ${latest.medium} 件に対する人間の対応判断が未記録です`,
+      description: `Medium ${latest.medium} 件に対する相談役の対応判断が未記録です`,
     };
   }
   if (latest.verdict !== "pass" && !(latest.medium > 0 && labelSet.has("audit:medium-accepted"))) {

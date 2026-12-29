@@ -9,7 +9,7 @@
 flowchart LR
   subgraph Device["利用者の端末（iPhone / Android, ストアアプリ）"]
     UI["Expo / React Native アプリ<br/>2D 表現"]
-    ML["端末内画像認識<br/>（アプリ用の部品を選び直す）"]
+    ML["端末内画像認識<br/>（react-native-fast-tflite。任意の写真チェック）"]
     CAM["カメラ（タオル等の対象物のみ）"]
     CAM --> ML --> UI
   end
@@ -38,10 +38,10 @@ flowchart LR
 ### 信頼境界と原則
 | 境界 | 原則 |
 |---|---|
-| 端末 → サーバー | クライアントから届く値は信頼しない。コイン数・抽選結果・付与アイテムは受け取らない |
+| 端末 → サーバー | クライアントから届く値は信頼しない。コイン数・抽選結果・付与アイテムは受け取らない。入浴のコインは、完了を記録する DB の関数 `record_bath_finish` の中で付ける（Issue #271） |
 | 画像 | 端末外に出さない。サーバーに送るのは「判定結果・時刻・モデルの版」等の最小限のメタデータのみ（DATA_HANDLING.md） |
 | サーバー → DB | 原則ユーザー JWT で RLS を通す。`service_role` はサーバー専用モジュールでのみ使い、必要性を DECISIONS.md に記録 |
-| 報酬・ガチャ | DB 関数または `src/server/` 内の単一トランザクションで、冪等キー付きで確定する |
+| 報酬・ガチャ | DB 関数または `src/server/` 内の単一トランザクションで、冪等キー付きで確定する。入浴のコインは、アプリがユーザー JWT で呼ぶ DB 関数 `record_bath_finish` の中で、完了の記録と同時に確定する（Issue #271）。編成の子の経験値・ゆのすけの凸も同じトランザクションで確定し、節目のコインの消費は、同じくユーザー JWT で呼ぶ DB 関数 `break_pet_milestone` で確定する（Issue #288）。家具の購入は、同じくユーザー JWT で呼ぶ DB 関数 `purchase_furniture` で、消費と所持品の追加を同時に確定する（Issue #300） |
 
 ### 事前登録（Gate 0）の構成（D-011）
 - 事前登録データは `waitlist` スキーマに置き、Supabase の Data API（PostgREST）には公開しない。`anon` / `authenticated` には権限を与えず、
@@ -54,6 +54,10 @@ flowchart LR
 - 画面に依存しない処理（写真チェックの比較・判定など）は `src/lib/` に 1 つだけ置き、アプリからは `mobile/src/shared/` を入口に読み込む
   （`mobile/metro.config.js` の `watchFolders`）。アプリ側にコピーしない。共有する処理は、ブラウザ・Node・React Native のどれにも依存しない書き方にする。
 - アプリの単体テストはルートの `tests/mobile/` に置き、Web と同じ Vitest で実行する（アプリ側に Vitest を入れると npm が依存を解決できなかったため。2026-12-12）。
+- 写真チェック（方式 A。Issue #136）: 計算（前処理・後処理・合算・回数・流れ）は `src/lib/photo-check/`、端末の処理（カメラ・一時ファイル・モデル）は `mobile/src/photo/device.ts` に分ける。
+  モデルは Web の試作と同じ `public/lab/models/efficientnet_lite0_int8.tflite` を、複製せずに Metro のアセットとして同梱する（書き出しに入ったファイルのハッシュを `mobile/scripts/check-export-assets.mjs` で台帳と比べる）。
+  `react-native-fast-tflite` は Expo Go では動かない（EAS Build の開発用ビルドが要る）。端末の部品は使うときに読み込み、ないときは「確かめられない」として扱い、入浴の記録は止めない。
+  通ったことは端末に控え、入浴の開始の後に `record_bath_photo_check` で送る（`mobile/src/screens/usePhotoBonus.ts`）。撮影ボーナスは完了のときに DB が付ける（Issue #284）。
 - ビルドは EAS Build（`mobile/eas.json`）。鍵・証明書はリポジトリに置かない。アプリの識別子 `app.ohuroquest.dev` は**仮**（ストアへの申請前に所有者が決める）。
 - iOS・Android のネイティブのフォルダー（`ios/`・`android/`）は生成物としてコミットしない（Expo の continuous native generation）。
 
@@ -67,17 +71,17 @@ flowchart LR
 | 環境 | 用途 | 状態 |
 |---|---|---|
 | ローカル / CI | 開発・自動テスト（本番データ・本番キーを使わない） | 構築済み（CI） |
-| 開発用 Supabase | 結合テスト | **未作成**（作成は人間承認。費用影響の確認が必要） |
+| 開発用 Supabase | 結合テスト | **未作成**（作成は相談役の承認。費用影響の確認が必要） |
 | 本番 | 公開 | **未作成**（RELEASE_CHECKLIST.md） |
 
 既存の Supabase / Vercel アカウントには他製品のプロジェクトが存在する。おふろクエストでは
-それらを使わず、専用プロジェクトを人間の承認後に作成する（既存プロジェクトへの接続・変更は禁止）。
+それらを使わず、専用プロジェクトを相談役の承認後に作成する（既存プロジェクトへの接続・変更は禁止）。
 
 ## 3. 開発ハーネス構成
 
 ```mermaid
 flowchart TB
-  Human["人間（所有者）<br/>Issue承認・ラベル・マージ・Gate判断"]
+  Human["相談役（所有者）<br/>Issue承認・ラベル・マージ・Gate判断"]
   Claude["Claude Code（主開発）<br/>claude.ai/code クラウドセッション"]
   GH["GitHub リポジトリ<br/>main 保護"]
   CI["GitHub Actions<br/>CI / PR Guard / Audit Gate / Cost Report"]
@@ -101,9 +105,10 @@ flowchart TB
 | Claude 権限 | `.claude/settings.json` | 危険な MCP 操作の deny / ask、`.env` 読み取り禁止 |
 | Bash ガード | `.claude/hooks/guard-bash.mjs` | 強制Push・main Push・本番デプロイ・秘密表示等を deny |
 | CI | `.github/workflows/ci.yml` | typecheck / lint / test / secret-scan / policy-check / migration-check / build / npm audit / アプリ（`mobile`: 型検査・書き出しの確認） |
-| PR Guard | `.github/workflows/pr-guard.yml` | テスト削除・ハーネス変更に人間の承認ラベルを要求 |
+| PR Guard | `.github/workflows/pr-guard.yml` | テスト削除・ハーネス変更に相談役の承認ラベルを要求 |
 | Audit Gate | `.github/workflows/audit-gate.yml` + `scripts/harness/audit-gate.mjs` | 監査結果を読み commit status を設定（マージ条件） |
 | Cost Report | `.github/workflows/cost-report.yml` | 月次の実行量集計・上限超過で失敗 |
+| 担当の自動選定（D-040・提案） | `scripts/harness/agent-router.mjs` + `agent-quota.mjs` + `.github/agent-routing.json` | 残量から実装・監査の AI を選び、引き継ぎファイルを書く（`docs/harness/AGENT_ROUTING.md`） |
 | 依存更新 | `.github/dependabot.yml` | 依存の更新PR（件数上限付き） |
 
 ### Audit Gate の仕組みと限界
@@ -114,7 +119,7 @@ flowchart TB
   Medium 未判断・修正ループ上限到達の PR はマージできない。
 - 判定コードは常にデフォルトブランチのものを使い、PR のコードは実行しない（`pull_request_target` の安全な使い方）。
 - **限界**: 同じリポジトリ内の PR はワークフローを書き換えられるため、悪意ある変更で status を偽装する余地が残る。
-  ハーネス変更には `approved:harness-change` ラベルと人間のレビューを必須にして緩和する（SECURITY.md 残存リスク）。
+  ハーネス変更には `approved:harness-change` ラベルと相談役のレビューを必須にして緩和する（SECURITY.md 残存リスク）。
 - **確認済み（D-008）**: Codex のボット名は `chatgpt-codex-connector[bot]`。Codex は `ohuro-audit` ブロックを出力せず、
   標準の `codex-review-state:v1` で結果を返すため、Audit Gate は両方の形式を読む（AGENTS.md）。
 - Audit Gate の判定コードはデフォルトブランチのものが使われるため、判定ロジックの変更はマージ後の PR から有効になる。

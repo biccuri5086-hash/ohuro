@@ -1,5 +1,5 @@
 {
-  "_comment": "金額は未決定（COST_POLICY.md）。ここでの上限は実行量の上限であり、超過時は自動実行を止めて人間に報告する。",
+  "_comment": "金額は未決定（COST_POLICY.md）。ここでの上限は実行量の上限であり、超過時は自動実行を止めて相談役に報告する。",
   "currency": "JPY",
   "approvedMonthlyBudget": 0,
   "actions": {

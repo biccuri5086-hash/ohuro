@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Claude Code PreToolUse フック（Bash）。
-// 禁止操作は deny、人間の確認が必要な操作は ask を返す。判定は evaluateCommand() に集約しテストする。
+// 禁止操作は deny、相談役の確認が必要な操作は ask を返す。判定は evaluateCommand() に集約しテストする。
 // これは多層防御の1層であり、GitHub 側の保護設定・CI・監査の代替ではない。
 
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ export const RULES = [
     id: "force-push",
     decision: "deny",
     re: /\bgit\b[^;&|]*\bpush\b[^;&|]*(?:\s--force(?:-with-lease|-if-includes)?\b|\s-[a-zA-Z]*f\b|\s\+[\w/:.-]+)/,
-    reason: "強制Pushは禁止です。必要な場合は人間が実施します。",
+    reason: "強制Pushは禁止です。必要な場合は相談役が実施します。",
   },
   {
     id: "push-protected-branch",
@@ -29,7 +29,7 @@ export const RULES = [
     id: "delete-remote-branch",
     decision: "deny",
     re: /\bgit\b[^;&|]*\bpush\b[^;&|]*(?:\s--delete\b|\s-d\b|\s:[\w/.-]+)/,
-    reason: "リモートブランチの削除は人間の承認が必要です。",
+    reason: "リモートブランチの削除は相談役の承認が必要です。",
   },
   {
     id: "rm-root",
@@ -47,13 +47,13 @@ export const RULES = [
     id: "production-deploy",
     decision: "deny",
     re: /\bvercel\b[^;&|]*(?:\s--prod\b|\sdeploy\b[^;&|]*--prod|\spromote\b)|\bnetlify\s+deploy\b[^;&|]*--prod/,
-    reason: "本番公開は人間の承認が必要です（RELEASE_CHECKLIST.md）。",
+    reason: "本番公開は相談役の承認が必要です（RELEASE_CHECKLIST.md）。",
   },
   {
     id: "supabase-remote-write",
     decision: "deny",
     re: /\bsupabase\s+(?:db\s+push|db\s+reset\s+[^;&|]*--linked|projects\s+(?:create|delete)|secrets\s+set|functions\s+deploy|orgs\s+create|branches\s+(?:create|delete))/,
-    reason: "Supabase リモート環境への書き込み・課金を伴う操作は人間の承認が必要です。",
+    reason: "Supabase リモート環境への書き込み・課金を伴う操作は相談役の承認が必要です。",
   },
   {
     id: "read-env-file",
@@ -71,7 +71,7 @@ export const RULES = [
     id: "gh-protection-change",
     decision: "deny",
     re: /\bgh\s+api\b[^;&|]*(?:-X\s*|--method\s+)(?:PUT|PATCH|DELETE|POST)\b[^;&|]*(?:protection|rulesets|collaborators|\/actions\/permissions|\/secrets)/i,
-    reason: "保護設定・権限・Secrets の変更は人間が行います。",
+    reason: "保護設定・権限・Secrets の変更は相談役が行います。",
   },
   {
     id: "hard-reset-remote",
@@ -89,7 +89,7 @@ export const RULES = [
     id: "remove-tests",
     decision: "ask",
     re: /\b(?:git\s+rm|rm)\b[^;&|]*(?:\btests?\/|\.test\.|\.spec\.)/,
-    reason: "テストの削除は人間の承認（approved:test-removal）が必要です。",
+    reason: "テストの削除は相談役の承認（approved:test-removal）が必要です。",
   },
   {
     id: "curl-pipe-shell",

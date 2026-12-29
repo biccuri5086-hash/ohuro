@@ -66,7 +66,7 @@ export function renderMarkdown(summary, range) {
     ...(summary.alerts.length ? summary.alerts.map((a) => `- **${a.level}**: ${a.message}`) : ["- 上限内"]),
     "",
     "注: 概算値。公開リポジトリの標準ランナーの課金有無・料金は GitHub の現行情報で確認すること。",
-    "AI（Claude Code / Codex）の利用料は GitHub からは取得できないため、COST_POLICY.md の手順で人間が記録する。",
+    "AI（Claude Code / Codex）の利用料は GitHub からは取得できないため、COST_POLICY.md の手順で相談役が記録する。",
   ];
   return lines.join("\n");
 }

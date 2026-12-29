@@ -1,5 +1,5 @@
 name: 開発タスク
-description: Claude Code に実装させるタスク（人間が status:approved を付けるまで着手しない）
+description: Claude Code に実装させるタスク（相談役が status:approved を付けるまで着手しない）
 labels: []
 body:
   - type: input
