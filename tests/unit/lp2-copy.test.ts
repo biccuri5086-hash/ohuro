@@ -334,7 +334,7 @@ describe("新LP（/yado）の文言", () => {
   });
 });
 
-describe("/yado のおためしバトルを隠し、注記を付ける（Issue #327・D-323-7）", () => {
+describe("/yado のおためしバトルを隠し、「順次追加予定」の注記も凍結中は出さない（Issue #327・D-323-7・D-327-1 の 6）", () => {
   it("隠し方は設定値 1 つ（LP_SHOW_BATTLE = false。凍結 D-323-2）で、バトルのコードは残し、ページも import したまま", () => {
     expect(LP_SHOW_BATTLE).toBe(false);
     expect(readFileSync("src/lib/lp-flags.ts", "utf8")).toContain("凍結 D-323-2");
@@ -349,19 +349,26 @@ describe("/yado のおためしバトルを隠し、注記を付ける（Issue #
       expect(html, bad).not.toContain(bad);
       expect(text, bad).not.toContain(bad);
     }
-    expect(text).not.toMatch(/バトル(?!等の要素)/);
+    expect(text).not.toMatch(/バトル/);
     // FAQ のコインのため方は、おふろだけにする
     expect(text).toContain("おふろで、無料でためられる予定です。");
   });
 
-  it("冒険の説明（冒険でコインを集める）に注記がある。冒険スタートの場面は洞窟と一緒に隠すので、その注記はコードに残すだけ", () => {
+  it("「順次追加予定」の注記は、凍結 D-323-2 のあいだは描画しない（相談役の発言 2026-12-29。D-327-1 の 6）。注記の定数とコードは残す", () => {
     expect(LP_LATER_NOTE).toBe("※バトル等の要素は、リリース後のアップデートで順次追加予定です（試作中）");
-    // 描画される注記は、ゲームの流れ（冒険でコインを集める）の 1 つだけ
-    expect(text.split(LP_LATER_NOTE).length - 1).toBe(1);
+    // 描画したページのどこにも、注記と「順次追加」「アップデート」の約束を出さない
+    expect(html).not.toContain(LP_LATER_NOTE);
+    expect(html).not.toContain("data-later-note");
+    for (const bad of ["順次追加", "アップデート", "追加予定"]) expect(text, bad).not.toContain(bad);
+    // コードには残す（冒険スタートの場面と、冒険でコインを集める説明の 2 か所。どちらも設定値の分岐の中）
+    expect(page.split("{LP_LATER_NOTE}").length - 1).toBe(2);
     const beatsSrc = page.slice(page.indexOf("冒険スタート！"), page.indexOf("湯宿がにぎやか！"));
     expect(beatsSrc).toContain("{LP_LATER_NOTE}");
+    const coinsSrc = page.slice(page.indexOf("おふろの後、冒険でコインを集める"), page.indexOf("ガチャで仲間と衣装を"));
+    expect(coinsSrc).toContain("{LP_LATER_NOTE}");
+    expect(coinsSrc).toContain("{LP_SHOW_BATTLE ? (");
     const coins = between("おふろの後、冒険でコインを集める", "ガチャで仲間と衣装を");
-    expect(coins).toContain(LP_LATER_NOTE);
+    expect(coins).not.toContain(LP_LATER_NOTE);
   });
 
   it("町づくりの説明は隠さず、「リリース後に追加」の注記の対象に入れない（町はストア公開から遊べる予定。D-327-1 の提案）", () => {

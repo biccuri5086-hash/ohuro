@@ -159,7 +159,7 @@ export default function YadoLp() {
                 <span className={s.nb}>ゆのすけたちと町を直し、</span>
                 {/* 「倒す」はバトルの約束になるため、凍結 D-323-2 のあいだは町を直す話だけにする */}
                 <span className={s.nb}>{LP_SHOW_BATTLE ? "元凶を倒そう。" : "にぎやかな町を取り戻そう。"}</span>
-                {/* 元凶（かげの精の大元）は、いずれ倒しに行く相手として見せる。戦いはリリース後のアップデート（注記は「ゲームの流れ」の近くに置く） */}
+                {/* 元凶（かげの精の大元）は、いずれ倒しに行く相手として見せる（物語の一文。戦いの機能を「追加予定」とは約束しない。D-327-1 の 6） */}
                 {LP_SHOW_BATTLE ? null : <span className={s.nb}>元凶のもとへは、いつか。</span>}
               </p>
             </li>
@@ -381,10 +381,13 @@ export default function YadoLp() {
               </span>
               <div>
                 <h3>おふろの後、冒険でコインを集める</h3>
-                {/* 冒険でコインを集める説明への注記（D-323-7 の 1）。家具・飾る（町と湯宿）には付けない */}
-                <p className={s.laterNote} data-later-note="">
-                  {LP_LATER_NOTE}
-                </p>
+                {/* 冒険でコインを集める説明への注記（D-323-7 の 1）。家具・飾る（町と湯宿）には付けない。
+                    凍結 D-323-2 のあいだは出さない（順次追加とは約束しない。相談役の発言 2026-12-29。D-327-1 の 6） */}
+                {LP_SHOW_BATTLE ? (
+                  <p className={s.laterNote} data-later-note="">
+                    {LP_LATER_NOTE}
+                  </p>
+                ) : null}
               </div>
               <span className={s.cutThumbs} aria-hidden="true">
                 <CharacterImage id="rakkoru" className={s.cutThumb} sizes="52px" />

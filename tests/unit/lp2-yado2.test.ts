@@ -81,7 +81,7 @@ describe("作り直した LP（/yado2）", () => {
   });
 });
 
-describe("/yado2 のおためしバトルを隠し、注記を付ける（Issue #327・D-323-7）", () => {
+describe("/yado2 のおためしバトルを隠し、「順次追加予定」の注記も凍結中は出さない（Issue #327・D-323-7・D-327-1 の 6）", () => {
   it("隠し方は設定値 1 つ（LP_SHOW_BATTLE = false。凍結 D-323-2）で、バトルのコードは残し、ページも import したまま", () => {
     expect(LP_SHOW_BATTLE).toBe(false);
     expect(readFileSync("src/lib/lp-flags.ts", "utf8")).toContain("凍結 D-323-2");
@@ -96,19 +96,26 @@ describe("/yado2 のおためしバトルを隠し、注記を付ける（Issue 
       expect(html, bad).not.toContain(bad);
       expect(text, bad).not.toContain(bad);
     }
-    expect(text).not.toMatch(/バトル(?!等の要素)/);
+    expect(text).not.toMatch(/バトル/);
     const play = html.slice(html.indexOf('id="play-title"'), html.indexOf('id="faq-title"'));
     expect(play).toContain('id="room-playground"');
   });
 
-  it("冒険の説明（ゲームの流れ）に注記がある。文言は効果を断定しない", () => {
+  it("ゲームの流れに「順次追加予定」の注記を、凍結 D-323-2 のあいだは描画しない（相談役の発言 2026-12-29。D-327-1 の 6）。注記の定数とコードは残す", () => {
     expect(LP_LATER_NOTE).toBe("※バトル等の要素は、リリース後のアップデートで順次追加予定です（試作中）");
     const flow = between('id="flow-title"', 'id="signup-title"');
     // 「冒険に出る」の段（洞窟へ）は、凍結 D-323-2 のあいだ描画しない（相談役の発言 2026-12-29「洞窟も隠す」）。コードには残す
     expect(page).toContain('title: "冒険に出る"');
     expect(flow).not.toContain("冒険に出る");
-    expect(flow).toContain(LP_LATER_NOTE);
-    expect(text.split(LP_LATER_NOTE).length - 1).toBe(1);
+    expect(flow).not.toContain(LP_LATER_NOTE);
+    expect(html).not.toContain(LP_LATER_NOTE);
+    expect(html).not.toContain("data-later-note");
+    for (const bad of ["順次追加", "アップデート", "追加予定"]) expect(text, bad).not.toContain(bad);
+    // コードには残し、設定値の分岐の中に置く
+    const noteAt = page.indexOf("{LP_LATER_NOTE}");
+    expect(noteAt).toBeGreaterThan(-1);
+    expect(page.split("{LP_LATER_NOTE}").length - 1).toBe(1);
+    expect(page.lastIndexOf("{LP_SHOW_BATTLE ? (", noteAt)).toBeGreaterThan(page.indexOf("つぎのおふろで、町がまたにぎやかに。"));
     // コインの出どころは、MVP の入浴の記録（D-323-2 の 1）
     expect(flow).toContain("おふろの記録で、");
   });

@@ -239,7 +239,7 @@ export default async function Yado2Lp() {
           <li>「やみの精」が、町のお湯をよごしている。</li>
           <li>{LP_SHOW_BATTLE ? "すみかの夜の洞窟へ行くには、カギが必要。" : "いまは、おふろでためたコインで、町を直して大きくしよう。"}</li>
           <li>「湯の力」で、町を取り戻そう。</li>
-          {/* 大元のやみの精は、いずれ倒しに行く相手として見せる。戦いはリリース後のアップデート（注記は「ゲームの流れ」の近くに 1 つ） */}
+          {/* 大元のやみの精は、いずれ倒しに行く相手として見せる（物語の一文。戦いの機能を「追加予定」とは約束しない。D-327-1 の 6） */}
           {LP_SHOW_BATTLE ? null : <li>いつかは、大元のやみの精のもとへ。</li>}
         </ul>
       </section>
@@ -278,10 +278,12 @@ export default async function Yado2Lp() {
         </ol>
         <p className={s.loop}>{LP_SHOW_BATTLE ? "つぎのおふろで、また冒険へ。" : "つぎのおふろで、町がまたにぎやかに。"}</p>
         {/* 冒険（洞窟・やみの精）の説明への注記（D-323-7 の 1）。町づくりの説明（物語の節）には付けない。
-            洞窟の段を隠すあいだも、見出しの「冒険にするアプリ」を受けて、ゲームの流れの近くに 1 つだけ残す */}
-        <p className={s.laterNote} data-later-note="">
-          {LP_LATER_NOTE}
-        </p>
+            凍結 D-323-2 のあいだは出さない（順次追加とは約束しない。相談役の発言 2026-12-29。D-327-1 の 6） */}
+        {LP_SHOW_BATTLE ? (
+          <p className={s.laterNote} data-later-note="">
+            {LP_LATER_NOTE}
+          </p>
+        ) : null}
         <div id="flow-end" />
       </section>
       <Seam from="#fbf4e6" to="#1b1f6b" shape="flat" art={DIVIDER.mist} />
