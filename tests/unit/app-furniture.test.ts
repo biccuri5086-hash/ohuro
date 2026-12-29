@@ -87,12 +87,12 @@ describe("冪等キー（受け入れ条件 5）", () => {
 
 describe("DB のエラーの文言（受け入れ条件 4）", () => {
   it("購入の関数が返すエラーを、すべて日本語にする（DB の文言と食い違わない）", () => {
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261228090000_furniture_shop.sql"), "utf8");
-    const from = sql.indexOf("create function public.purchase_furniture(");
+    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261229090000_player_level.sql"), "utf8");
+    const from = sql.indexOf("create or replace function public.purchase_furniture(");
     const raised = [...sql.slice(from, sql.indexOf("$$;", from)).matchAll(/raise exception '([^']+)'/g)].map((m) => m[1]!);
-    expect(raised).toHaveLength(7);
+    expect(raised).toHaveLength(8);
     for (const message of raised) expect(furnitureErrorMessage(message), message).toMatch(/[ぁ-ん]/);
-    expect(new Set(raised.map((m) => furnitureErrorMessage(m))).size).toBe(6);
+    expect(new Set(raised.map((m) => furnitureErrorMessage(m))).size).toBe(7);
   });
 
   it("知らないエラーは分類しない", () => {

@@ -3,15 +3,17 @@
 //  - ★は出さない（ゆのすけの★は未定。D-286-1 の保留）
 //  - バトルができるまで、レベルと凸は数字だけ。「強くなった」と言わない（D-286-3）
 import {
-  PET_EXP_PER_LEVEL,
   PET_MILESTONE_STEP,
   PET_PARTY_SIZE,
   STARTER_PET_ID,
   YUNOSUKE_AWAKENING_BATHS,
+  petExpToNext,
   petLevelFor,
   petMilestoneCost,
   petMilestoneState,
+  petTotalExpFor,
 } from "../game/growth";
+import { MATERIALS } from "../game/materials";
 import { formatCoins } from "./coins";
 
 /** public.user_pets の 1 行に、アイテムのマスタの名前を足したもの */
@@ -51,10 +53,21 @@ export function petGrowthView(pet: Pet): {
 } {
   const milestone = pet.milestone_cleared + PET_MILESTONE_STEP;
   const state = petMilestoneState(pet.level, pet.milestone_cleared);
-  if (state === "unavailable") {
-    return { ratio: 1, text: "この先は準備中です。経験値は、止まっている間もたまります。", milestone: null };
+  if (state === "max") {
+    return { ratio: 1, text: `Lv${pet.level} は、いまの最高のレベルです。`, milestone: null };
   }
   if (state === "ready") {
+    const cost = petMilestoneCost(milestone);
+    const materials = MATERIALS.flatMap(({ id, name }) => (cost?.materials[id] ? [`${name} ${cost.materials[id]} 個`] : []));
+    // 素材を買う画面と持っている数の表示は次の PR（Issue #309）。それまでは、コインだけで超えられるように見せない
+    if (!cost || materials.length > 0) {
+      const need = cost ? `超えるには ${formatCoins(cost.coins)} コインと、素材（${materials.join("・")}）が要ります。` : "";
+      return {
+        ratio: 1,
+        text: `Lv${milestone} の節目です。${need}素材を使う画面は準備中です。経験値は、止まっている間もたまります。`,
+        milestone: null,
+      };
+    }
     const next = petLevelFor(pet.exp, milestone);
     return {
       ratio: 1,
@@ -62,12 +75,13 @@ export function petGrowthView(pet: Pet): {
         next > pet.level
           ? `Lv${milestone} の節目です。超えると、たまった経験値で Lv${next} になります。`
           : `Lv${milestone} の節目です。超えると、Lv${milestone + 1} に進めるようになります。`,
-      milestone: { level: milestone, cost: petMilestoneCost(milestone) },
+      milestone: { level: milestone, cost: cost.coins },
     };
   }
-  const remaining = Math.min(PET_EXP_PER_LEVEL, Math.max(0, pet.level * PET_EXP_PER_LEVEL - pet.exp));
+  const needed = petExpToNext(pet.level);
+  const remaining = Math.min(needed, Math.max(0, petTotalExpFor(pet.level + 1) - pet.exp));
   return {
-    ratio: 1 - remaining / PET_EXP_PER_LEVEL,
+    ratio: 1 - remaining / needed,
     text: `次の Lv${pet.level + 1} まで、あと経験値 ${remaining}`,
     milestone: null,
   };
@@ -100,10 +114,14 @@ export function petErrorMessage(message: string | undefined): string | null {
   switch (message) {
     case "insufficient coins":
       return "コインが足りないため、超えられませんでした。コインは減っていません。";
+    case "insufficient materials":
+      return "素材が足りないため、超えられませんでした。コインも素材も減っていません。";
+    case "milestone already cleared":
+      return "この節目は、もう超えています。コインも素材も、二重には減っていません。";
     case "milestone not reached":
       return "まだ節目のレベルに届いていません。コインは減っていません。";
-    case "next milestone is not available yet":
-      return "この先は準備中です。コインは減っていません。";
+    case "milestone not found":
+      return "この節目が見つかりませんでした。コインは減っていません。";
     case "pet not owned":
       return "持っていないお湯わらしが選ばれていました。";
     case "invalid party size":

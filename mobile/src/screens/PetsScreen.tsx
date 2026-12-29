@@ -94,7 +94,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
     });
 
   const cross = (pet: Pet, milestone: number) =>
-    run(() => breakMilestone(pet, milestone, () => supabase.rpc("break_pet_milestone", { p_item_id: pet.item_id }), load));
+    run(() => breakMilestone(pet, milestone, () => supabase.rpc("break_pet_milestone", { p_item_id: pet.item_id, p_milestone: milestone }), load));
 
   const save = (selected: string[]) =>
     run(async () => {
