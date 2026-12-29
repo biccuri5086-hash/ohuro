@@ -17,6 +17,7 @@ import { TRIAL_LINKS } from "@/components/lp2/config";
 import { BG, CHAR, PROP, LOGO_WORDMARK } from "@/components/lp2/assets";
 import { Ph } from "@/components/lp2/Ph";
 import { Portrait } from "@/components/lp2/battle/art";
+import { LP_LATER_NOTE, LP_SHOW_BATTLE } from "@/lib/lp-flags";
 import s from "./yado.module.css";
 
 export const metadata: Metadata = {
@@ -34,7 +35,13 @@ const REASSURE = [
 const FAQ = [
   { q: "無料ですか？", a: "基本無料で遊べる予定です。有料の予定があるのは、月間パスと限定衣装です（どちらも任意・検討中）。月間パス（月額590円の予定）では、コイン・育成アイテム・限定アイテム・パス専用キャラクターの配布を検討中です。ガチャに出ない限定衣装（1着500円、3点セット1,000円の予定）も検討中です。家具は、すべてコインで買える予定です。ガチャの排出確率は、アプリの中で見られる予定です。" },
   { q: "通知は来ますか？", a: "メールでお知らせします。先行公開（検討中）の約1週間前と、リリース日が決まったときの予定です。止めたいときは、メールの配信停止リンクから、いつでも止められます。" },
-  { q: "コインは何に使う？", a: "ガチャ、家具の購入、お湯わらしの成長に使う予定です。おふろやバトルで、無料でためられる予定です。ガチャで出るのは、お湯わらしと衣装です。" },
+  {
+    q: "コインは何に使う？",
+    // バトルにふれる文は、凍結 D-323-2 のあいだ（LP_SHOW_BATTLE が false）は抜く
+    a: LP_SHOW_BATTLE
+      ? "ガチャ、家具の購入、お湯わらしの成長に使う予定です。おふろやバトルで、無料でためられる予定です。ガチャで出るのは、お湯わらしと衣装です。"
+      : "ガチャ、家具の購入、お湯わらしの成長に使う予定です。おふろで、無料でためられる予定です。ガチャで出るのは、お湯わらしと衣装です。",
+  },
   { q: "いつ公開？ 対応機種は？", a: "2027年春ごろの公開を予定しています。iPhone・Android 向けです。決まったらメールでお知らせします。" },
   { q: "登録は解除できますか？", a: "はい。メールのリンクから、いつでも配信停止・削除ができます。" },
 ] as const;
@@ -43,7 +50,9 @@ export default function YadoLp() {
   // 運営者と連絡先は、プライバシーポリシー・確認メールと同じ環境変数から表示する（未設定の間は出さない）
   const operator = process.env.OPERATOR_NAME?.trim() || null;
   const contact = process.env.OPERATOR_CONTACT?.trim() || null;
-  const hasTrial = TRIAL_LINKS.yado !== null || TRIAL_LINKS.battle !== null;
+  // おためしバトルの入口は、凍結 D-323-2 のあいだ（LP_SHOW_BATTLE が false）は出さない
+  const battleTrial = LP_SHOW_BATTLE ? TRIAL_LINKS.battle : null;
+  const hasTrial = TRIAL_LINKS.yado !== null || battleTrial !== null;
 
   return (
     <main className={s.page}>
@@ -88,8 +97,8 @@ export default function YadoLp() {
                   湯宿を試す
                 </a>
               )}
-              {TRIAL_LINKS.battle && (
-                <a href={TRIAL_LINKS.battle} className={s.trialBtn}>
+              {battleTrial && (
+                <a href={battleTrial} className={s.trialBtn}>
                   おためしバトル
                 </a>
               )}
@@ -99,9 +108,11 @@ export default function YadoLp() {
           <div className={s.heroCta}>
             <HeroCta>無料で事前登録する</HeroCta>
             <div className={s.tryRow}>
-              <a href="#battle" className={s.tryBtn}>
-                おためしバトル
-              </a>
+              {LP_SHOW_BATTLE ? (
+                <a href="#battle" className={s.tryBtn}>
+                  おためしバトル
+                </a>
+              ) : null}
               <a href="#yado" className={s.tryBtn}>
                 湯宿を試す
               </a>
@@ -145,15 +156,18 @@ export default function YadoLp() {
               <FurnitureImage id="andon" decorative className={s.storyThumb} sizes="56px" />
               <p>
                 <span className={s.nb}>ゆのすけたちと町を直し、</span>
-                <span className={s.nb}>元凶を倒そう。</span>
+                {/* 「倒す」はバトルの約束になるため、凍結 D-323-2 のあいだは町を直す話だけにする */}
+                <span className={s.nb}>{LP_SHOW_BATTLE ? "元凶を倒そう。" : "にぎやかな町を取り戻そう。"}</span>
               </p>
             </li>
           </ul>
           <div
             className={s.tri}
             role="img"
-            aria-label="属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。"
+            aria-label={LP_SHOW_BATTLE ? "属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。" : "お湯わらしの、みずはね（水）・ゆのすけ（お湯）・あわもこ（泡）"}
           >
+            {/* 相性の矢印はバトルの決まりなので、凍結 D-323-2 のあいだは出さない（3体と属性の名前は残す） */}
+            {LP_SHOW_BATTLE ? (
             <svg className={s.triArrows} viewBox="0 0 320 270" aria-hidden="true">
               <defs>
                 <marker id="w-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
@@ -171,6 +185,7 @@ export default function YadoLp() {
                 <text x="84" y="106">強い</text>
               </g>
             </svg>
+            ) : null}
             <span className={`${s.triNode} ${s.triWater}`}>
               <Portrait id="mizuhane" element="water" label="み" className={s.triImg} />
               <em className={s.elemWater}>水</em>
@@ -245,12 +260,18 @@ export default function YadoLp() {
           <div className={s.inner}>
             <p className={s.beatWord}>冒険スタート！</p>
             <p className={s.beatNote}>カギで、ダンジョンの扉が開く。</p>
+            {/* 冒険の説明への注記（D-323-7 の 1）。町の場面（湯宿がにぎやか）には付けない */}
+            <p className={s.laterNote} data-later-note="">
+              {LP_LATER_NOTE}
+            </p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.key} alt="" className={s.b3Key} sizes="180px" />
             </div>
           </div>
         </div>
 
+        {/* バトルの場面は、凍結 D-323-2 のあいだは出さない */}
+        {LP_SHOW_BATTLE ? (
         <div className={`${s.beat} ${s.beat4}`}>
           <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 14%" }} />
           <div className={s.inner}>
@@ -269,6 +290,7 @@ export default function YadoLp() {
             </div>
           </div>
         </div>
+        ) : null}
 
         <div className={`${s.beat} ${s.beat5}`}>
           <Image src={BG.gateNight} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 96%" }} />
@@ -313,7 +335,8 @@ export default function YadoLp() {
         </div>
       </section>
 
-      {/* 3.5 おためしバトル（登録は不要。タオルのパシャリの説明のあとに置く。仕様は所有者の「LPおためしバトル仕様書」） */}
+      {/* 3.5 おためしバトル（登録は不要。タオルのパシャリの説明のあとに置く。仕様は所有者の「LPおためしバトル仕様書」）。凍結 D-323-2 のあいだは出さない */}
+      {LP_SHOW_BATTLE ? (
       <section className={s.battle} id="battle" aria-labelledby="battle-title">
         <Image src={BG.dungeonA} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 30%" }} />
         <div className={s.battleVeil} />
@@ -324,6 +347,7 @@ export default function YadoLp() {
         </div>
         <BattleDemo />
       </section>
+      ) : null}
 
       {/* 5. 湯宿の広がり ＋ すぐ下に登録CTA */}
       <section className={s.yado} id="yado" aria-labelledby="yado-title">
@@ -350,6 +374,10 @@ export default function YadoLp() {
               </span>
               <div>
                 <h3>おふろの後、冒険でコインを集める</h3>
+                {/* 冒険でコインを集める説明への注記（D-323-7 の 1）。家具・飾る（町と湯宿）には付けない */}
+                <p className={s.laterNote} data-later-note="">
+                  {LP_LATER_NOTE}
+                </p>
               </div>
               <span className={s.cutThumbs} aria-hidden="true">
                 <CharacterImage id="rakkoru" className={s.cutThumb} sizes="52px" />

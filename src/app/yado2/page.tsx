@@ -17,6 +17,7 @@ import { StickyAfterFlow } from "@/components/lp2/StickyAfterFlow";
 import { Portrait } from "@/components/lp2/battle/art";
 import { BattleDemo } from "@/components/lp2/battle/Battle";
 import { BATTLE_KEY, BG, LOGO_WORDMARK, DIVIDER, DRESSING_ART, FLOW, FLOW_PLATFORM, PROP, STORY_TOWN, TOWEL_ART } from "@/components/lp2/assets";
+import { LP_LATER_NOTE, LP_SHOW_BATTLE } from "@/lib/lp-flags";
 import { getPublicSignupCount } from "@/server/waitlist/public-count";
 import s from "./yado2.module.css";
 
@@ -53,10 +54,11 @@ const MILESTONES = [
   { n: "150人", t: "限定の家具", art: "chair" },
 ] as const;
 
+// バトルにふれる文は、LP_SHOW_BATTLE が false のあいだ（凍結 D-323-2）は、バトルを抜いた文にする
 const FLOW_STEPS = [
   { title: "おふろに入る", note: "入ったら自分で記録。\n洞窟のカギがもらえる。", img: FLOW.bath },
-  { title: "冒険に出る", note: "カギで洞窟へ。\nやみの精とバトル。", img: FLOW.adventure },
-  { title: "コインがたまる", note: "バトルやミッションで、\nコインがもらえる。", img: FLOW.coin },
+  { title: "冒険に出る", note: LP_SHOW_BATTLE ? "カギで洞窟へ。\nやみの精とバトル。" : "カギで洞窟へ。", img: FLOW.adventure },
+  { title: "コインがたまる", note: LP_SHOW_BATTLE ? "バトルやミッションで、\nコインがもらえる。" : "おふろの記録で、\nコインがもらえる。", img: FLOW.coin },
   { title: "コインをつかう", note: "ガチャ・家具・育成で、\n湯宿がにぎやかに。", img: FLOW.use },
 ] as const;
 
@@ -170,8 +172,13 @@ export default async function Yado2Lp() {
           </h2>
           <p className={s.waraLead}>湯けむりから生まれた、いっしょに冒険する仲間。</p>
 
-          <div className={s.triWrap} role="img" aria-label="属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。">
-            {/* 三角形の矢印。向きは、おためしバトルの計算（battle/engine.ts の BEATS）とそろえる */}
+          <div
+            className={s.triWrap}
+            role="img"
+            aria-label={LP_SHOW_BATTLE ? "属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。" : "お湯わらしの、ゆのすけ（お湯）・みずはね（水）・あわもこ（泡）"}
+          >
+            {/* 三角形の矢印。向きは、おためしバトルの計算（battle/engine.ts の BEATS）とそろえる。相性はバトルの決まりなので、凍結 D-323-2 のあいだは出さない */}
+            {LP_SHOW_BATTLE ? (
             <svg className={s.triArrows} viewBox="0 0 320 290" aria-hidden="true">
               <defs>
                 <marker id="w2-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto">
@@ -184,6 +191,7 @@ export default async function Yado2Lp() {
                 <path d="M116 206 L206 206" />
               </g>
             </svg>
+            ) : null}
             <span className={`${s.triNode} ${s.triTop}`}>
               <Portrait id="yuno" element="hot" label="ゆ" className={s.triImg} />
               <b className={s.triName}>ゆのすけ</b>
@@ -200,7 +208,7 @@ export default async function Yado2Lp() {
               <em className={s.elF}>泡</em>
             </span>
           </div>
-          <p className={s.triNote}>矢印の先に、強い。</p>
+          {LP_SHOW_BATTLE ? <p className={s.triNote}>矢印の先に、強い。</p> : null}
         </div>
       </section>
 
@@ -249,6 +257,10 @@ export default async function Yado2Lp() {
           ))}
         </ol>
         <p className={s.loop}>つぎのおふろで、また冒険へ。</p>
+        {/* 冒険（洞窟・やみの精）の説明への注記（D-323-7 の 1）。町づくりの説明（物語の節）には付けない */}
+        <p className={s.laterNote} data-later-note="">
+          {LP_LATER_NOTE}
+        </p>
         <div id="flow-end" />
       </section>
       <Seam from="#fbf4e6" to="#1b1f6b" shape="flat" art={DIVIDER.mist} />
@@ -321,7 +333,7 @@ export default async function Yado2Lp() {
         </div>
       </section>
 
-      {/* ───── 5. 遊んでみよう（登録なし）：おためしバトル／湯宿を試す ───── */}
+      {/* ───── 5. 遊んでみよう（登録なし）：おためしバトル／湯宿を試す。おためしバトルは凍結 D-323-2 のあいだ出さない（湯宿を試すだけ） ───── */}
       <section className={s.play} id="play" aria-labelledby="play-title">
         <div className={s.veil} aria-hidden="true" />
         <div className={s.onDark}>
@@ -335,6 +347,7 @@ export default async function Yado2Lp() {
           tabClassName={s.tab}
           tabOnClassName={s.tabOn}
           battle={
+            LP_SHOW_BATTLE ? (
             <BattleDemo
               coachOnStage
               introArt={
@@ -344,6 +357,7 @@ export default async function Yado2Lp() {
                 </span>
               }
             />
+            ) : null
           }
           yado={
             <div className={s.paperPlay}>

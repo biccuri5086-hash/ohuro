@@ -1454,6 +1454,15 @@
   color: var(--ai);
 }
 
+/* 冒険・バトルの説明への注記（D-323-7。Issue #327） */
+.laterNote {
+  margin: 8px 16px 4px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
 .extraArt {
   height: 48px;
   margin-bottom: 10px;
