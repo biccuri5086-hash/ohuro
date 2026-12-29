@@ -1632,3 +1632,19 @@
   font-weight: 500;
   text-align: left;
 }
+
+/* 凍結 D-323-2 のあいだ（LP_SHOW_BATTLE が false）の最初の絵：夜の湯宿の入口（既存の絵）と、ゆのすけ。
+   洞窟・かげの精の描かれた絵（heroArtImg）の代わり。上はロゴを重ねる夜空、下に入口の石段 */
+.heroGateImg {
+  object-position: 50% 22%;
+}
+
+.heroFox {
+  position: absolute;
+  right: 4%;
+  bottom: 2%;
+  z-index: 1;
+  width: 42%;
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(20, 10, 40, 0.45));
+}

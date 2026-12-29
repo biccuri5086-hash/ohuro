@@ -144,6 +144,7 @@ export default function YadoLp() {
                 <span className={s.nb}>湯宿の小さな住人たち。</span>
               </p>
             </li>
+            {/* かげの精の存在と設定は、凍結 D-323-2 のあいだも見せる（相談役の発言 2026-12-29。隠すのは戦い・洞窟の遊びの約束だけ） */}
             <li className={`${s.storyRow} ${s.storyBad}`}>
               <Image src={PROP.enemyB} alt="" className={s.storyThumb} sizes="56px" />
               <p>
@@ -158,6 +159,8 @@ export default function YadoLp() {
                 <span className={s.nb}>ゆのすけたちと町を直し、</span>
                 {/* 「倒す」はバトルの約束になるため、凍結 D-323-2 のあいだは町を直す話だけにする */}
                 <span className={s.nb}>{LP_SHOW_BATTLE ? "元凶を倒そう。" : "にぎやかな町を取り戻そう。"}</span>
+                {/* 元凶（かげの精の大元）は、いずれ倒しに行く相手として見せる。戦いはリリース後のアップデート（注記は「ゲームの流れ」の近くに置く） */}
+                {LP_SHOW_BATTLE ? null : <span className={s.nb}>元凶のもとへは、いつか。</span>}
               </p>
             </li>
           </ul>
@@ -226,10 +229,10 @@ export default function YadoLp() {
         </div>
       </section>
 
-      {/* 3. 4拍：めんどい → パシャッ → カギ → にぎやか */}
+      {/* 3. 4拍：めんどい → パシャッ → カギ → にぎやか（凍結 D-323-2 のあいだは、カギ・ダンジョンの場面を出さず、めんどい → おふろ → にぎやか） */}
       <section className={s.beats} aria-labelledby="beats-title">
         <h2 id="beats-title" className={s.srOnly}>
-          めんどくさい夜が、5拍で変わる
+          {LP_SHOW_BATTLE ? "めんどくさい夜が、5拍で変わる" : "めんどくさい夜が、おふろで変わる"}
         </h2>
 
         <div className={`${s.beat} ${s.beat1}`}>
@@ -248,13 +251,16 @@ export default function YadoLp() {
           <Image src={BG.dressing} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 62%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>おふろへ！</p>
-            <p className={s.beatNote}>入ったら、冒険のカギがもらえる。</p>
+            {/* 洞窟のカギは、凍結 D-323-2 のあいだは出さず、コインの話にする */}
+            <p className={s.beatNote}>{LP_SHOW_BATTLE ? "入ったら、冒険のカギがもらえる。" : "入ったら、コインがもらえる。"}</p>
             <div className={s.beatArt} aria-hidden="true">
               <Image src={PROP.towel} alt="" className={s.b2Towel} sizes="120px" />
             </div>
           </div>
         </div>
 
+        {/* カギ・ダンジョンの場面は、凍結 D-323-2 のあいだは出さない（洞窟も隠す。相談役の発言 2026-12-29） */}
+        {LP_SHOW_BATTLE ? (
         <div className={`${s.beat} ${s.beat3}`}>
           <Image src={BG.dungeonB} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 6%" }} />
           <div className={s.inner}>
@@ -269,6 +275,7 @@ export default function YadoLp() {
             </div>
           </div>
         </div>
+        ) : null}
 
         {/* バトルの場面は、凍結 D-323-2 のあいだは出さない */}
         {LP_SHOW_BATTLE ? (
@@ -296,7 +303,7 @@ export default function YadoLp() {
           <Image src={BG.gateNight} alt="" fill sizes="100vw" className={s.fill} style={{ objectPosition: "50% 96%" }} />
           <div className={s.inner}>
             <p className={s.beatWord}>湯宿がにぎやか！</p>
-            <p className={s.beatNote}>冒険でためたコインで、汚れた湯宿を賑やかな町へ。</p>
+            <p className={s.beatNote}>{LP_SHOW_BATTLE ? "冒険でためたコインで、汚れた湯宿を賑やかな町へ。" : "おふろでためたコインで、汚れた湯宿を賑やかな町へ。"}</p>
             <div className={s.beatArt} aria-hidden="true">
               <FurnitureImage id="chabudai" decorative sizes="170px" className={s.b5Table} />
               <FurnitureImage id="andon" decorative sizes="80px" className={s.b5Lamp} />
