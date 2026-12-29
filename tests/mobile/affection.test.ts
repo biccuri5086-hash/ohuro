@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// アプリの「なかよし」（好感度。Issue #334・D-329-1）の検査。
+// mobile/ の TypeScript は読み込まず、文字列として確かめる（tests/mobile/pets.test.ts と同じ理由）。
+// 文言と操作の後の流れは tests/unit/app-affection.test.ts、DB の規則は tests/db/pet-affection.test.ts で確かめる。
+
+const root = process.cwd();
+const read = (rel: string) => readFileSync(join(root, rel), "utf8");
+const view = read("mobile/src/screens/PetAffection.tsx");
+const pets = read("mobile/src/screens/PetsScreen.tsx");
+const bath = read("mobile/src/screens/BathScreen.tsx");
+const lib = read("src/lib/app/affection.ts");
+const code = (src: string) => src.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
+
+describe("DB の使い方", () => {
+  it("呼ぶ関数は 4 つだけで、表には直接書き込まない。好感度の量は送らない", () => {
+    const rpcs = [...view.matchAll(/\.rpc\("([a-z_]+)"/g)].map((m) => m[1]);
+    expect(new Set(rpcs)).toEqual(new Set(["my_pet_affection", "my_affection_status", "touch_pet", "set_bath_buddy"]));
+    expect(view).not.toMatch(/\.(insert|update|upsert|delete)\(/);
+    expect(view).not.toMatch(/\.from\(/);
+    const args = [...view.matchAll(/\.rpc\("[a-z_]+", \{([^}]*)\}\)/g)].map((m) => m[1]!.trim());
+    expect(args).toEqual(["p_item_id: pet.item_id", "p_item_id: pet.item_id"]);
+  });
+
+  it("好感度の数値（points）を読まない・出さない。設定値も読み込まない", () => {
+    for (const src of [view, lib]) expect(code(src)).not.toMatch(/points|pet_affection_ledger|AFFECTION_(BATH|TOUCH)_/);
+  });
+});
+
+describe("画面", () => {
+  it("お湯わらしの画面の「なかよし」で開き、絵をタップしてなでる", () => {
+    expect(pets).toContain('label="なかよし"');
+    expect(pets).toContain("<PetAffection supabase={supabase} pets={state.pets} />");
+    expect(view).toMatch(/onPress=\{\(\) => touch\(pet\)\}/);
+    expect(view).toContain("accessibilityLabel={`${pet.name}をなでる`}");
+  });
+
+  it("段階だけをハートで出し、読み上げも段階だけ", () => {
+    expect(view).toContain("{stage.hearts}");
+    expect(view).toContain("accessibilityLabel={stage.spoken}");
+  });
+
+  it("いっしょにお風呂に入る子を選べ、今の子が分かる", () => {
+    expect(view).toContain('label="いっしょにお風呂に入る子にする"');
+    expect(view).toContain("✓ いっしょにお風呂に入る子");
+    expect(view).toContain("{buddyText(state, buddyName)}");
+  });
+
+  it("送信中・表示が古いときは押せず、二度押しも防ぐ", () => {
+    expect(view).toContain("const disabled = busy || loadFailed;");
+    expect(view).toContain("useState(singleFlight)");
+    expect(view).toMatch(/const run = [^;]*?exclusive\(async \(\) => \{\s*setBusy\(true\);/);
+  });
+
+  it("責める・急かす・下がる言い方や、効果の断定をしない。バトルに結びつけない", () => {
+    for (const word of ["サボ", "残念", "遅刻", "今すぐ", "急い", "科学的", "必ず", "バトル", "強く"]) expect(code(view + lib)).not.toContain(word);
+    expect(view).toContain("なかよし度は下がりません。");
+  });
+
+  it("押せる所の高さは 48 以上で、文字の拡大を止めない", () => {
+    for (const style of ["header", "button"]) expect(view).toMatch(new RegExp(`\\b${style}: \\{[^}]*minHeight: 48`));
+    expect(view).not.toMatch(/allowFontScaling|maxFontSizeMultiplier|numberOfLines/);
+  });
+
+  it("入浴の開始の前に、なかよしの操作を求めない", () => {
+    expect(bath).not.toMatch(/touch_pet|set_bath_buddy|PetAffection/);
+  });
+});
