@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isLineAddFriendEnabled } from "@/lib/line/config";
+import { isXProfileEnabled } from "@/lib/x/config";
 import { PRIVACY_POLICY_VERSION } from "@/lib/waitlist/consent";
 
 export const metadata: Metadata = {
@@ -17,6 +18,8 @@ export default function PrivacyPage() {
   const isDraft = PRIVACY_POLICY_VERSION.endsWith("-draft");
   // LINE の友だち追加を LP に出しているとき（友だち追加 URL が設定されているとき）だけ、LINE に関する記載を出す（Issue #273）
   const lineEnabled = isLineAddFriendEnabled();
+  // X の公式アカウントへのリンクを LP に出しているとき（X の URL が設定されているとき）だけ、X に関する記載を出す（Issue #278）
+  const xEnabled = isXProfileEnabled();
 
   return (
     <main className="simple-page policy">
@@ -43,6 +46,11 @@ export default function PrivacyPage() {
         {lineEnabled && (
           <li>
             LINE の「友だち追加」ボタンの押下の記録（押した日時と、どの広告・リンクから訪れたかを示す識別子のみ。メールアドレスや LINE のアカウントの情報は記録せず、メールアドレスとは結び付けません）
+          </li>
+        )}
+        {xEnabled && (
+          <li>
+            X の「フォローする」リンクの押下の記録（押した日時と、どの広告・リンクから訪れたかを示す識別子のみ。メールアドレスや X のアカウントの情報は記録せず、メールアドレスとは結び付けません）
           </li>
         )}
         <li>
@@ -94,6 +102,22 @@ export default function PrivacyPage() {
               運営者は、LINE 公式アカウントの機能の範囲で、友だち追加の人数（追加の経路ごとの人数を含みます）や、LINE 上で送信されたメッセージを、連絡・お問い合わせへの対応・集計のために参照することがあります。個人を特定しない形で集計し、需要検証の参考値としますが、事前登録（メール確認済み）の人数の判定には使いません。
             </li>
             <li>LINE での連絡は、公式アカウントをブロックすると、いつでも停止できます。</li>
+          </ul>
+        </>
+      )}
+
+      {xEnabled && (
+        <>
+          <h2>5-3. X（旧 Twitter）の公式アカウントへのリンク</h2>
+          <p className="caution">この項目の文言は仮です。法務の確認を経て、公開前に確定します。</p>
+          <ul>
+            <li>
+              事前登録ページの「X でフォローする」を押すと、X 社（X Corp.）のサービスに移ります。X での閲覧・フォロー・やり取りには、X 社の利用規約・プライバシーポリシーが適用されます。X 社が取得・利用する情報は、X 社の定めに従います。
+            </li>
+            <li>
+              運営者は、X のアカウントの機能の範囲で見られる情報（フォロワー数など）を、参考値として見ることがあります。フォローした方を個人として特定して保存することはなく、事前登録（メール確認済み）の人数の判定には使いません。
+            </li>
+            <li>X のフォローは、事前登録とは別の手続きです。</li>
           </ul>
         </>
       )}
