@@ -202,12 +202,36 @@ describe("プライバシーポリシー: LINE 公式アカウントにおける
     expect(t).toContain("この章の文言は仮です。法務の確認を経て、公開前に確定します。");
   });
 
-  it("LINE の保存期間を、確定として書かない（D-302-3 は保留）。LINEヤフー株式会社の定めにも従う、とだけ書く", async () => {
+  it("保存期間（D-302-3・提案）: お問い合わせは対応が終わってから 30 日、友だち情報はメールと同じ期間（公開のお知らせから 6 か月／友だち追加から 2 年のいずれか早いほう）。DB には保存していない旨と、保存する場合は事前に改定する旨", async () => {
     const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON }));
     const chapter = t.slice(t.indexOf("10. LINE公式アカウント"), t.indexOf("11. 改定"));
+    expect(chapter).toContain("保存期間:");
+    // ① お問い合わせの内容
+    expect(chapter).toContain("お問い合わせの内容: 対応が終わってから 30 日で削除します");
+    // 6 章の「確認されなかった登録: 登録から 30 日」と混同しない注記
+    expect(chapter).toContain("6 章の「確認されなかった登録」の 30 日とは別の期間です");
+    // ② 友だち情報（メールの登録と同じ期間。6 章の言い回しとそろえる）
+    expect(chapter).toContain("LINE 公式アカウントの管理画面（LINEヤフー株式会社のシステム）にあり、当方のデータベースには保存していません");
+    expect(chapter).toContain("公開のお知らせを送ってから 6 か月、または友だち追加から 2 年のいずれか早いほう");
+    expect(chapter).toContain("ブロックしても、この期間は変わりません");
+    // データベースに保存するようになる場合は、事前に改定
+    expect(chapter).toContain("友だち情報を当方のデータベースに保存するようになる場合は、事前に本ポリシーを改定してお知らせします");
+    // LINEヤフー株式会社の定めにも従う（残す）
     expect(chapter).toContain("LINE 上の情報の保存・削除は、LINEヤフー株式会社の定めにも従います");
-    expect(chapter).not.toMatch(/\d+\s*(日|か月|ヶ月|年)/);
-    expect(chapter).not.toMatch(/保存期間|削除から|対応完了から/);
+    // 6 章（メール）の既存の期間と言い回しが一致している
+    expect(t).toContain("登録を確認したメールアドレスと関連する情報: 公開のお知らせを送ってから 6 か月、または登録から 2 年のいずれか早いほう");
+    expect(t).toContain("確認されなかった登録（確認メールのリンクが押されていないもの）: 登録から 30 日");
+    // 保存期間の項目で、LINE のブロックと特典の関係は書かない（D-302-2 は提案のため）
+    expect(chapter).not.toContain("特典を受け取");
+  });
+
+  it("LINE の URL が未設定なら、保存期間の記載（LINE の 30 日・友だち情報）は出ない。6 章（メール）の期間は変わらない", async () => {
+    const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: "" }));
+    expect(t).not.toContain("対応が終わってから 30 日");
+    expect(t).not.toContain("友だち情報");
+    expect(t).not.toContain("友だち追加から 2 年");
+    expect(t).toContain("登録を確認したメールアドレスと関連する情報: 公開のお知らせを送ってから 6 か月、または登録から 2 年のいずれか早いほう");
+    expect(t).toContain("確認されなかった登録（確認メールのリンクが押されていないもの）: 登録から 30 日");
   });
 
   it("LINE の URL を設定したとき、1 章（取得する情報）と 2 章（利用目的）から 10 章を指す", async () => {
