@@ -183,7 +183,15 @@ describe("プライバシーポリシー: LINE 公式アカウントにおける
     const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON }));
     const chapter = t.slice(t.indexOf("10. LINE公式アカウント"), t.indexOf("11. 改定"));
     // 取得する情報
-    for (const part of ["LINE のユーザー ID", "表示名", "アイコン画像", "プロフィール情報", "お問い合わせの内容"]) expect(chapter, part).toContain(part);
+    for (const part of ["表示名", "アイコン画像", "プロフィール情報", "友だちの人数", "お問い合わせの内容"]) expect(chapter, part).toContain(part);
+    // 現在参照する情報と、将来取得する情報を分ける。LINE のユーザー ID は現在は取得・保存していない（Codex 指摘 P2・DATA_HANDLING.md と一致）
+    expect(chapter).toContain("現在: LINE 公式アカウントの管理画面で参照できる範囲の、友だち追加した方のプロフィール情報");
+    expect(chapter).toContain("LINE のユーザー ID は、現在は取得・保存していません");
+    expect(chapter).toContain("将来: LINE のユーザー ID を取得する");
+    expect(chapter).toContain("事前に本ポリシーを改定してお知らせします");
+    // 「ユーザー ID を取得する／保有する」と現在形で断定する書き方は残っていない
+    expect(chapter).not.toContain("取得する情報: LINE のユーザー ID");
+    expect(chapter).not.toContain("友だち情報（LINE のユーザー ID");
     // 利用目的
     for (const part of ["アプリのリリース通知", "事前登録特典のご案内", "重要なお知らせの配信", "お問い合わせへの対応"]) expect(chapter, part).toContain(part);
     // 第三者提供・外部送信
@@ -214,6 +222,9 @@ describe("プライバシーポリシー: LINE 公式アカウントにおける
     expect(chapter).toContain("LINE 公式アカウントの管理画面（LINEヤフー株式会社のシステム）にあり、当方のデータベースには保存していません");
     expect(chapter).toContain("公開のお知らせを送ってから 6 か月、または友だち追加から 2 年のいずれか早いほう");
     expect(chapter).toContain("ブロックしても、この期間は変わりません");
+    // LINE のユーザー ID は現在取得していないため、保存期間の対象になる情報がない。取得するようになったら、保存期間を含めて改定
+    expect(chapter).toContain("LINE のユーザー ID: 現在は取得していないため、保存しているものはありません");
+    expect(chapter).toContain("取得するようになった場合は、保存期間を含めて、事前に本ポリシーを改定してお知らせします");
     // データベースに保存するようになる場合は、事前に改定
     expect(chapter).toContain("友だち情報を当方のデータベースに保存するようになる場合は、事前に本ポリシーを改定してお知らせします");
     // LINEヤフー株式会社の定めにも従う（残す）
