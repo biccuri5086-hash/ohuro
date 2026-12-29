@@ -1,5 +1,5 @@
 // お湯わらしの好感度（なかよし度）の設定値と段階の計算（Issue #334。画面・環境に依存しない。Web とアプリで共有する）。
-// 数値はすべて【仮】（DECISIONS.md D-329-1。毎日入浴し、なでるを上限まで行うと 30 日で最大の段階）。
+// 数値はすべて【仮】（DECISIONS.md D-329-1。毎日その子と入浴し、その子をなでるを上限まで行うと 30 日で最大の段階）。
 // 好感度を付けて確定するのは DB の関数で、ここは表示用の写し（DB の public.pet_affection_settings・pet_affection_stage と同じ）。
 // 一致は tests/db/pet-affection.test.ts で確かめる。好感度はレベルの経験値（./growth）とは別のデータで、下がらない
 
@@ -7,7 +7,7 @@
 export const AFFECTION_BATH_POINTS = 10;
 /** なでる 1 回で付く好感度【仮】 */
 export const AFFECTION_TOUCH_POINTS = 1;
-/** 1 日になでて好感度が上がる回数の上限【仮】（持っている子の合計）。1 日の合計（5）は入浴 1 回（10）より少ない */
+/** 1 日になでて好感度が上がる回数の上限【仮】（お湯わらし 1 体ごと。相談役の指示 2026-12-29）。1 体の 1 日の合計（5）は入浴 1 回（10）より少ない */
 export const AFFECTION_TOUCH_DAILY_LIMIT = 5;
 /** 段階が始まる累計の値【仮】（はじめ・1 日目・4 日目・12 日目・30 日目＝最大） */
 export const AFFECTION_STAGE_THRESHOLDS = [0, 15, 60, 180, 450] as const;

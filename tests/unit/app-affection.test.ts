@@ -6,6 +6,7 @@ import {
   buddyText,
   parseAffectionState,
   saveBuddy,
+  TOUCH_GUIDE_TEXT,
   touchGuideText,
   touchPet,
   type AffectionState,
@@ -16,38 +17,40 @@ const stateOf = (over: Partial<AffectionState> = {}): AffectionState => ({
   stages: { [YUNO]: 1 },
   buddy: YUNO,
   buddyChosen: false,
-  touchesLeft: 5,
+  touchesLeft: { [YUNO]: 5 },
   ...over,
 });
 const NETWORK = () => Promise.reject(new TypeError("Network request failed"));
 
 describe("状態の読み取り", () => {
-  it("my_pet_affection と my_affection_status の結果から作る", () => {
+  it("my_pet_affection と my_affection_status の結果から作る。なでる残りの回数はお湯わらしごと", () => {
     expect(
       parseAffectionState(
         [
-          { item_id: YUNO, stage: 2 },
-          { item_id: "pet_01", stage: 1 },
+          { item_id: YUNO, stage: 2, touches_left: 0 },
+          { item_id: "pet_01", stage: 1, touches_left: 5 },
         ],
-        [{ bath_buddy: YUNO, buddy_chosen: true, touches_left: 3 }],
+        [{ bath_buddy: YUNO, buddy_chosen: true }],
       ),
-    ).toEqual({ stages: { [YUNO]: 2, pet_01: 1 }, buddy: YUNO, buddyChosen: true, touchesLeft: 3 });
-    expect(parseAffectionState([], { bath_buddy: null, buddy_chosen: false, touches_left: 5 })).toEqual({
+    ).toEqual({ stages: { [YUNO]: 2, pet_01: 1 }, buddy: YUNO, buddyChosen: true, touchesLeft: { [YUNO]: 0, pet_01: 5 } });
+    expect(parseAffectionState([], { bath_buddy: null, buddy_chosen: false })).toEqual({
       stages: {},
       buddy: null,
       buddyChosen: false,
-      touchesLeft: 5,
+      touchesLeft: {},
     });
   });
 
-  it("読めない値（段階の範囲外・型ちがい・状態が無い）は null", () => {
-    const ok = { bath_buddy: YUNO, buddy_chosen: false, touches_left: 5 };
-    expect(parseAffectionState([{ item_id: YUNO, stage: 0 }], ok)).toBeNull();
-    expect(parseAffectionState([{ item_id: YUNO, stage: 6 }], ok)).toBeNull();
-    expect(parseAffectionState([{ item_id: YUNO, stage: 1.5 }], ok)).toBeNull();
+  it("読めない値（段階の範囲外・型ちがい・残りの回数が無い・状態が無い）は null", () => {
+    const ok = { bath_buddy: YUNO, buddy_chosen: false };
+    expect(parseAffectionState([{ item_id: YUNO, stage: 0, touches_left: 5 }], ok)).toBeNull();
+    expect(parseAffectionState([{ item_id: YUNO, stage: 6, touches_left: 5 }], ok)).toBeNull();
+    expect(parseAffectionState([{ item_id: YUNO, stage: 1.5, touches_left: 5 }], ok)).toBeNull();
+    expect(parseAffectionState([{ item_id: YUNO, stage: 1, touches_left: -1 }], ok)).toBeNull();
+    expect(parseAffectionState([{ item_id: YUNO, stage: 1, touches_left: 1.5 }], ok)).toBeNull();
+    expect(parseAffectionState([{ item_id: YUNO, stage: 1 }], ok)).toBeNull();
     expect(parseAffectionState(null, ok)).toBeNull();
     expect(parseAffectionState([], null)).toBeNull();
-    expect(parseAffectionState([], { ...ok, touches_left: -1 })).toBeNull();
     expect(parseAffectionState([], { ...ok, buddy_chosen: "yes" })).toBeNull();
   });
 });
@@ -62,6 +65,7 @@ describe("段階の表示（数値は出さない）", () => {
 
   it("案内の文に好感度の量・累計の値を出さない", () => {
     const texts = [
+      TOUCH_GUIDE_TEXT,
       touchGuideText(5),
       touchGuideText(0),
       buddyText(stateOf(), "ゆのすけ"),
@@ -70,9 +74,11 @@ describe("段階の表示（数値は出さない）", () => {
     for (const text of texts) expect(text).not.toMatch(/\+|ポイント|好感度 ?\d|\d+ ?(点|pt)/);
   });
 
-  it("上限に届いたら、責めずに明日を案内する", () => {
+  it("その子が上限に届いたら、責めずに明日を案内する（案内はお湯わらしごと）", () => {
     expect(touchGuideText(0)).toBe("今日は、たくさんなでてもらいました。また明日も、なでてあげてください。");
-    expect(touchGuideText(1)).toBe("絵をタップすると、なでてあげられます。");
+    expect(touchGuideText(1)).toBe("今日は、まだなでてあげられます。");
+    expect(touchGuideText(undefined)).toBe("今日は、まだなでてあげられます。");
+    expect(TOUCH_GUIDE_TEXT).toContain("1 体ずつ");
   });
 
   it("いっしょにお風呂に入る子: 選んでいなければ「最初に来た子」と伝える。いなければそう伝える", () => {
@@ -93,7 +99,7 @@ describe("なでる操作", () => {
 
   it("上限では、責めない言い方で明日を案内する", async () => {
     const limit = async () => ({ data: { accepted: false, reason: "daily_limit", stage: 1, touches_left: 0 }, error: null });
-    const text = await touchPet("ゆのすけ", 1, limit, reloadTo(stateOf({ touchesLeft: 0 })));
+    const text = await touchPet("ゆのすけ", 1, limit, reloadTo(stateOf({ touchesLeft: { [YUNO]: 0 } })));
     expect(text).toBe("ゆのすけは、今日はもう満足そうです。また明日も、なでてあげてください。");
   });
 

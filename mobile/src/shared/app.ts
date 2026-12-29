@@ -69,6 +69,7 @@ export {
   buddyText,
   parseAffectionState,
   saveBuddy,
+  TOUCH_GUIDE_TEXT,
   touchGuideText,
   touchPet,
   type AffectionState,

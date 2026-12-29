@@ -1,5 +1,5 @@
 // お湯わらしの好感度（なかよし度）（Issue #334。D-329-1）の DB 側の検証。
-// 設定の一致・段階・入浴での付与（1 日 1 回・選んだ 1 体）・なでる（1 日 5 回）・下がらないこと・既存の入浴の付与を壊さないこと・権限
+// 設定の一致・段階・入浴での付与（1 日 1 回・選んだ 1 体）・なでる（1 体ごとに 1 日 5 回）・下がらないこと・既存の入浴の付与を壊さないこと・権限
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type postgres from "postgres";
@@ -66,6 +66,11 @@ const stages = (userId: string) =>
   asUser(sql, userId, async (tx) =>
     Object.fromEntries((await tx`select item_id, stage from public.my_pet_affection()`).map((r) => [r.item_id, r.stage])),
   );
+/** お湯わらしごとの、今日あと何回なでて上がるか（本人の my_pet_affection） */
+const touchesLeft = (userId: string) =>
+  asUser(sql, userId, async (tx) =>
+    Object.fromEntries((await tx`select item_id, touches_left from public.my_pet_affection()`).map((r) => [r.item_id, r.touches_left])),
+  );
 
 /** お湯わらしごとの累計（行が無い子は出さない。管理者の接続） */
 const points = async (userId: string) =>
@@ -112,7 +117,8 @@ describe("入浴での好感度", () => {
   it("選んでいない人は、最初に受け取った子（ゆのすけ）に +10。経験値・コインは今までどおり編成の子と台帳に付く", async () => {
     const user = await newUser();
     for (const id of ["pet_01", "pet_02"]) await grant(user, id);
-    expect(await status(user)).toEqual({ bath_buddy: YUNO, buddy_chosen: false, touches_left: AFFECTION_TOUCH_DAILY_LIMIT });
+    expect(await status(user)).toEqual({ bath_buddy: YUNO, buddy_chosen: false });
+    expect(await touchesLeft(user)).toEqual({ [YUNO]: AFFECTION_TOUCH_DAILY_LIMIT, pet_01: AFFECTION_TOUCH_DAILY_LIMIT, pet_02: AFFECTION_TOUCH_DAILY_LIMIT });
     const seen = await asUser(sql, user, async (tx) => {
       const [s] = await tx`select * from public.record_bath_start(${"Asia/Tokyo"})`;
       await tx`select public.record_bath_finish(${s!.id})`;
@@ -185,7 +191,7 @@ describe("入浴での好感度", () => {
 });
 
 describe("なでる", () => {
-  it("1 回 +1、1 日 5 回まで。6 回目は増やさず、理由（daily_limit）を返す", async () => {
+  it("1 回 +1、1 体につき 1 日 5 回まで。6 回目は増やさず、理由（daily_limit）を返す", async () => {
     const user = await newUser();
     const results = [];
     for (let i = 0; i < 6; i++) results.push(await touch(user));
@@ -199,31 +205,65 @@ describe("なでる", () => {
     ]);
     expect(await points(user)).toEqual({ [YUNO]: 5 });
     expect(results.every((r) => r.stage === 1)).toBe(true);
-    expect(await status(user)).toMatchObject({ touches_left: 0 });
+    expect(await touchesLeft(user)).toEqual({ [YUNO]: 0 });
+    // 冪等キーはお湯わらしごと・日付ごと・何回目
+    const day = (await sql<{ d: string }[]>`select to_char(public.bath_day(now()), 'YYYY-MM-DD') as d`)[0]!.d;
+    expect((await ledger(user)).map((r) => r.idempotency_key)).toEqual([1, 2, 3, 4, 5].map((n) => `pet_touch:${YUNO}:${day}:${n}`));
   });
 
-  it("上限は持っている子の合計。別の子をなでても 6 回目は増えない", async () => {
+  it("上限はお湯わらし 1 体ごと。1 体が 5 回に届いても、別の子はその日も 5 回なでられる", async () => {
+    const user = await newUser();
+    await grant(user, "pet_01");
+    for (let i = 0; i < 5; i++) expect(await touch(user)).toMatchObject({ accepted: true, touches_left: 4 - i });
+    expect(await touch(user)).toMatchObject({ accepted: false, reason: "daily_limit", touches_left: 0 });
+    expect(await touchesLeft(user)).toEqual({ [YUNO]: 0, pet_01: 5 });
+    for (let i = 0; i < 5; i++) expect(await touch(user, "pet_01")).toMatchObject({ accepted: true, touches_left: 4 - i });
+    expect(await touch(user, "pet_01")).toMatchObject({ accepted: false, reason: "daily_limit", touches_left: 0 });
+    expect(await touch(user)).toMatchObject({ accepted: false, reason: "daily_limit" });
+    expect(await points(user)).toEqual({ [YUNO]: 5, pet_01: 5 });
+    expect(await touchesLeft(user)).toEqual({ [YUNO]: 0, pet_01: 0 });
+  });
+
+  it("交互になでても、それぞれの子の回数を別に数える", async () => {
     const user = await newUser();
     await grant(user, "pet_01");
     for (const id of [YUNO, YUNO, "pet_01", "pet_01", YUNO]) expect((await touch(user, id)).accepted).toBe(true);
-    expect(await touch(user, "pet_01")).toMatchObject({ accepted: false, reason: "daily_limit" });
-    expect(await points(user)).toEqual({ [YUNO]: 3, pet_01: 2 });
+    expect(await touch(user, "pet_01")).toMatchObject({ accepted: true, touches_left: 2 });
+    expect(await touchesLeft(user)).toEqual({ [YUNO]: 2, pet_01: 2 });
+    expect(await points(user)).toEqual({ [YUNO]: 3, pet_01: 3 });
   });
 
-  it("同時に 8 回なでても 5 回分だけ", async () => {
+  it("同時に 8 回なでても、その子は 5 回分だけ。2 体を同時になでても、それぞれ 5 回分だけ", async () => {
     const user = await newUser();
     const results = await Promise.all(Array.from({ length: 8 }, () => touch(user)));
     expect(results.filter((r) => r.accepted)).toHaveLength(5);
     expect(await points(user)).toEqual({ [YUNO]: 5 });
+
+    const other = await newUser();
+    await grant(other, "pet_01");
+    const both = await Promise.all(Array.from({ length: 16 }, (_, i) => touch(other, i % 2 ? YUNO : "pet_01")));
+    expect(both.filter((r) => r.accepted)).toHaveLength(10);
+    expect(await points(other)).toEqual({ [YUNO]: 5, pet_01: 5 });
   });
 
-  it("前の日になでた回数は、今日の上限に数えない", async () => {
+  it("前の日になでた回数は、今日の上限に数えない（日付が変わると戻る）", async () => {
     const user = await newUser();
     await sql`
       insert into public.pet_affection_ledger (user_id, item_id, amount, reason, bath_day, idempotency_key)
       select ${user}, ${YUNO}, 1, 'pet_touch', public.bath_day(now()) - 1, 'pet_touch:yesterday:' || g from generate_series(1, 5) g`;
-    expect(await status(user)).toMatchObject({ touches_left: 5 });
+    expect(await touchesLeft(user)).toEqual({ [YUNO]: 5 });
     expect(await touch(user)).toMatchObject({ accepted: true, touches_left: 4 });
+  });
+
+  it("今日 5 回なでた子も、その日の行を前の日へ移すと（日付が変わったのと同じ）また 5 回なでられる", async () => {
+    const user = await newUser();
+    for (let i = 0; i < 5; i++) await touch(user);
+    expect(await touch(user)).toMatchObject({ accepted: false, reason: "daily_limit" });
+    await sql`update public.pet_affection_ledger set bath_day = bath_day - 1, idempotency_key = 'moved:' || idempotency_key where user_id = ${user}`;
+    expect(await touchesLeft(user)).toEqual({ [YUNO]: 5 });
+    for (let i = 0; i < 5; i++) expect(await touch(user)).toMatchObject({ accepted: true, touches_left: 4 - i });
+    expect(await touch(user)).toMatchObject({ accepted: false, reason: "daily_limit" });
+    expect(await points(user)).toEqual({ [YUNO]: 10 });
   });
 
   it("入浴と合わせて段階が上がり、なでた後の段階を返す。入浴 1 回となで 5 回で 15（2 段目）", async () => {
@@ -283,7 +323,8 @@ describe("下がらない", () => {
     for (let i = 1; i < history.length; i++) {
       for (const [id, value] of Object.entries(history[i - 1]!)) expect(history[i]![id]).toBeGreaterThanOrEqual(value);
     }
-    expect(history.at(-1)).toEqual({ [YUNO]: 12, pet_01: 13 });
+    // なでるの上限は 1 体ごとなので、交互の 6 回はすべて付く（それぞれ 3 回）
+    expect(history.at(-1)).toEqual({ [YUNO]: 13, pet_01: 13 });
   });
 
   it("管理者の直接の更新でも、減らす変更は DB が拒否する。負の量の付与もできない", async () => {
@@ -336,18 +377,26 @@ describe("最大（450【仮】）で止める", () => {
     await setPoints(user, YUNO, AFFECTION_MAX_POINTS - 1);
     expect(await touch(user)).toMatchObject({ accepted: true, stage: 5, touches_left: 4 });
     expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 4 });
-    expect(await status(user)).toMatchObject({ touches_left: 4 });
-    expect(await touch(user, "pet_01")).toMatchObject({ accepted: true, touches_left: 3 });
+    expect(await touchesLeft(user)).toEqual({ [YUNO]: 4, pet_01: 5 });
+    expect(await touch(user, "pet_01")).toMatchObject({ accepted: true, touches_left: 4 });
     expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS, pet_01: 1 });
   });
 
-  it("1 日の上限に届いていても、最大の子には max_reached を返す", async () => {
+  it("ほかの子が 1 日の上限に届いていても、最大の子には max_reached を返す（最大の子の回数は使わない）", async () => {
     const user = await newUser();
     await grant(user, "pet_01");
     await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
     for (let i = 0; i < 5; i++) await touch(user, "pet_01");
-    expect(await touch(user)).toMatchObject({ accepted: false, reason: "max_reached", touches_left: 0 });
-    expect(await touch(user, "pet_01")).toMatchObject({ accepted: false, reason: "daily_limit" });
+    expect(await touch(user)).toMatchObject({ accepted: false, reason: "max_reached", touches_left: 5 });
+    expect(await touch(user, "pet_01")).toMatchObject({ accepted: false, reason: "daily_limit", touches_left: 0 });
+  });
+
+  it("その子が 1 日の上限に届いていて、しかも最大なら max_reached を返す", async () => {
+    const user = await newUser();
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS - 5);
+    for (let i = 0; i < 5; i++) expect(await touch(user)).toMatchObject({ accepted: true });
+    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 0 });
+    expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS });
   });
 
   it("最大を超える値は、管理者の直接の書き込みでも DB が拒否する（減らさないトリガーとも矛盾しない）", async () => {

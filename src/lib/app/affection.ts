@@ -13,8 +13,8 @@ export type AffectionState = {
   buddy: string | null;
   /** 自分で選んだか。選んでいなければ自動 */
   buddyChosen: boolean;
-  /** 今日あと何回なでて好感度が上がるか */
-  touchesLeft: number;
+  /** お湯わらしごとの、今日あと何回なでて好感度が上がるか（上限は 1 体ごと）。public.my_pet_affection の行 */
+  touchesLeft: Record<string, number>;
 };
 
 type CallResult = { error: { message?: string } | null };
@@ -30,18 +30,18 @@ function parseStage(value: unknown): number | null {
 export function parseAffectionState(rows: unknown, status: unknown): AffectionState | null {
   if (!Array.isArray(rows)) return null;
   const stages: Record<string, number> = {};
-  for (const row of rows as { item_id?: unknown; stage?: unknown }[]) {
+  const touchesLeft: Record<string, number> = {};
+  for (const row of rows as { item_id?: unknown; stage?: unknown; touches_left?: unknown }[]) {
     const stage = parseStage(row?.stage);
     if (typeof row?.item_id !== "string" || stage === null) return null;
+    if (!Number.isInteger(row.touches_left) || (row.touches_left as number) < 0) return null;
     stages[row.item_id] = stage;
+    touchesLeft[row.item_id] = row.touches_left as number;
   }
-  const s = (Array.isArray(status) ? status[0] : status) as
-    | { bath_buddy?: unknown; buddy_chosen?: unknown; touches_left?: unknown }
-    | null
-    | undefined;
-  if (!s || typeof s.buddy_chosen !== "boolean" || !Number.isInteger(s.touches_left) || (s.touches_left as number) < 0) return null;
+  const s = (Array.isArray(status) ? status[0] : status) as { bath_buddy?: unknown; buddy_chosen?: unknown } | null | undefined;
+  if (!s || typeof s.buddy_chosen !== "boolean") return null;
   if (s.bath_buddy !== null && typeof s.bath_buddy !== "string") return null;
-  return { stages, buddy: s.bath_buddy ?? null, buddyChosen: s.buddy_chosen, touchesLeft: s.touches_left as number };
+  return { stages, buddy: s.bath_buddy ?? null, buddyChosen: s.buddy_chosen, touchesLeft };
 }
 
 /** 段階をハートで出す（数値は出さない）。読み上げ用の文も返す */
@@ -54,10 +54,13 @@ export function affectionStageView(stage: number | undefined): { hearts: string;
   };
 }
 
-/** 今日のなでるの案内。回数の上限は伝えるが、好感度の量は出さない */
-export function touchGuideText(touchesLeft: number): string {
-  return touchesLeft > 0
-    ? "絵をタップすると、なでてあげられます。"
+/** なでるの案内（画面の上に 1 つ）。回数の上限は 1 体ごとに数える。好感度の量は出さない */
+export const TOUCH_GUIDE_TEXT = "絵をタップすると、なでてあげられます。なでる回数は、1 体ずつ数えます。";
+
+/** その子の今日のなでるの案内（お湯わらしごと）。上限に届いても責めない。好感度の量は出さない */
+export function touchGuideText(touchesLeft: number | undefined): string {
+  return touchesLeft === undefined || touchesLeft > 0
+    ? "今日は、まだなでてあげられます。"
     : "今日は、たくさんなでてもらいました。また明日も、なでてあげてください。";
 }
 

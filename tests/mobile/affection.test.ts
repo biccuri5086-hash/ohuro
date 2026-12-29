@@ -37,6 +37,11 @@ describe("画面", () => {
     expect(view).toContain("accessibilityLabel={`${pet.name}をなでる`}");
   });
 
+  it("なでるの案内は 1 体ごと（上限はお湯わらし 1 体ごとに数える）", () => {
+    expect(view).toContain("{TOUCH_GUIDE_TEXT}");
+    expect(view).toContain("{touchGuideText(state.touchesLeft[pet.item_id])}");
+  });
+
   it("段階だけをハートで出し、読み上げも段階だけ", () => {
     expect(view).toContain("{stage.hearts}");
     expect(view).toContain("accessibilityLabel={stage.spoken}");

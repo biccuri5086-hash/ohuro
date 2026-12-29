@@ -1,6 +1,6 @@
 -- お湯わらしの好感度（なかよし度）（Issue #334。DECISIONS.md D-329-1。GAME_DESIGN.md 3.4）
 --  - 好感度はお湯わらしごとの累計の値で、レベルの経験値（user_pets.exp）とは別のデータ。経験値には入れず、経験値も好感度に入れない
---  - 上がるのは 2 つだけ: 入浴の完了（「いっしょにお風呂に入る子」1 体に、1 日 1 回まで）と、なでる（1 日の回数に上限）
+--  - 上がるのは 2 つだけ: 入浴の完了（「いっしょにお風呂に入る子」1 体に、1 日 1 回まで）と、なでる（お湯わらし 1 体ごとに 1 日の回数に上限）
 --  - 絶対に下がらない。減らす関数を作らず、表のトリガーでも減る更新を拒否する
 --  - 累計は最大の段階の値（設定の配列の最後。いまは 450【仮】）で止める。超える分は加えず、最大なら記録も書かない（D-329-1 の 6）
 --  - 段階は累計の値から計算する（列に持たない）。段階ごとの効果（ボイス・エモート・セリフ・称号・レベル上限）の中身は別の Issue
@@ -11,11 +11,12 @@
 
 -- 数値の設定【仮】。DB ではこの 1 か所だけで決める（変えるときは、新しいマイグレーションで置き換える）。
 -- 表示用の写しは src/lib/game/affection.ts。一致は tests/db/pet-affection.test.ts で確かめる
--- 毎日入浴し、なでるを上限まで行うと 1 日 15、30 日で 450（最大の段階）に届く（D-329-1 への相談役の回答 2026-12-29）
+-- 毎日その子と入浴し、その子をなでるを上限まで行うと 1 日 15、30 日で 450（最大の段階）に届く（D-329-1 への相談役の回答 2026-12-29）
+-- なでるの上限は 1 体ごと（相談役の指示 2026-12-29「なでるのは一体につき５回までとしてほしいです」）
 create function public.pet_affection_settings(
   out bath_points integer,          -- 入浴の完了 1 回（1 日 1 回まで）で、いっしょにお風呂に入る子に付く好感度
   out touch_points integer,         -- なでる 1 回で付く好感度
-  out touch_daily_limit integer,    -- 1 日（bath_day）になでて好感度が上がる回数の上限（持っている子の合計）
+  out touch_daily_limit integer,    -- 1 日（bath_day）になでて好感度が上がる回数の上限（お湯わらし 1 体ごと）
   out stage_thresholds integer[]    -- 段階が始まる累計の値（昇順。1 つ目は 0。数が段階の数で、最後が最大の段階。累計はここで止まる）
 )
 language sql
@@ -61,7 +62,7 @@ create table public.pet_affection (
 
 -- 好感度が増えた記録。1 回の増加が 1 行。
 --  - 入浴: 冪等キーは 'bath_finish:日付'。同じ日の 2 件目の記録の前に「いっしょにお風呂に入る子」を替えても、もう 1 回分は付かない
---  - なでる: 冪等キーは 'pet_touch:日付:何回目'。1 日の上限の回数を一意制約でも守る
+--  - なでる: 冪等キーは 'pet_touch:お湯わらし:日付:何回目'。1 体ごとの 1 日の上限の回数を一意制約でも守る
 create table public.pet_affection_ledger (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -78,7 +79,7 @@ create table public.pet_affection_ledger (
   check (reason = 'bath_finish' or bath_record_id is null)
 );
 
-create index pet_affection_ledger_day_idx on public.pet_affection_ledger (user_id, bath_day, reason);
+create index pet_affection_ledger_day_idx on public.pet_affection_ledger (user_id, bath_day, reason, item_id);
 create index pet_affection_ledger_bath_record_idx on public.pet_affection_ledger (bath_record_id) where bath_record_id is not null;
 
 -- 選んだ「いっしょにお風呂に入る子」。行が無い人は「選んでいない」とみなす（public.bath_buddy）
@@ -196,8 +197,8 @@ as $$
   )
 $$;
 
--- 今日（bath_day）、あと何回なでて好感度が上がるか
-create function public.pet_touches_left(p_user_id uuid)
+-- 今日（bath_day）、その子をあと何回なでて好感度が上がるか（上限はお湯わらし 1 体ごと）
+create function public.pet_touches_left(p_user_id uuid, p_item_id text)
 returns integer
 language sql
 stable
@@ -206,12 +207,12 @@ set search_path = ''
 as $$
   select greatest(0, s.touch_daily_limit - (
     select count(*)::integer from public.pet_affection_ledger
-      where user_id = p_user_id and reason = 'pet_touch' and bath_day = public.bath_day(now())))
+      where user_id = p_user_id and reason = 'pet_touch' and bath_day = public.bath_day(now()) and item_id = p_item_id))
   from public.pet_affection_settings() s
 $$;
 
--- 自分の「いっしょにお風呂に入る子」と、選んだかどうかと、今日あと何回なでて上がるか
-create function public.my_affection_status(out bath_buddy text, out buddy_chosen boolean, out touches_left integer)
+-- 自分の「いっしょにお風呂に入る子」と、選んだかどうか
+create function public.my_affection_status(out bath_buddy text, out buddy_chosen boolean)
 returns record
 language sql
 stable
@@ -219,19 +220,19 @@ security definer
 set search_path = ''
 as $$
   select public.bath_buddy((select auth.uid())),
-         exists (select 1 from public.user_bath_buddy where user_id = (select auth.uid())),
-         public.pet_touches_left((select auth.uid()))
+         exists (select 1 from public.user_bath_buddy where user_id = (select auth.uid()))
 $$;
 
--- 自分の持っている子それぞれの段階（好感度の行が無い子は 1）。値そのものは返さない（画面は段階だけを出す）
+-- 自分の持っている子それぞれの段階（好感度の行が無い子は 1）と、今日その子をあと何回なでて上がるか。
+-- 好感度の値そのものは返さない（画面は段階だけを出す）
 create function public.my_pet_affection()
-returns table (item_id text, stage integer)
+returns table (item_id text, stage integer, touches_left integer)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select p.item_id, public.pet_affection_stage(coalesce(a.points, 0))
+  select p.item_id, public.pet_affection_stage(coalesce(a.points, 0)), public.pet_touches_left(p.user_id, p.item_id)
   from public.user_pets p
   left join public.pet_affection a on a.user_id = p.user_id and a.item_id = p.item_id
   where p.user_id = (select auth.uid())
@@ -263,10 +264,11 @@ begin
 end;
 $$;
 
--- なでる。持っている子のどれでもよい。1 日の上限（持っている子の合計）までは +touch_points（最大の手前では残りの分だけ）。
+-- なでる。持っている子のどれでもよい。その子の 1 日の上限（お湯わらし 1 体ごと）までは +touch_points（最大の手前では残りの分だけ）。
+-- ある子が上限に届いても、ほかの子はなでられる。
 -- その子がもう最大なら何も変えず（回数も使わない）、accepted = false・reason = 'max_reached' を返す。
--- 1 日の上限に届いていれば何も変えず、accepted = false・reason = 'daily_limit' を返す（どちらも例外にしない。責めずに知らせるため）。
--- 返す stage はなでた後の段階、touches_left は今日あと何回上がるか
+-- その子が 1 日の上限に届いていれば何も変えず、accepted = false・reason = 'daily_limit' を返す（どちらも例外にしない。責めずに知らせるため）。
+-- 返す stage はなでた後の段階、touches_left は今日その子をあと何回なでて上がるか
 create function public.touch_pet(p_item_id text, out accepted boolean, out reason text, out stage integer, out touches_left integer)
 returns record
 language plpgsql
@@ -292,7 +294,7 @@ begin
     raise exception 'pet not owned' using errcode = 'P0002';
   end if;
 
-  v_left := public.pet_touches_left(v_user);
+  v_left := public.pet_touches_left(v_user, p_item_id);
   v_points := public.pet_affection_points(v_user, p_item_id);
   v_amount := least(v_settings.touch_points, public.pet_affection_max_points() - v_points);
   if v_amount <= 0 or v_left <= 0 then
@@ -305,7 +307,7 @@ begin
 
   insert into public.pet_affection_ledger (user_id, item_id, amount, reason, bath_day, idempotency_key)
   values (v_user, p_item_id, v_amount, 'pet_touch', v_day,
-          'pet_touch:' || to_char(v_day, 'YYYY-MM-DD') || ':' || (v_settings.touch_daily_limit - v_left + 1));
+          'pet_touch:' || p_item_id || ':' || to_char(v_day, 'YYYY-MM-DD') || ':' || (v_settings.touch_daily_limit - v_left + 1));
   v_points := public.add_pet_affection(v_user, p_item_id, v_amount);
 
   accepted := true;
@@ -416,7 +418,7 @@ revoke all on function public.pet_affection_never_decreases() from public, anon,
 revoke all on function public.pet_affection_within_max() from public, anon, authenticated;
 revoke all on function public.add_pet_affection(uuid, text, integer) from public, anon, authenticated;
 revoke all on function public.bath_buddy(uuid) from public, anon, authenticated;
-revoke all on function public.pet_touches_left(uuid) from public, anon, authenticated;
+revoke all on function public.pet_touches_left(uuid, text) from public, anon, authenticated;
 revoke all on function public.my_affection_status() from public, anon, authenticated;
 revoke all on function public.my_pet_affection() from public, anon, authenticated;
 revoke all on function public.set_bath_buddy(text) from public, anon, authenticated;

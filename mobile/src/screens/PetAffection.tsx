@@ -1,5 +1,5 @@
 // お湯わらしの「なかよし」（好感度。Issue #334・D-329-1）。お湯わらしの画面の中で開く。
-//  - 絵をタップすると、なでる（DB の touch_pet）。1 日の上限に届いたら、責めない言い方で知らせる
+//  - 絵をタップすると、なでる（DB の touch_pet）。1 日の上限はお湯わらし 1 体ごと。その子が上限に届いたら、責めない言い方で知らせる
 //  - いっしょにお風呂に入る子を 1 体選ぶ（DB の set_bath_buddy）。選ばなくても、最初に来た子に入る
 //  - 段階だけをハートで出し、好感度の数値は読まない・出さない（my_pet_affection は段階だけを返す）
 //  - 好感度の量・上限・段階を決めるのは DB。アプリは送らない
@@ -13,6 +13,7 @@ import {
   parseAffectionState,
   saveBuddy,
   singleFlight,
+  TOUCH_GUIDE_TEXT,
   touchGuideText,
   touchPet,
   type AffectionState,
@@ -87,7 +88,7 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
       {state && (
         <>
           <Text style={styles.text}>{buddyText(state, buddyName)}</Text>
-          <Text style={styles.note}>{touchGuideText(state.touchesLeft)}</Text>
+          <Text style={styles.note}>{TOUCH_GUIDE_TEXT}</Text>
           <Text style={styles.note}>なかよし度は下がりません。入浴できない日があっても、そのままです。</Text>
           {pets.map((pet) => {
             const stage = affectionStageView(state.stages[pet.item_id]);
@@ -109,6 +110,7 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
                     <Text style={styles.hearts} accessibilityLabel={stage.spoken}>
                       {stage.hearts}
                     </Text>
+                    <Text style={styles.note}>{touchGuideText(state.touchesLeft[pet.item_id])}</Text>
                   </View>
                 </Pressable>
                 {isBuddy ? (

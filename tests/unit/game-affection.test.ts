@@ -11,7 +11,7 @@ import {
 } from "@/lib/game/affection";
 
 describe("好感度の設定【仮】", () => {
-  it("入浴 +10（1 日 1 回）、なでる +1・1 日 5 回、段階は 0・15・60・180・450", () => {
+  it("入浴 +10（1 日 1 回）、なでる +1・1 体ごとに 1 日 5 回、段階は 0・15・60・180・450", () => {
     expect(AFFECTION_BATH_POINTS).toBe(10);
     expect(AFFECTION_TOUCH_POINTS).toBe(1);
     expect(AFFECTION_TOUCH_DAILY_LIMIT).toBe(5);
@@ -20,11 +20,11 @@ describe("好感度の設定【仮】", () => {
     expect(AFFECTION_MAX_POINTS).toBe(450);
   });
 
-  it("なでるの 1 日の合計は、入浴 1 回より少ない（なでるが入浴の代わりにならない）", () => {
+  it("1 体をなでる 1 日の合計は、入浴 1 回より少ない（なでるが入浴の代わりにならない）", () => {
     expect(AFFECTION_TOUCH_POINTS * AFFECTION_TOUCH_DAILY_LIMIT).toBeLessThan(AFFECTION_BATH_POINTS);
   });
 
-  it("毎日入浴し、なでるを上限まで行うと、ちょうど 30 日で最大の段階に届く", () => {
+  it("毎日その子と入浴し、その子をなでるを上限まで行うと、ちょうど 30 日で最大の段階に届く", () => {
     const perDay = AFFECTION_BATH_POINTS + AFFECTION_TOUCH_POINTS * AFFECTION_TOUCH_DAILY_LIMIT;
     expect(affectionStage(perDay * 29)).toBe(AFFECTION_MAX_STAGE - 1);
     expect(affectionStage(perDay * 30)).toBe(AFFECTION_MAX_STAGE);
