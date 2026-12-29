@@ -180,7 +180,7 @@ function Growth({
                     {line}
                   </Text>
                 ))}
-                {cost.materials && <Text style={styles.note}>素材の数は仮のものです。素材は「お店」の「素材」で買えます。</Text>}
+                {cost.materials && <Text style={styles.note}>節目のコインと素材の数は仮のものです。素材は「お店」の「素材」で買えます。</Text>}
                 <SubButton
                   label={
                     cost.materials

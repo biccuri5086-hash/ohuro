@@ -176,7 +176,10 @@ export function ShopScreen({ supabase, session }: { supabase: SupabaseClient; se
               持っているコイン: {state.balance === null ? "読み込めませんでした" : formatCoins(state.balance)}
             </Text>
           )}
-          {(loadFailed || state?.balance === null || state?.playerLevel === null) && <Button label="再読み込み" onPress={reload} disabled={busy} />}
+          {state && <Text style={styles.text}>{playerLevelText(player)}</Text>}
+          {(loadFailed || state?.balance === null || state?.playerLevel === null) && (
+            <Button label="再読み込み" onPress={reload} disabled={busy} />
+          )}
 
           {state?.items.length === 0 && <Text style={styles.text}>いま売っている家具はありません。</Text>}
           {state?.items.map((item) => {
@@ -193,9 +196,9 @@ export function ShopScreen({ supabase, session }: { supabase: SupabaseClient; se
                     <Text style={styles.text}>{formatCoins(item.price)} コイン</Text>
                     <Text style={styles.text}>持っている数: {item.owned} 個</Text>
                     <Text style={styles.text}>買える数: {item.limit} 個まで</Text>
-                      {item.requiredPlayerLevel > 1 && (
-                        <Text style={styles.text}>必要なプレイヤーレベル: {item.requiredPlayerLevel}</Text>
-                      )}
+                    {item.requiredPlayerLevel > 1 && (
+                      <Text style={styles.text}>必要なプレイヤーレベル: {item.requiredPlayerLevel}</Text>
+                    )}
                   </View>
                 </View>
                 {reason && <Text style={styles.text}>{reason}</Text>}
