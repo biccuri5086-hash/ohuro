@@ -367,8 +367,12 @@ describe("/yado のおためしバトルを隠し、「順次追加予定」の�
     const coinsSrc = page.slice(page.indexOf("おふろの後、冒険でコインを集める"), page.indexOf("ガチャで仲間と衣装を"));
     expect(coinsSrc).toContain("{LP_LATER_NOTE}");
     expect(coinsSrc).toContain("{LP_SHOW_BATTLE ? (");
-    const coins = between("おふろの後、冒険でコインを集める", "ガチャで仲間と衣装を");
+    const coins = between("おふろでコインを集める", "ガチャで仲間と衣装を");
     expect(coins).not.toContain(LP_LATER_NOTE);
+    // 見出しは、凍結のあいだは「おふろでコインを集める」（冒険でコインを集めるとは描画しない。冒険の文はコードに残す）
+    expect(coins).toContain("おふろでコインを集める");
+    expect(text).not.toContain("冒険でコインを集める");
+    expect(page).toContain('"おふろの後、冒険でコインを集める"');
   });
 
   it("町づくりの説明は隠さず、「リリース後に追加」の注記の対象に入れない（町はストア公開から遊べる予定。D-327-1 の提案）", () => {
