@@ -10,6 +10,8 @@ import {
   breakMilestone,
   formatCoins,
   milestoneCostView,
+  ownedMaterials,
+  ownedMaterialsText,
   parseCoinValue,
   partySelectionView,
   petGrowthView,
@@ -36,7 +38,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   const load = useCallback(async (): Promise<PetsState | null> => {
     const request = ++loadRequest.current;
-    const [pets, items, party, chosen, coins] = await Promise.all([
+    const [pets, items, party, chosen, coins, materials] = await Promise.all([
       supabase
         .from("user_pets")
         .select("item_id, exp, level, milestone_cleared, awakening")
@@ -46,6 +48,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
       supabase.rpc("my_pet_party"),
       supabase.from("user_pet_party").select("item_id").eq("user_id", userId).limit(1),
       supabase.rpc("my_coin_balance"),
+      supabase.from("user_materials").select("material_id, quantity").eq("user_id", userId),
     ]);
     const failed = Boolean(pets.error || items.error || party.error || chosen.error);
     const names = new Map((items.data ?? []).map((i) => [String(i.id), String(i.name)]));
@@ -56,6 +59,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
           party: (party.data ?? []) as string[],
           partyChosen: (chosen.data ?? []).length > 0,
           balance: coins.error ? null : parseCoinValue(coins.data),
+          materials: materials.error ? null : ownedMaterials(materials.data),
         };
     // 後から始めた読み込みを、遅い応答で上書きしない
     if (request === loadRequest.current) {
@@ -129,7 +133,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
             : `${message ? "" : "いまの状態を読み込めませんでした。"}下の表示は古いかもしれません。`}
         </Text>
       )}
-      {(loadFailed || state?.balance === null) && <SubButton label="読み直す" onPress={reload} disabled={busy} />}
+      {(loadFailed || state?.balance === null || state?.materials === null) && <SubButton label="読み直す" onPress={reload} disabled={busy} />}
 
       {state && state.pets.length === 0 && <Text style={styles.text}>お湯わらしは、まだいません。</Text>}
       {state && view === "growth" && <Growth state={state} disabled={disabled} onCross={cross} />}
@@ -155,9 +159,11 @@ function Growth({
         入浴を終えると、編成の子に経験値が入ります（1 日 1 回分まで）。バトルができるまで、レベルと凸は数字だけで、ほかの効果はありません。
       </Text>
       {state.balance !== null && <Text style={styles.text}>持っているコイン: {formatCoins(state.balance)}</Text>}
+      <Text style={styles.text}>{ownedMaterialsText(state.materials)}</Text>
       {state.pets.map((pet) => {
         const growth = petGrowthView(pet);
-        const cost = growth.milestone && milestoneCostView(growth.milestone.cost, state.balance);
+        const cost =
+          growth.milestone && milestoneCostView(growth.milestone.cost, state.balance, growth.milestone.materials, state.materials);
         return (
           <View key={pet.item_id} style={styles.card}>
             <PetHeader pet={pet} />
@@ -169,8 +175,18 @@ function Growth({
             {growth.milestone && cost && (
               <>
                 <Text style={styles.text}>{cost.text}</Text>
+                {cost.materials?.map((line) => (
+                  <Text key={line} style={styles.text}>
+                    {line}
+                  </Text>
+                ))}
+                {cost.materials && <Text style={styles.note}>節目のコインと素材の数は仮のものです。素材は「お店」の「素材」で買えます。</Text>}
                 <SubButton
-                  label={`${formatCoins(growth.milestone.cost)} コインで Lv${growth.milestone.level} を超える`}
+                  label={
+                    cost.materials
+                      ? `素材と ${formatCoins(growth.milestone.cost)} コインで Lv${growth.milestone.level} を超える`
+                      : `${formatCoins(growth.milestone.cost)} コインで Lv${growth.milestone.level} を超える`
+                  }
                   spokenPrefix={pet.name}
                   onPress={() => growth.milestone && onCross(pet, growth.milestone.level)}
                   disabled={disabled || !cost.canPay}

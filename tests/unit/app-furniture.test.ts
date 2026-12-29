@@ -17,8 +17,8 @@ import {
 import { singleFlight } from "@/lib/app/pets";
 import { isValidFurniturePurchaseKey } from "@/lib/game/furniture";
 
-const andon: ShopItem = { id: "furniture_andon_ume", name: "梅の行灯", gradeLabel: "梅", price: 500, limit: 5, owned: 1 };
-const stateOf = (owned: number, balance: number | null = 1500): ShopState => ({ items: [{ ...andon, owned }], balance });
+const andon: ShopItem = { id: "furniture_andon_ume", name: "梅の行灯", gradeLabel: "梅", price: 500, limit: 5, owned: 1, requiredPlayerLevel: 1 };
+const stateOf = (owned: number, balance: number | null = 1500): ShopState => ({ items: [{ ...andon, owned }], balance, playerLevel: 1 });
 const attempt = newPurchaseAttempt(andon);
 const resend = { ...attempt, sent: true };
 const NETWORK = "TypeError: Network request failed";
@@ -26,7 +26,7 @@ const ok = async () => ({ data: { price: 500 }, error: null });
 const fail = (message: string) => async () => ({ error: { message } });
 
 describe("一覧（受け入れ条件 2・6）", () => {
-  const row = { item_id: andon.id, name: andon.name, grade: "ume", price: 720, purchase_limit: 4 };
+  const row = { item_id: andon.id, name: andon.name, grade: "ume", price: 720, purchase_limit: 4, required_player_level: 1 };
 
   it("値段と買える数は DB の値をそのまま使い、持っている数は品目ごとに数える", () => {
     expect(shopItems([row], [{ item_id: andon.id }, { item_id: andon.id }, { item_id: "furniture_kago_ume" }])).toEqual([
@@ -36,6 +36,7 @@ describe("一覧（受け入れ条件 2・6）", () => {
   });
 
   it("値段か買える数が読めなければ、数を作らず失敗にする。知らないグレードは「不明」にする", () => {
+    expect(shopItems([{ ...row, required_player_level: null }], [])).toBeNull();
     expect(shopItems([{ ...row, price: null }], [])).toBeNull();
     expect(shopItems([{ ...row, purchase_limit: "x" }], [])).toBeNull();
     expect(shopItems([{ ...row, grade: "new" }], [])![0]!.gradeLabel).toBe("不明");
@@ -44,10 +45,18 @@ describe("一覧（受け入れ条件 2・6）", () => {
 
 describe("買えるか・確認（受け入れ条件 3・4）", () => {
   it("残高ちょうどなら買え、1 足りない・上限・残高が読めないときは理由を出す", () => {
-    expect(cannotBuyReason(andon, 500)).toBeNull();
-    expect(cannotBuyReason(andon, 499)).toBe("コインが 1 足りないので、いまは買えません。");
-    expect(cannotBuyReason({ ...andon, owned: 5 }, 9999)).toBe("買えるのは 5 個までです。もう 5 個持っています。");
-    expect(cannotBuyReason(andon, null)).toContain("読み込めていない");
+    expect(cannotBuyReason(andon, 500, 1)).toBeNull();
+    expect(cannotBuyReason(andon, 499, 1)).toBe("コインが 1 足りないので、いまは買えません。");
+    expect(cannotBuyReason({ ...andon, owned: 5 }, 9999, 1)).toBe("買えるのは 5 個までです。もう 5 個持っています。");
+    expect(cannotBuyReason(andon, null, 1)).toContain("読み込めていない");
+  });
+
+  it("必要なプレイヤーレベルに足りなければ理由を出す。レベル 1 の物は、レベルが読めなくても買える（#309）", () => {
+    const take = { ...andon, requiredPlayerLevel: 5 };
+    expect(cannotBuyReason(take, 2000, 4)).toBe("プレイヤーレベル 5 から買えます。いまは 4 です。");
+    expect(cannotBuyReason(take, 2000, 5)).toBeNull();
+    expect(cannotBuyReason(take, 2000, null)).toContain("レベルを読み込めていない");
+    expect(cannotBuyReason(andon, 2000, null)).toBeNull();
   });
 
   it("使うコインと、買った後の残りを出す", () => {
@@ -152,7 +161,7 @@ describe("買う操作の後（受け入れ条件 4・5・7）", () => {
   });
 
   it("結果が分からない間に売り終わったら、数を作らずに一覧に無いと伝える", async () => {
-    const { message } = await buyFurniture(attempt, fail(NETWORK), async () => ({ items: [], balance: 0 }));
+    const { message } = await buyFurniture(attempt, fail(NETWORK), async () => ({ items: [], balance: 0, playerLevel: 1 }));
     expect(message).toContain("いまの一覧にありません");
     expect(message).not.toContain("いまが");
   });
