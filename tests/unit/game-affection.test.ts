@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AFFECTION_BATH_POINTS,
+  AFFECTION_MAX_POINTS,
   AFFECTION_MAX_STAGE,
   AFFECTION_STAGE_THRESHOLDS,
   AFFECTION_TOUCH_DAILY_LIMIT,
@@ -16,6 +17,7 @@ describe("好感度の設定【仮】", () => {
     expect(AFFECTION_TOUCH_DAILY_LIMIT).toBe(5);
     expect(AFFECTION_STAGE_THRESHOLDS).toEqual([0, 15, 60, 180, 450]);
     expect(AFFECTION_MAX_STAGE).toBe(5);
+    expect(AFFECTION_MAX_POINTS).toBe(450);
   });
 
   it("なでるの 1 日の合計は、入浴 1 回より少ない（なでるが入浴の代わりにならない）", () => {

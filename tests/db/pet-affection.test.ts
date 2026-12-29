@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type postgres from "postgres";
 import {
   AFFECTION_BATH_POINTS,
+  AFFECTION_MAX_POINTS,
   AFFECTION_STAGE_THRESHOLDS,
   AFFECTION_TOUCH_DAILY_LIMIT,
   AFFECTION_TOUCH_POINTS,
@@ -298,6 +299,67 @@ describe("下がらない", () => {
   });
 });
 
+describe("最大（450【仮】）で止める", () => {
+  /** 累計を決めた値にする（管理者の接続。テストの準備だけ） */
+  const setPoints = (userId: string, itemId: string, value: number) =>
+    sql`insert into public.pet_affection (user_id, item_id, points) values (${userId}, ${itemId}, ${value})`;
+
+  it("上限は設定の配列の最後で、写しと一致する", async () => {
+    expect(await sql`select public.pet_affection_max_points() as m`).toEqual([{ m: AFFECTION_MAX_POINTS }]);
+  });
+
+  it("最大の手前で入浴すると、残りの分だけ付いて 450 で止まる。次の日の入浴では何も書かない", async () => {
+    const user = await newUser();
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS - 3);
+    await finish(user, await openRecord(user, "2026-12-21T12:00:00Z"));
+    expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS });
+    expect((await ledger(user)).map((r) => [r.reason, r.amount])).toEqual([["bath_finish", 3]]);
+    await finish(user, await openRecord(user, "2026-12-22T12:00:00Z"));
+    expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS });
+    expect(await ledger(user)).toHaveLength(1);
+  });
+
+  it("最大の子で入浴しても、完了・経験値・コインは今までどおり成功する", async () => {
+    const user = await newUser();
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
+    const record = await openRecord(user, "2026-12-23T12:00:00Z");
+    expect((await finish(user, record)).finished_at).not.toBeNull();
+    expect(await expOf(user)).toEqual({ [YUNO]: PET_BATH_EXP });
+    expect((await coinRows(user)).map((r) => r.reason)).toEqual(["bath_finish"]);
+    expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS });
+    expect(await ledger(user)).toHaveLength(0);
+  });
+
+  it("最大の子をなでると、増やさず回数も使わずに max_reached を返す。ほかの子はなでられる", async () => {
+    const user = await newUser();
+    await grant(user, "pet_01");
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS - 1);
+    expect(await touch(user)).toMatchObject({ accepted: true, stage: 5, touches_left: 4 });
+    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 4 });
+    expect(await status(user)).toMatchObject({ touches_left: 4 });
+    expect(await touch(user, "pet_01")).toMatchObject({ accepted: true, touches_left: 3 });
+    expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS, pet_01: 1 });
+  });
+
+  it("1 日の上限に届いていても、最大の子には max_reached を返す", async () => {
+    const user = await newUser();
+    await grant(user, "pet_01");
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
+    for (let i = 0; i < 5; i++) await touch(user, "pet_01");
+    expect(await touch(user)).toMatchObject({ accepted: false, reason: "max_reached", touches_left: 0 });
+    expect(await touch(user, "pet_01")).toMatchObject({ accepted: false, reason: "daily_limit" });
+  });
+
+  it("最大を超える値は、管理者の直接の書き込みでも DB が拒否する（減らさないトリガーとも矛盾しない）", async () => {
+    const user = await newUser();
+    await expect(setPoints(user, YUNO, AFFECTION_MAX_POINTS + 1)).rejects.toThrow(/exceeds the max/);
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
+    await expect(sql`update public.pet_affection set points = points + 1 where user_id = ${user}`).rejects.toThrow(/exceeds the max/);
+    await expect(sql`update public.pet_affection set points = 0 where user_id = ${user}`).rejects.toThrow(/never decreases/);
+    expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS });
+  });
+});
+
 describe("権限（RLS・関数）", () => {
   const TABLES = ["pet_affection", "pet_affection_ledger", "user_bath_buddy"];
 
@@ -351,9 +413,12 @@ describe("権限（RLS・関数）", () => {
       "bath_buddy",
       "my_affection_status",
       "my_pet_affection",
+      "pet_affection_max_points",
       "pet_affection_never_decreases",
+      "pet_affection_points",
       "pet_affection_settings",
       "pet_affection_stage",
+      "pet_affection_within_max",
       "pet_touches_left",
       "set_bath_buddy",
       "touch_pet",
@@ -366,11 +431,13 @@ describe("権限（RLS・関数）", () => {
     expect(rows.filter((r) => r.by_user).map((r) => r.proname)).toEqual(["my_affection_status", "my_pet_affection", "set_bath_buddy", "touch_pet"]);
     expect(rows.filter((r) => r.by_anon)).toHaveLength(0);
     expect(rows.every((r) => r.proconfig?.[0] === 'search_path=""')).toBe(true);
-    // SECURITY DEFINER でないのは、データを読まない計算と、減らさないためのトリガーだけ
+    // SECURITY DEFINER でないのは、データを読まない計算と、減らさない・超えないためのトリガーだけ
     expect(rows.filter((r) => !r.prosecdef).map((r) => r.proname)).toEqual([
+      "pet_affection_max_points",
       "pet_affection_never_decreases",
       "pet_affection_settings",
       "pet_affection_stage",
+      "pet_affection_within_max",
     ]);
   });
 

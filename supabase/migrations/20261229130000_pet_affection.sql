@@ -2,6 +2,7 @@
 --  - 好感度はお湯わらしごとの累計の値で、レベルの経験値（user_pets.exp）とは別のデータ。経験値には入れず、経験値も好感度に入れない
 --  - 上がるのは 2 つだけ: 入浴の完了（「いっしょにお風呂に入る子」1 体に、1 日 1 回まで）と、なでる（1 日の回数に上限）
 --  - 絶対に下がらない。減らす関数を作らず、表のトリガーでも減る更新を拒否する
+--  - 累計は最大の段階の値（設定の配列の最後。いまは 450【仮】）で止める。超える分は加えず、最大なら記録も書かない（D-329-1 の 6）
 --  - 段階は累計の値から計算する（列に持たない）。段階ごとの効果（ボイス・エモート・セリフ・称号・レベル上限）の中身は別の Issue
 --  - 「いっしょにお風呂に入る子」を選んでいない人は、持っている子のうち最初に受け取った子（全員が持つゆのすけ）に入る
 --  - バトルとは連動させない（凍結。D-323-2）
@@ -15,7 +16,7 @@ create function public.pet_affection_settings(
   out bath_points integer,          -- 入浴の完了 1 回（1 日 1 回まで）で、いっしょにお風呂に入る子に付く好感度
   out touch_points integer,         -- なでる 1 回で付く好感度
   out touch_daily_limit integer,    -- 1 日（bath_day）になでて好感度が上がる回数の上限（持っている子の合計）
-  out stage_thresholds integer[]    -- 段階が始まる累計の値（昇順。1 つ目は 0。数が段階の数で、最後が最大の段階）
+  out stage_thresholds integer[]    -- 段階が始まる累計の値（昇順。1 つ目は 0。数が段階の数で、最後が最大の段階。累計はここで止まる）
 )
 language sql
 immutable
@@ -36,11 +37,21 @@ as $$
   where t.threshold <= greatest(coalesce(p_points, 0), 0)
 $$;
 
+-- 累計の上限（最大の段階の値）。これより上には増やさない
+create function public.pet_affection_max_points()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select s.stage_thresholds[cardinality(s.stage_thresholds)] from public.pet_affection_settings() s
+$$;
+
 -- お湯わらしごとの好感度。持っている子 1 体につき、最初に上がったときに 1 行できる（行が無い子は 0）
 create table public.pet_affection (
   user_id uuid not null,
   item_id text not null,
-  -- 累計の値。減らない（下のトリガー）
+  -- 累計の値。減らない・最大の段階の値を超えない（下のトリガー）
   points integer not null default 0 check (points >= 0),
   updated_at timestamptz not null default now(),
   primary key (user_id, item_id),
@@ -96,6 +107,24 @@ create trigger pet_affection_never_decreases
   before update of points on public.pet_affection
   for each row execute function public.pet_affection_never_decreases();
 
+-- 累計は最大の段階の値を超えない。付与の関数は超える分を加えないので、ここに当たるのは関数のまちがいや管理者の操作だけ
+create function public.pet_affection_within_max()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.points > public.pet_affection_max_points() then
+    raise exception 'pet affection exceeds the max' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger pet_affection_within_max
+  before insert or update of points on public.pet_affection
+  for each row execute function public.pet_affection_within_max();
+
 alter table public.pet_affection enable row level security;
 alter table public.pet_affection force row level security;
 alter table public.pet_affection_ledger enable row level security;
@@ -119,7 +148,19 @@ create policy user_bath_buddy_select_own on public.user_bath_buddy
   for select to authenticated
   using (user_id = (select auth.uid()));
 
--- 好感度を足す（この下の関数の中だけで使う）。行が無ければ作る。量は 1 以上だけ（減らさない）
+-- いまの累計（行が無い子は 0）
+create function public.pet_affection_points(p_user_id uuid, p_item_id text)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select points from public.pet_affection where user_id = p_user_id and item_id = p_item_id), 0)
+$$;
+
+-- 好感度を足す（この下の関数の中だけで使う。呼ぶ側が、最大までの残りで量を切ってから渡す）。行が無ければ作る。
+-- 量は 1 以上だけ（減らさない）。最大を超える量はトリガーが拒否する
 create function public.add_pet_affection(p_user_id uuid, p_item_id text, p_amount integer)
 returns integer
 language plpgsql
@@ -222,8 +263,9 @@ begin
 end;
 $$;
 
--- なでる。持っている子のどれでもよい。1 日の上限（持っている子の合計）までは +touch_points。
--- 上限に届いていれば何も変えず、accepted = false・reason = 'daily_limit' を返す（例外にしない。責めずに知らせるため）。
+-- なでる。持っている子のどれでもよい。1 日の上限（持っている子の合計）までは +touch_points（最大の手前では残りの分だけ）。
+-- その子がもう最大なら何も変えず（回数も使わない）、accepted = false・reason = 'max_reached' を返す。
+-- 1 日の上限に届いていれば何も変えず、accepted = false・reason = 'daily_limit' を返す（どちらも例外にしない。責めずに知らせるため）。
 -- 返す stage はなでた後の段階、touches_left は今日あと何回上がるか
 create function public.touch_pet(p_item_id text, out accepted boolean, out reason text, out stage integer, out touches_left integer)
 returns record
@@ -237,6 +279,7 @@ declare
   v_day date := public.bath_day(now());
   v_left integer;
   v_points integer;
+  v_amount integer;
 begin
   if v_user is null then
     raise exception 'not authenticated' using errcode = '42501';
@@ -250,19 +293,20 @@ begin
   end if;
 
   v_left := public.pet_touches_left(v_user);
-  if v_left <= 0 then
-    select coalesce(points, 0) into v_points from public.pet_affection where user_id = v_user and item_id = p_item_id;
+  v_points := public.pet_affection_points(v_user, p_item_id);
+  v_amount := least(v_settings.touch_points, public.pet_affection_max_points() - v_points);
+  if v_amount <= 0 or v_left <= 0 then
     accepted := false;
-    reason := 'daily_limit';
-    stage := public.pet_affection_stage(coalesce(v_points, 0));
-    touches_left := 0;
+    reason := case when v_amount <= 0 then 'max_reached' else 'daily_limit' end;
+    stage := public.pet_affection_stage(v_points);
+    touches_left := v_left;
     return;
   end if;
 
   insert into public.pet_affection_ledger (user_id, item_id, amount, reason, bath_day, idempotency_key)
-  values (v_user, p_item_id, v_settings.touch_points, 'pet_touch', v_day,
+  values (v_user, p_item_id, v_amount, 'pet_touch', v_day,
           'pet_touch:' || to_char(v_day, 'YYYY-MM-DD') || ':' || (v_settings.touch_daily_limit - v_left + 1));
-  v_points := public.add_pet_affection(v_user, p_item_id, v_settings.touch_points);
+  v_points := public.add_pet_affection(v_user, p_item_id, v_amount);
 
   accepted := true;
   reason := null;
@@ -272,7 +316,8 @@ end;
 $$;
 
 -- 入浴の完了に対する好感度（record_bath_finish の中だけで使う）。いっしょにお風呂に入る子 1 体に付ける。
--- その日の分がすでに付いていれば何もしない（冪等キーは入浴のコイン・経験値と同じく日付ごと）
+-- その日の分がすでに付いていれば何もしない（冪等キーは入浴のコイン・経験値と同じく日付ごと）。
+-- 最大の手前なら残りの分だけ付け、その子がもう最大なら何も書かない（例外にしない。入浴の完了・コイン・経験値は止めない）
 create function public.award_bath_affection(p_user_id uuid, p_bath_record_id bigint)
 returns void
 language plpgsql
@@ -298,7 +343,11 @@ begin
   if v_buddy is null then
     return; -- 全員がゆのすけを持つので起きない想定。起きても、入浴の完了とコイン・経験値は止めない
   end if;
-  select bath_points into v_amount from public.pet_affection_settings();
+  select least(s.bath_points, public.pet_affection_max_points() - public.pet_affection_points(p_user_id, v_buddy))
+    into v_amount from public.pet_affection_settings() s;
+  if v_amount <= 0 then
+    return;
+  end if;
   v_day := public.bath_day(v_started_at);
   insert into public.pet_affection_ledger (user_id, item_id, amount, reason, bath_day, idempotency_key, bath_record_id)
   values (p_user_id, v_buddy, v_amount, 'bath_finish', v_day,
@@ -361,7 +410,10 @@ $$;
 -- 関数の実行権限: 既定（public への実行権限）を外し、利用者には読む 2 つと、選ぶ・なでるの 2 つだけを与える
 revoke all on function public.pet_affection_settings() from public, anon, authenticated;
 revoke all on function public.pet_affection_stage(integer) from public, anon, authenticated;
+revoke all on function public.pet_affection_max_points() from public, anon, authenticated;
+revoke all on function public.pet_affection_points(uuid, text) from public, anon, authenticated;
 revoke all on function public.pet_affection_never_decreases() from public, anon, authenticated;
+revoke all on function public.pet_affection_within_max() from public, anon, authenticated;
 revoke all on function public.add_pet_affection(uuid, text, integer) from public, anon, authenticated;
 revoke all on function public.bath_buddy(uuid) from public, anon, authenticated;
 revoke all on function public.pet_touches_left(uuid) from public, anon, authenticated;

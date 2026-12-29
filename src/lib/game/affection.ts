@@ -11,6 +11,8 @@ export const AFFECTION_TOUCH_POINTS = 1;
 export const AFFECTION_TOUCH_DAILY_LIMIT = 5;
 /** 段階が始まる累計の値【仮】（はじめ・1 日目・4 日目・12 日目・30 日目＝最大） */
 export const AFFECTION_STAGE_THRESHOLDS = [0, 15, 60, 180, 450] as const;
+/** 累計の上限（最大の段階の値）。これより上には増やさない（D-329-1 の 6） */
+export const AFFECTION_MAX_POINTS = AFFECTION_STAGE_THRESHOLDS[AFFECTION_STAGE_THRESHOLDS.length - 1]!;
 /** 段階の数（最大の段階） */
 export const AFFECTION_MAX_STAGE = AFFECTION_STAGE_THRESHOLDS.length;
 

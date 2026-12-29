@@ -97,6 +97,11 @@ describe("なでる操作", () => {
     expect(text).toBe("ゆのすけは、今日はもう満足そうです。また明日も、なでてあげてください。");
   });
 
+  it("その子がもう最大なら、いちばんのなかよしだと伝える（回数の上限の文とは分ける）", async () => {
+    const max = async () => ({ data: { accepted: false, reason: "max_reached", stage: 5, touches_left: 5 }, error: null });
+    expect(await touchPet("ゆのすけ", 5, max, reloadTo(stateOf()))).toBe("ゆのすけとは、もういちばんのなかよしです。");
+  });
+
   it("拒否・通信エラーでは、増えたとも増えなかったとも断定しない。読み直せなければ読み直すよう案内する", async () => {
     const fail = (message: string) => async () => ({ data: null, error: { message } });
     expect(await touchPet("ゆのすけ", 1, fail("pet not owned"), reloadTo(stateOf()))).toBe("このお湯わらしは見つかりませんでした。");

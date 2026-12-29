@@ -106,7 +106,9 @@ export async function touchPet(
   const result = (Array.isArray(data) ? data[0] : data) as TouchResult | null | undefined;
   if (!error && result && typeof result.accepted === "boolean") {
     const message = !result.accepted
-      ? `${name}は、今日はもう満足そうです。また明日も、なでてあげてください。`
+      ? result.reason === "max_reached"
+        ? `${name}とは、もういちばんのなかよしです。`
+        : `${name}は、今日はもう満足そうです。また明日も、なでてあげてください。`
       : before !== undefined && result.stage > before
         ? `${name}をなでました。なかよし度のハートが 1 つ増えました。`
         : `${name}をなでました。うれしそうです。`;
