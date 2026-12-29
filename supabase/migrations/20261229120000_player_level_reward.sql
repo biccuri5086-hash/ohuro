@@ -102,9 +102,9 @@ begin
     select r.coins, r.yunohana into v_coins, v_yunohana from public.player_level_reward(v_level) r;
     v_coin_ledger_id := null;
     if v_coins > 0 then
-      insert into public.coin_ledger (user_id, amount, reason, idempotency_key)
-      values (p_user_id, v_coins, 'level_reward', 'level_reward:' || v_level)
-      returning id into v_coin_ledger_id;
+      -- コインの付与は award_coins の 1 か所を通す
+      select c.id into v_coin_ledger_id
+        from public.award_coins(p_user_id, v_coins, 'level_reward', 'level_reward:' || v_level) c;
     end if;
     insert into public.material_ledger (user_id, material_id, amount, reason, idempotency_key)
     values (p_user_id, 'yunohana', v_yunohana, 'level_reward', 'level_reward:' || v_level)
