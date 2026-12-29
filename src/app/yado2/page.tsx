@@ -16,7 +16,8 @@ import { RoomPlayground } from "@/components/lp2/RoomPlayground";
 import { StickyAfterFlow } from "@/components/lp2/StickyAfterFlow";
 import { Portrait } from "@/components/lp2/battle/art";
 import { BattleDemo } from "@/components/lp2/battle/Battle";
-import { BATTLE_KEY, BG, LOGO_WORDMARK, DIVIDER, DRESSING_ART, FLOW, FLOW_PLATFORM, PROP, STORY_TOWN, TOWEL_ART } from "@/components/lp2/assets";
+import { BATTLE_KEY, BG, CHAR, LOGO_WORDMARK, DIVIDER, DRESSING_ART, FLOW, FLOW_PLATFORM, PROP, STORY_TOWN, TOWEL_ART } from "@/components/lp2/assets";
+import { LP_LATER_NOTE, LP_SHOW_BATTLE } from "@/lib/lp-flags";
 import { getPublicSignupCount } from "@/server/waitlist/public-count";
 import { REWARD_LP_LINE } from "@/lib/waitlist/reward";
 import s from "./yado2.module.css";
@@ -54,12 +55,15 @@ const MILESTONES = [
   { n: "150人", t: "限定の家具", art: "chair" },
 ] as const;
 
-const FLOW_STEPS = [
-  { title: "おふろに入る", note: "入ったら自分で記録。\n洞窟のカギがもらえる。", img: FLOW.bath },
-  { title: "冒険に出る", note: "カギで洞窟へ。\nやみの精とバトル。", img: FLOW.adventure },
-  { title: "コインがたまる", note: "バトルやミッションで、\nコインがもらえる。", img: FLOW.coin },
+// バトル・洞窟・敵（やみの精）にふれる文と絵は、LP_SHOW_BATTLE が false のあいだ（凍結 D-323-2）は出さない。
+// 「冒険に出る」の段（絵に洞窟とやみの精が描かれている）は、段ごと出さない（洞窟も隠す。相談役の発言 2026-12-29）
+const FLOW_STEPS_ALL: { title: string; note: string; img: StaticImageData; battleOnly?: true }[] = [
+  { title: "おふろに入る", note: LP_SHOW_BATTLE ? "入ったら自分で記録。\n洞窟のカギがもらえる。" : "入ったら、\n自分で記録するだけ。", img: FLOW.bath },
+  { title: "冒険に出る", note: LP_SHOW_BATTLE ? "カギで洞窟へ。\nやみの精とバトル。" : "カギで洞窟へ。", img: FLOW.adventure, battleOnly: true },
+  { title: "コインがたまる", note: LP_SHOW_BATTLE ? "バトルやミッションで、\nコインがもらえる。" : "おふろの記録で、\nコインがもらえる。", img: FLOW.coin },
   { title: "コインをつかう", note: "ガチャ・家具・育成で、\n湯宿がにぎやかに。", img: FLOW.use },
-] as const;
+];
+const FLOW_STEPS = FLOW_STEPS_ALL.filter((st) => LP_SHOW_BATTLE || !st.battleOnly);
 
 function Milestones({ count }: { count: number | null }) {
   return (
@@ -123,6 +127,8 @@ export default async function Yado2Lp() {
       {/* ───── 1. 最初の画面：夜の湯宿の門。ロゴ → 一言 → あらすじ → 登録 ───── */}
       <header className={s.hero}>
         <div className={s.heroArt}>
+          {/* 最初の絵は「洞窟のカギをかかげる」場面（洞窟へ行く遊びの約束）のため、凍結 D-323-2 のあいだは、夜の湯宿の入口の絵（既存）と、ゆのすけに替える */}
+          {LP_SHOW_BATTLE ? (
           <Image
             src={BG.heroKey}
             alt="夜の湯宿の前で、金色のカギをかかげる、ゆのすけ（お湯わらしのイメージ・開発中のコンセプト）。右奥に光る洞窟、左にかげの精。"
@@ -131,6 +137,12 @@ export default async function Yado2Lp() {
             sizes="(min-width: 600px) 560px, 100vw"
             className={`${s.fill} ${s.heroArtImg}`}
           />
+          ) : (
+            <>
+              <Image src={BG.gateNight} alt="" fill priority sizes="(min-width: 600px) 560px, 100vw" className={`${s.fill} ${s.heroGateImg}`} />
+              <Image src={CHAR.yuno} alt="夜の湯宿の入口で待つ、ゆのすけ（お湯わらしのイメージ・開発中のコンセプト）" priority sizes="190px" className={s.heroFox} />
+            </>
+          )}
           <div className={s.heroShade} aria-hidden="true" />
           <div className={s.logoBox}>
             <span className={s.logoGlow} aria-hidden="true" />
@@ -148,7 +160,7 @@ export default async function Yado2Lp() {
           </h1>
           <p className={s.genre}>
             <span className={s.nb}>おふろに入ると、</span>
-            <span className={s.nb}>洞窟のカギがもらえるRPG</span>
+            <span className={s.nb}>{LP_SHOW_BATTLE ? "洞窟のカギがもらえるRPG" : "コインで町がにぎやかになるRPG"}</span>
           </p>
           <HeroCta>無料で事前登録する</HeroCta>
           <a href="#bonus" className={s.bonusLink}>
@@ -171,8 +183,13 @@ export default async function Yado2Lp() {
           </h2>
           <p className={s.waraLead}>湯けむりから生まれた、いっしょに冒険する仲間。</p>
 
-          <div className={s.triWrap} role="img" aria-label="属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。">
-            {/* 三角形の矢印。向きは、おためしバトルの計算（battle/engine.ts の BEATS）とそろえる */}
+          <div
+            className={s.triWrap}
+            role="img"
+            aria-label={LP_SHOW_BATTLE ? "属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。" : "お湯わらしの、ゆのすけ（お湯）・みずはね（水）・あわもこ（泡）"}
+          >
+            {/* 三角形の矢印。向きは、おためしバトルの計算（battle/engine.ts の BEATS）とそろえる。相性はバトルの決まりなので、凍結 D-323-2 のあいだは出さない */}
+            {LP_SHOW_BATTLE ? (
             <svg className={s.triArrows} viewBox="0 0 320 290" aria-hidden="true">
               <defs>
                 <marker id="w2-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto">
@@ -185,6 +202,7 @@ export default async function Yado2Lp() {
                 <path d="M116 206 L206 206" />
               </g>
             </svg>
+            ) : null}
             <span className={`${s.triNode} ${s.triTop}`}>
               <Portrait id="yuno" element="hot" label="ゆ" className={s.triImg} />
               <b className={s.triName}>ゆのすけ</b>
@@ -201,7 +219,7 @@ export default async function Yado2Lp() {
               <em className={s.elF}>泡</em>
             </span>
           </div>
-          <p className={s.triNote}>矢印の先に、強い。</p>
+          {LP_SHOW_BATTLE ? <p className={s.triNote}>矢印の先に、強い。</p> : null}
         </div>
       </section>
 
@@ -210,11 +228,20 @@ export default async function Yado2Lp() {
         <h2 id="world-title" className={`${s.h2} ${s.h2Light}`}>
           おふろクエストの物語
         </h2>
-        <Image src={STORY_TOWN} alt="夜の温泉の町。左半分は洞窟の番人の黒いもやに包まれ、右の手前から、ゆのすけが町を見つめている（開発中のイメージ）" sizes="(min-width: 600px) 520px, 100vw" className={s.town} />
+        {/* やみの精の存在と設定（絵も）は、凍結 D-323-2 のあいだも見せる（相談役の発言 2026-12-29）。
+            隠すのは、洞窟へ行く・戦うという遊びの約束だけ（洞窟の文を、町を直して大きくする話に替える） */}
+        <Image
+          src={STORY_TOWN}
+          alt={LP_SHOW_BATTLE ? "夜の温泉の町。左半分は洞窟の番人の黒いもやに包まれ、右の手前から、ゆのすけが町を見つめている（開発中のイメージ）" : "夜の温泉の町。左半分はやみの精の黒いもやに包まれ、右の手前から、ゆのすけが町を見つめている（開発中のイメージ）"}
+          sizes="(min-width: 600px) 520px, 100vw"
+          className={s.town}
+        />
         <ul className={s.lore}>
           <li>「やみの精」が、町のお湯をよごしている。</li>
-          <li>すみかの夜の洞窟へ行くには、カギが必要。</li>
+          <li>{LP_SHOW_BATTLE ? "すみかの夜の洞窟へ行くには、カギが必要。" : "いまは、おふろでためたコインで、町を直して大きくしよう。"}</li>
           <li>「湯の力」で、町を取り戻そう。</li>
+          {/* 大元のやみの精は、いずれ倒しに行く相手として見せる（物語の一文。戦いの機能を「追加予定」とは約束しない。D-327-1 の 6） */}
+          {LP_SHOW_BATTLE ? null : <li>いつかは、大元のやみの精のもとへ。</li>}
         </ul>
       </section>
       <Seam from="#1d2766" to="#fbf4e6" shape="flat" art={DIVIDER.roofSteam} />
@@ -239,7 +266,8 @@ export default async function Yado2Lp() {
                 <span className={s.vdisc}>
                   <Image src={FLOW_PLATFORM} alt="" sizes="92px" className={s.vplatform} aria-hidden="true" />
                   <Image src={st.img} alt="" sizes="88px" className={s.vimg} />
-                  {i === 0 ? <Image src={PROP.key} alt="" sizes="40px" className={s.vkey} /> : null}
+                  {/* 洞窟のカギの絵は、凍結 D-323-2 のあいだは出さない */}
+                  {i === 0 && LP_SHOW_BATTLE ? <Image src={PROP.key} alt="" sizes="40px" className={s.vkey} /> : null}
                 </span>
                 <span className={s.vtext}>
                   <b>{st.title}</b>
@@ -249,7 +277,14 @@ export default async function Yado2Lp() {
             </Fragment>
           ))}
         </ol>
-        <p className={s.loop}>つぎのおふろで、また冒険へ。</p>
+        <p className={s.loop}>{LP_SHOW_BATTLE ? "つぎのおふろで、また冒険へ。" : "つぎのおふろで、町がまたにぎやかに。"}</p>
+        {/* 冒険（洞窟・やみの精）の説明への注記（D-323-7 の 1）。町づくりの説明（物語の節）には付けない。
+            凍結 D-323-2 のあいだは出さない（順次追加とは約束しない。相談役の発言 2026-12-29。D-327-1 の 6） */}
+        {LP_SHOW_BATTLE ? (
+          <p className={s.laterNote} data-later-note="">
+            {LP_LATER_NOTE}
+          </p>
+        ) : null}
         <div id="flow-end" />
       </section>
       <Seam from="#fbf4e6" to="#1b1f6b" shape="flat" art={DIVIDER.mist} />
@@ -323,7 +358,7 @@ export default async function Yado2Lp() {
         </div>
       </section>
 
-      {/* ───── 5. 遊んでみよう（登録なし）：おためしバトル／湯宿を試す ───── */}
+      {/* ───── 5. 遊んでみよう（登録なし）：おためしバトル／湯宿を試す。おためしバトルは凍結 D-323-2 のあいだ出さない（湯宿を試すだけ） ───── */}
       <section className={s.play} id="play" aria-labelledby="play-title">
         <div className={s.veil} aria-hidden="true" />
         <div className={s.onDark}>
@@ -337,6 +372,7 @@ export default async function Yado2Lp() {
           tabClassName={s.tab}
           tabOnClassName={s.tabOn}
           battle={
+            LP_SHOW_BATTLE ? (
             <BattleDemo
               coachOnStage
               introArt={
@@ -346,6 +382,7 @@ export default async function Yado2Lp() {
                 </span>
               }
             />
+            ) : null
           }
           yado={
             <div className={s.paperPlay}>

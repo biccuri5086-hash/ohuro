@@ -1,4 +1,4 @@
-// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録・コインの表示・お湯わらし・家具のお店の処理の入口（Issue #137・#138・#271・#284・#288・#300）。
+// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録・コインの表示・お湯わらし・家具のお店・レベルのごほうびの処理の入口（Issue #137・#138・#271・#284・#288・#300・#318）。
 // 中身は ../../../src/lib/app にある 1 つだけを使い、アプリ側にコピーしない。
 export {
   loginErrorMessage,
@@ -22,11 +22,27 @@ export {
   parsePlannedTime,
 } from "../../../src/lib/app/bath";
 export { earnedCoinsMessageFromLedger, formatCoins, parseCoinValue } from "../../../src/lib/app/coins";
+export { earnedLevelRewardMessage, parsePlayerLevel, playerLevelText, type PlayerLevel } from "../../../src/lib/app/level";
+export {
+  buyMaterial,
+  cannotBuyMaterialReason,
+  materialConfirmText,
+  materialShopItems,
+  newMaterialAttempt,
+  remainingText,
+  unresolvedMaterialText,
+  weekdaysText,
+  type MaterialAttempt,
+  type MaterialShopItem,
+  type MaterialShopState,
+} from "../../../src/lib/app/materials";
 export {
   awakeningText,
   breakMilestone,
   earnedExpMessage,
   milestoneCostView,
+  ownedMaterials,
+  ownedMaterialsText,
   partySelectionView,
   petGrowthView,
   petName,

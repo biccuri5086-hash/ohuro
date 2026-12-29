@@ -3,16 +3,18 @@
 //  - ★は出さない（ゆのすけの★は未定。D-286-1 の保留）
 //  - バトルができるまで、レベルと凸は数字だけ。「強くなった」と言わない（D-286-3）
 import {
-  PET_EXP_PER_LEVEL,
   PET_MILESTONE_STEP,
   PET_PARTY_SIZE,
   STARTER_PET_ID,
   YUNOSUKE_AWAKENING_BATHS,
+  petExpToNext,
   petLevelFor,
   petMilestoneCost,
   petMilestoneState,
+  petTotalExpFor,
 } from "../game/growth";
-import { formatCoins } from "./coins";
+import { MATERIALS, type MaterialId } from "../game/materials";
+import { formatCoins, parseCoinValue } from "./coins";
 
 /** public.user_pets の 1 行に、アイテムのマスタの名前を足したもの */
 export type Pet = {
@@ -32,7 +34,30 @@ export type PetsState = {
   /** 自分で編成を選んだことがあるか。無ければ自動で入っている */
   partyChosen: boolean;
   balance: number | null;
+  /** 持っている素材の数。読めなかったときだけ null */
+  materials: OwnedMaterials | null;
 };
+
+export type OwnedMaterials = Partial<Record<MaterialId, number>>;
+
+/** 節目に要る素材 1 種類 */
+export type MaterialNeed = { id: MaterialId; name: string; need: number };
+
+/** public.user_materials の本人の行から、持っている数を作る。行の無い素材は 0。読めない数があれば null */
+export function ownedMaterials(rows: readonly { material_id: unknown; quantity: unknown }[]): OwnedMaterials | null {
+  const owned: OwnedMaterials = Object.fromEntries(MATERIALS.map(({ id }) => [id, 0]));
+  for (const row of rows) {
+    const quantity = parseCoinValue(row.quantity);
+    if (quantity === null) return null;
+    owned[String(row.material_id) as MaterialId] = quantity;
+  }
+  return owned;
+}
+
+export function ownedMaterialsText(owned: OwnedMaterials | null): string {
+  if (owned === null) return "持っている素材: 読み込めませんでした";
+  return `持っている素材: ${MATERIALS.map(({ id, name }) => `${name} ${formatCoins(owned[id] ?? 0)} 個`).join("・")}`;
+}
 
 type CallResult = { error: { message?: string } | null };
 
@@ -47,27 +72,35 @@ export function petName(names: ReadonlyMap<string, string>, itemId: string): str
 export function petGrowthView(pet: Pet): {
   ratio: number;
   text: string;
-  milestone: { level: number; cost: number } | null;
+  milestone: { level: number; cost: number; materials: MaterialNeed[] } | null;
 } {
   const milestone = pet.milestone_cleared + PET_MILESTONE_STEP;
   const state = petMilestoneState(pet.level, pet.milestone_cleared);
-  if (state === "unavailable") {
-    return { ratio: 1, text: "この先は準備中です。経験値は、止まっている間もたまります。", milestone: null };
+  if (state === "max") {
+    return { ratio: 1, text: `Lv${pet.level} は、いまの最高のレベルです。`, milestone: null };
   }
   if (state === "ready") {
+    const cost = petMilestoneCost(milestone);
+    if (!cost) return { ratio: 1, text: `Lv${milestone} の節目です。`, milestone: null };
+    const materials = MATERIALS.flatMap(({ id, name }) => {
+      const need = cost.materials[id];
+      return need ? [{ id, name, need }] : [];
+    });
     const next = petLevelFor(pet.exp, milestone);
+    const text =
+      next > pet.level
+        ? `Lv${milestone} の節目です。超えると、たまった経験値で Lv${next} になります。`
+        : `Lv${milestone} の節目です。超えると、Lv${milestone + 1} に進めるようになります。`;
     return {
       ratio: 1,
-      text:
-        next > pet.level
-          ? `Lv${milestone} の節目です。超えると、たまった経験値で Lv${next} になります。`
-          : `Lv${milestone} の節目です。超えると、Lv${milestone + 1} に進めるようになります。`,
-      milestone: { level: milestone, cost: petMilestoneCost(milestone) },
+      text: materials.length > 0 ? `${text}経験値は、止まっている間もたまります。` : text,
+      milestone: { level: milestone, cost: cost.coins, materials },
     };
   }
-  const remaining = Math.min(PET_EXP_PER_LEVEL, Math.max(0, pet.level * PET_EXP_PER_LEVEL - pet.exp));
+  const needed = petExpToNext(pet.level);
+  const remaining = Math.min(needed, Math.max(0, petTotalExpFor(pet.level + 1) - pet.exp));
   return {
-    ratio: 1 - remaining / PET_EXP_PER_LEVEL,
+    ratio: 1 - remaining / needed,
     text: `次の Lv${pet.level + 1} まで、あと経験値 ${remaining}`,
     milestone: null,
   };
@@ -84,8 +117,29 @@ export function awakeningText(pet: Pet): string {
     : `${now}（累計の入浴が ${next} 回で次に進みます。数えるのは 1 日 1 回までです）`;
 }
 
-/** 節目のボタンの上に出す、費用と残高。残高が分からない・足りないときは押せない */
-export function milestoneCostView(cost: number, balance: number | null): { text: string; canPay: boolean } {
+/**
+ * 節目のボタンの上に出す、費用と残高。コインと素材のどれかが分からない・足りないときは押せない。
+ * materials は、節目に素材が要るときだけ付く（素材ごとの、要る数・持っている数・足りない数）
+ */
+export function milestoneCostView(
+  cost: number,
+  balance: number | null,
+  needs: readonly MaterialNeed[] = [],
+  owned: OwnedMaterials | null = null,
+): { text: string; canPay: boolean; materials?: string[] } {
+  const coins = coinCostView(cost, balance);
+  if (needs.length === 0) return coins;
+  const materials = needs.map(({ id, name, need }) => {
+    const want = `${name} ${formatCoins(need)} 個を使います。`;
+    if (owned === null) return `${want}持っている数を読み込めていないので、いまは押せません。`;
+    const have = owned[id] ?? 0;
+    return `${want}持っている数は ${formatCoins(have)} 個です${have < need ? `（あと ${formatCoins(need - have)} 個足りません）` : ""}。`;
+  });
+  const enough = owned !== null && needs.every(({ id, need }) => (owned[id] ?? 0) >= need);
+  return { text: coins.text, canPay: coins.canPay && enough, materials };
+}
+
+function coinCostView(cost: number, balance: number | null): { text: string; canPay: boolean } {
   if (balance === null) {
     return { text: `${formatCoins(cost)} コインを使います。持っているコインを読み込めていないので、いまは押せません。`, canPay: false };
   }
@@ -99,11 +153,15 @@ export function milestoneCostView(cost: number, balance: number | null): { text:
 export function petErrorMessage(message: string | undefined): string | null {
   switch (message) {
     case "insufficient coins":
-      return "コインが足りないため、超えられませんでした。コインは減っていません。";
+      return "コインが足りないため、超えられませんでした。コインも素材も減っていません。";
+    case "insufficient materials":
+      return "素材が足りないため、超えられませんでした。コインも素材も減っていません。";
+    case "milestone already cleared":
+      return "この節目は、もう超えています。コインも素材も、二重には減っていません。";
     case "milestone not reached":
       return "まだ節目のレベルに届いていません。コインは減っていません。";
-    case "next milestone is not available yet":
-      return "この先は準備中です。コインは減っていません。";
+    case "milestone not found":
+      return "この節目が見つかりませんでした。コインは減っていません。";
     case "pet not owned":
       return "持っていないお湯わらしが選ばれていました。";
     case "invalid party size":
@@ -149,7 +207,7 @@ export async function breakMilestone(
   if (known) return state ? known : `${known}${STALE}`;
   if (!error) return `${pet.name}は Lv${milestone} の節目を超えました。ただし、${STALE}`;
   return state
-    ? "うまく送れませんでした。いまの状態を読み直しました。もう一度押しても、同じ節目で二重にコインが減ることはありません。"
+    ? "うまく送れませんでした。いまの状態を読み直しました。もう一度押しても、同じ節目で二重にコインが減ることはありません。素材も同じです。"
     : `うまく送れたか分かりませんでした。${STALE}`;
 }
 

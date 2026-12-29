@@ -13,8 +13,11 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 const shop = read("mobile/src/screens/ShopScreen.tsx");
 const bath = read("mobile/src/screens/BathScreen.tsx");
 const app = read("mobile/App.tsx");
+const ui = read("mobile/src/screens/shopUi.tsx");
+const materials = read("mobile/src/screens/MaterialShop.tsx");
 const lib = read("src/lib/app/furniture.ts");
-const code = (shop + lib).replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
+const materialLib = read("src/lib/app/materials.ts");
+const code = (shop + ui + materials + lib + materialLib).replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
 
 describe("行き方（受け入れ条件 1）", () => {
   it("ログイン後の「お店」タブから開く。最初に出すのは「おふろ」のまま", () => {
@@ -44,12 +47,14 @@ describe("DB の使い方（受け入れ条件 2・5）", () => {
   it("呼ぶ関数は残高と購入だけで、送るのは品目と冪等キーだけ（値段を送らない）", () => {
     expect([...shop.matchAll(/\.rpc\("([a-z_]+)"(?:, \{([^}]*)\})?\)/g)].map((m) => [m[1], m[2]?.trim()])).toEqual([
       ["my_coin_balance", undefined],
+      ["my_player_level", undefined],
       ["purchase_furniture", "p_item_id: attempt.itemId, p_idempotency_key: attempt.key"],
     ]);
   });
 
   it("値段と買える数を、アプリの写しから出さない", () => {
-    expect(code).not.toMatch(/FURNITURE_(ITEMS|SIZES|KINDS)|\b(500|1000|1500)\b/);
+    const furniture = (shop + lib).replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
+    expect(furniture).not.toMatch(/FURNITURE_(ITEMS|SIZES|KINDS)|\b(500|1000|1500)\b/);
   });
 });
 
@@ -64,13 +69,15 @@ describe("一覧（受け入れ条件 2・4・6・7）", () => {
       "買える数: {item.limit} 個まで",
       "持っているコイン: ",
       "値段と買える数は仮のもの",
+      "必要なプレイヤーレベル: {item.requiredPlayerLevel}",
+      "{playerLevelText(player)}",
     ]) {
       expect(shop).toContain(part);
     }
   });
 
   it("押せないときは理由を文字で出し、送信中・表示が古いときも押せない", () => {
-    expect(shop).toContain("cannotBuyReason(item, state.balance)");
+    expect(shop).toContain("cannotBuyReason(item, state.balance, state.playerLevel)");
     expect(shop).toContain("{reason && <Text");
     expect(shop).toContain("disabled={busy || loadFailed || (!left && reason !== null)}");
   });
@@ -79,7 +86,7 @@ describe("一覧（受け入れ条件 2・4・6・7）", () => {
     expect(shop).toContain("useState<ShopState | null>(null)");
     expect(shop).toContain("お店を読み込めませんでした。");
     expect(shop).toContain('state.balance === null ? "読み込めませんでした"');
-    expect(shop).toMatch(/\(loadFailed \|\| state\?\.balance === null\) && <Button label="再読み込み"/);
+    expect(shop).toMatch(/\(loadFailed \|\| state\?\.balance === null \|\| state\?\.playerLevel === null\) && \(\s*<Button label="再読み込み"/);
   });
 
   it("部屋に置く画面がまだ無いことを、一覧と確認の両方で伝える", () => {
@@ -114,18 +121,20 @@ describe("確認と購入（受け入れ条件 3・5）", () => {
 
 describe("アクセシビリティ（受け入れ条件 8）", () => {
   it("役割・名前つきのラベル・押せない状態を伝え、高さは 48 以上。文字の拡大を止めない", () => {
-    expect(shop).toContain('accessibilityRole="button"');
-    expect(shop).toContain("accessibilityState={{ disabled }}");
-    expect(shop).toContain("`${spokenPrefix}、${label}`");
+    expect(ui).toContain('accessibilityRole="button"');
+    expect(ui).toContain("accessibilityState={{ disabled }}");
+    expect(ui).toContain("`${spokenPrefix}、${label}`");
+    expect(materials).toContain("accessibilityViewIsModal");
     expect(shop).toContain("accessibilityViewIsModal");
-    expect(shop).toMatch(/\bbutton: \{[^}]*minHeight: 48/);
-    expect(shop).toMatch(/\bheader: \{[^}]*flexWrap: "wrap"/);
-    expect(shop).not.toMatch(/allowFontScaling|maxFontSizeMultiplier|numberOfLines/);
+    for (const style of ["button", "viewTab"]) expect(ui).toMatch(new RegExp(`\\b${style}: \\{[^}]*minHeight: 48`));
+    expect(ui).toMatch(/\bbutton: \{[^}]*minHeight: 48/);
+    expect(ui).toMatch(/\bheader: \{[^}]*flexWrap: "wrap"/);
+    expect(shop + ui + materials).not.toMatch(/allowFontScaling|maxFontSizeMultiplier|numberOfLines/);
   });
 
   it("文字と背景のコントラスト比は 4.5:1 以上", () => {
     const color = (style: string, key: string) => {
-      const hex = new RegExp(`\\b${style}: \\{[^}]*\\b${key}: "#([0-9a-f]+)"`).exec(shop)![1]!;
+      const hex = new RegExp(`\\b${style}: \\{[^}]*\\b${key}: "#([0-9a-f]+)"`).exec(ui)![1]!;
       return hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
     };
     const luminance = (hex: string) => {
@@ -148,6 +157,61 @@ describe("アクセシビリティ（受け入れ条件 8）", () => {
     ] as const) {
       expect(ratio(fg, bg), `${fg} / ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe("素材の売り場（#309）", () => {
+  it("お店の中で家具と素材を切り替える。最初は家具で、戻ったら残高を読み直す", () => {
+    expect(shop).toContain('useState<"furniture" | "materials">("furniture")');
+    expect(shop).toContain('<ViewTab label="素材"');
+    expect(shop).toContain("<MaterialShop supabase={supabase} session={session} />");
+    expect(shop.slice(shop.indexOf("const showFurniture ="), shop.indexOf("const unresolvedOf ="))).toContain("await load();");
+  });
+
+  it("呼ぶ関数は決まった 4 つで、送るのは素材と冪等キーだけ。表には書き込まない", () => {
+    expect([...materials.matchAll(/\.rpc\("([a-z_]+)"(?:, \{([^}]*)\})?\)/g)].map((m) => [m[1], m[2]?.trim()])).toEqual([
+      ["my_material_shop", undefined],
+      ["my_coin_balance", undefined],
+      ["my_player_level", undefined],
+      ["purchase_material", "p_material_id: attempt.materialId, p_idempotency_key: attempt.key"],
+    ]);
+    expect(materials).toMatch(/\.from\("material_purchases"\)\.select\("id"\)\.eq\("user_id", userId\)/);
+    expect(materials).not.toMatch(/\.(insert|update|upsert|delete)\(\{/);
+    expect(materials + materialLib).not.toMatch(/MATERIAL_SHOP_ITEMS|game\/materials"|\b(500|1000|2000)\b/);
+  });
+
+  it("買う前に、値段・残高・今日あと何個・売る曜日・必要なレベルが分かる", () => {
+    for (const part of [
+      "{formatCoins(item.quantity)} 個で {formatCoins(item.price)} コイン",
+      "持っているコイン: ",
+      "{playerLevelText(state.player)}",
+      "持っている数: {formatCoins(item.owned)} 個",
+      "{remainingText(item)}",
+      "売る曜日: {weekdaysText(item.weekdays)}",
+      "必要なプレイヤーレベル: {item.requiredPlayerLevel}",
+      "仮のもの",
+      "素材の売り場を読み込めませんでした。",
+      "materialConfirmText(attempt, balance)",
+    ]) {
+      expect(materials).toContain(part);
+    }
+  });
+
+  it("「買う」は確認を開くだけ。二度押しを防ぎ、送る前に同じキーを残し、結果が分かったときだけ捨てる", () => {
+    const open = materials.slice(materials.indexOf("const open ="), materials.indexOf("const send ="));
+    expect(open).not.toContain("rpc(");
+    expect(materials).toContain('label="コインを使って買う" primary onPress={() => onSend(attempt)}');
+    expect(materials).toContain("useState(singleFlight)");
+    expect(materials).toMatch(/const run = [^;]*?exclusive\(async \(\) => \{\s*setBusy\(true\);/);
+    expect(materials.indexOf("unresolved.set(slot, sent)")).toBeLessThan(materials.indexOf("await buyMaterial("));
+    expect(materials).toContain("if (result.settled) unresolved.delete(slot);");
+    expect(materials.match(/newMaterialAttempt\(/g)).toHaveLength(1);
+    expect(materials).toContain("disabled={busy || loadFailed || (!left && reason !== null)}");
+    expect(materials).toMatch(/onPress=\{onClose\} disabled=\{false\}/);
+  });
+
+  it("端末の時計で曜日や残り時間を数えない", () => {
+    expect((materials + materialLib).replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "")).not.toMatch(/new Date|getDay|setInterval|setTimeout|あと\S*(時間|分で)/);
   });
 });
 
