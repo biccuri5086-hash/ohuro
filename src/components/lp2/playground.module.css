@@ -73,6 +73,7 @@
 }
 
 .pick {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -94,6 +95,30 @@
 
 .pick:active {
   background: #fff1cf;
+}
+
+/* 上限まで置いてある物: 右上に ✓ を出し、絵を薄くする（文字は読める濃さのまま） */
+.pick[data-full] {
+  background: #f4ead8;
+}
+
+.pick[data-full] .pickImg {
+  opacity: 0.45;
+}
+
+.pick[data-full]::after {
+  content: "✓";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ai);
+  color: #fff;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
 }
 
 .pickImg {

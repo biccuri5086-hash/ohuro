@@ -1,0 +1,10 @@
+[
+  {
+    "itemId": "pet_yunosuke",
+    "source": "src/assets/lp2/char-yuno.webp",
+    "sourceSha256": "090add9804e5b4e10c6b0d3310f0cdb1702880a80b7245e51d757c50cda1f025",
+    "asset": "mobile/assets/pets/yunosuke.png",
+    "sha256": "52dde000f53b305cb3200e33cf1c7cbd10d24b1f91c473c22cc4fea2297df290",
+    "processing": "288x288 の PNG（透過）に縮小しただけ。絵の内容は変えていない"
+  }
+]

@@ -16,6 +16,9 @@ const bob = randomUUID();
 async function fund(user: string, amount: number, key = randomUUID()): Promise<void> {
   await sql`insert into public.coin_ledger (user_id, amount, reason, idempotency_key) values (${user}, ${amount}, ${"test"}, ${key})`;
 }
+/** 登録のときに全員へ渡すゆのすけ（Issue #288）の入手の経路。ガチャの所持品を数えるときに除く */
+const STARTER = "starter";
+
 async function newUser(): Promise<string> {
   const id = randomUUID();
   await sql`insert into auth.users (id) values (${id})`;
@@ -62,7 +65,7 @@ describe("public.gacha_pool・gacha_draws・draw_gacha（Issue #164）", () => {
       const r = await drawGacha(sql, { userId: u, idempotencyKey: "d1" });
       expect(r.cost).toBe(GACHA_COST_COINS);
       expect(await getCoinBalance(sql, u)).toBe(100 - GACHA_COST_COINS);
-      const items = await sql`select item_id, source from public.user_items where user_id = ${u}`;
+      const items = await sql`select item_id, source from public.user_items where user_id = ${u} and source <> ${STARTER}`;
       expect(items).toEqual([{ item_id: r.itemId, source: "gacha" }]);
       const draws = await sql`select item_id, weight, total_weight, cost from public.gacha_draws where user_id = ${u}`;
       expect(draws).toHaveLength(1);
@@ -78,7 +81,7 @@ describe("public.gacha_pool・gacha_draws・draw_gacha（Issue #164）", () => {
       await fund(u, GACHA_COST_COINS - 1);
       await expect(drawGacha(sql, { userId: u, idempotencyKey: "short" })).rejects.toThrow(/insufficient coins/);
       expect(await getCoinBalance(sql, u)).toBe(GACHA_COST_COINS - 1);
-      expect(await sql`select 1 from public.user_items where user_id = ${u}`).toHaveLength(0);
+      expect(await sql`select 1 from public.user_items where user_id = ${u} and source <> ${STARTER}`).toHaveLength(0);
       expect(await sql`select 1 from public.gacha_draws where user_id = ${u}`).toHaveLength(0);
       await fund(u, 1);
       await drawGacha(sql, { userId: u, idempotencyKey: "exact" });
@@ -92,7 +95,7 @@ describe("public.gacha_pool・gacha_draws・draw_gacha（Issue #164）", () => {
       const b = await drawGacha(sql, { userId: u, idempotencyKey: "same" });
       expect(b).toEqual(a);
       expect(await getCoinBalance(sql, u)).toBe(0);
-      expect(await sql`select 1 from public.user_items where user_id = ${u}`).toHaveLength(1);
+      expect(await sql`select 1 from public.user_items where user_id = ${u} and source <> ${STARTER}`).toHaveLength(1);
       expect(await sql`select 1 from public.gacha_draws where user_id = ${u}`).toHaveLength(1);
     });
 
@@ -106,7 +109,7 @@ describe("public.gacha_pool・gacha_draws・draw_gacha（Issue #164）", () => {
       expect(ng).toHaveLength(6);
       for (const r of ng) expect(String((r as PromiseRejectedResult).reason)).toMatch(/insufficient coins/);
       expect(await getCoinBalance(sql, u)).toBe(0);
-      expect(await sql`select 1 from public.user_items where user_id = ${u}`).toHaveLength(2);
+      expect(await sql`select 1 from public.user_items where user_id = ${u} and source <> ${STARTER}`).toHaveLength(2);
     });
 
     it("途中で失敗したら、消費も付与も履歴も残らない（ロールバック）", async () => {
@@ -122,7 +125,7 @@ describe("public.gacha_pool・gacha_draws・draw_gacha（Issue #164）", () => {
       }
       expect(await getCoinBalance(sql, u)).toBe(100);
       expect(await sql`select 1 from public.gacha_draws where user_id = ${u}`).toHaveLength(0);
-      expect(await sql`select 1 from public.user_items where user_id = ${u}`).toHaveLength(0);
+      expect(await sql`select 1 from public.user_items where user_id = ${u} and source <> ${STARTER}`).toHaveLength(0);
     });
 
     it("コインの付与（award_coins）と同時に引いても、残高が負にならない（同じ lock）", async () => {

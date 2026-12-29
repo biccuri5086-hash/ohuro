@@ -44,14 +44,20 @@
 
 - テーブル `public.bath_plans`（予定時刻）・`public.bath_records`（入浴の記録）は RLS で本人だけが読める。
   利用者に与える権限は読み取りと予定の削除だけで、記録への直接の INSERT・UPDATE・DELETE は与えない。
-- 書き込みは `SECURITY DEFINER` の関数（`set_bath_plan`・`record_bath_start`・`record_bath_finish`）だけを通す。
+- 書き込みは `SECURITY DEFINER` の関数（`set_bath_plan`・`record_bath_start`・`record_bath_photo_check`・`record_bath_finish`）だけを通す。
   関数は `search_path` を固定し、`auth.uid()` の本人の行だけを扱う。anon には実行権限を与えない。
 - アプリ（`mobile/`）は anon キー＋利用者の JWT でこれらの関数を呼ぶ（Next.js のサーバーを通さない）。
 - 開始・完了の時刻は DB の `now()` で決める。アプリから送るのは時間帯の名前だけで、DB で IANA 名か確かめる（端末の時計を信用しない）。
   「入浴中」かどうかの表示（完了ボタンを出すか）だけは端末の時計を使うが、完了を記録できるかは DB が決める。
 - 同じ入浴日の開始は 1 件だけ【仮】。二度押しても開始時刻は変わらない。完了は 1 回だけ記録できる。
-- 写真チェックの結果の列（`photo_check_*`）は自己申告と分け、利用者は書き込めない（写真チェックは未実装。将来はサーバーで書く）。
-- この記録には報酬（コイン）を付けていない。報酬を付けるときは、記録の改ざん・先延ばしで得をしないことを別の Issue で確かめる。
+- 入浴日は、DB が決めた開始時刻を日本時間の朝 4 時で区切った日付【仮】（D-263-3）。区切りは DB の関数 `bath_day` の 1 か所で決め、利用者には実行権限を与えない。
+  端末の時間帯や入浴予定を変えても、同じ時刻に入浴日の違う記録は作れない（Issue #264）。この修正より前の記録の入浴日は、以前の決め方のまま残る。
+- 写真チェックの結果の列（`photo_check_*`）は自己申告と分け、利用者は直接書き込めない。書けるのは関数 `record_bath_photo_check` だけで、
+  本人の、まだ完了していない記録に「通った」ことと判定に使ったモデルの版を残す（Issue #284）。写真・画素・点数・コインの量は受け取らない。
+  判定は端末の中なので、改造したアプリが「通った」と偽ることは防げない。得られるのは 1 日 1 回の撮影ボーナスまでで、受け入れると決めている（D-231-1）。
+- 完了を記録すると、同じトランザクションで入浴のコイン（Issue #271。3.4）と、編成の子の経験値・ゆのすけの凸（Issue #288。3.6）が付く。どれかに失敗したら完了の記録も残らず、やり直せる。
+  入浴のコインと経験値の量は遅延時間・予定・写真チェックの結果で変わらない（先延ばしで得をしない）。写真チェックに通っていれば、撮影ボーナスが別の行で付く（Issue #284）。
+- 完了は自己申告なので、開始してすぐ完了を押してもコインと経験値は付く（最短の時間を置くかは未定。Issue #271 の保留）。付くのは 1 日 1 回分まで。
 
 ### 3.3 アイテム・所持品・ペットの共通育成レベル（Issue #163・D-116-1）
 
@@ -59,16 +65,25 @@
   利用者に与える権限は読み取りだけ。マスタはログインした全員、所持品とレベルは本人だけが読める。anon には何も与えない。
 - 所持品とレベルの書き込みは、サーバー専用の関数（`grant_item`・`ensure_pet_level`。`SECURITY DEFINER`・`search_path` 固定）だけで、
   実行権限は `service_role` だけに与える。利用者（authenticated）・anon は呼べない。クライアントだけで所持品・レベルを作れない（禁止事項 9・10 の土台）。
+- 例外として、登録のときの「ゆのすけ」だけは、DB のトリガー（`grant_starter_pet`）が付ける（3.6）。
+- 利用者が呼べる家具の購入の関数（`purchase_furniture`。3.7）は、コインを減らしたときだけ、中で `grant_item` を呼ぶ。
+- `pet_levels`・`ensure_pet_level` は今後使わない（Issue #288。レベルはお湯わらしごと。3.6）。表と関数は残している。
 - `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出す処理（コイン #162・ガチャ #164）は別 Issue。
 
 ### 3.4 コイン台帳（Issue #162・D-116-1）
 
 - テーブル `public.coin_ledger` は RLS を有効にして強制する。利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
-- 付与はサーバー専用の関数 `award_coins`（`SECURITY DEFINER`・`search_path` 固定）だけで、実行権限は `service_role` だけ。利用者・anon は呼べない（禁止事項 9）。
-  付与量は呼び出す側（`src/server/game/coins.ts`。`import "server-only"`）が設定値【仮】から決め、クライアントからは受け取らない。
-- 二重付与の防止: (user_id, idempotency_key) と bath_record_id に一意制約をつけ、同じ利用者の付与は advisory lock で直列にする。
-- 入浴の記録に由来する付与は、本人の記録で、完了の自己申告（`finished_at`）があるものだけ。写真チェックの列は読まない（OPEN-1 は未確定）。
-- `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出し元（入浴完了のサーバー側の処理）は別 Issue。
+- 台帳への消費の行は、ガチャ（`draw_gacha`。3.5）・節目（`break_pet_milestone`。3.6）・家具の購入（`purchase_furniture`。3.7）・素材の購入（`purchase_material`。3.8）の関数だけが作る。
+- 台帳への付与の行は、サーバー専用の関数 `award_coins`（`SECURITY DEFINER`・`search_path` 固定）だけが作る。実行権限は `service_role` だけで、利用者・anon は呼べない（禁止事項 9）。
+- 入浴のコインは、サーバー専用の関数 `award_bath_finish_coins` が `award_coins` を呼んで付ける（Issue #271）。実行権限は `service_role` だけ。
+  利用者が呼べる `record_bath_finish` は、本人の記録を完了にしたときだけ、この関数を中で呼ぶ。サーバーからの付与（`src/server/game/coins.ts`。`import "server-only"`）も同じ関数を通る。
+  量は DB の関数 `bath_finish_coin_amount`【仮】の 1 か所で決め、アプリからもサーバーのコードからも受け取らない。この関数も利用者・anon は呼べない。
+- 二重付与の防止: (user_id, idempotency_key) と (bath_record_id, reason) に一意制約をつけ（同じ入浴の記録に、理由の違う付与は 1 行ずつ持てる）、同じ利用者の付与は advisory lock で直列にする。
+  入浴のコインの冪等キーは日付ごと（`bath_finish:<bath_day(started_at) の日付>`）で、同じ日に記録が 2 件あっても 1 回分だけ付く。
+- 入浴の記録に由来する付与は、本人の記録で、完了の自己申告（`finished_at`）があるものだけ。入浴のコインは写真チェックの結果に関係なく付く（D-231-1）。
+- 撮影ボーナス（250【仮】）は、`record_bath_finish` が入浴のコインを付けた記録に、写真チェックに通った印があるときだけ付ける（Issue #284）。
+  量は DB の関数 `bath_photo_bonus_coin_reward` で決め、冪等キーは日付ごと（`photo_bonus:<日付>`）で、入浴のコインと同じく 1 日 1 回まで。
+- `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。入浴の完了での付与は DB の中で行うので、このキーを使わない。
 
 ### 3.5 無料ガチャ（Issue #164・D-116-1）
 
@@ -78,6 +93,44 @@
 - 排出の表の書き換えは、利用者・サーバーのアプリのどちらからもできない（マイグレーションだけ）。本番の排出率はまだ入れていない（Gate 3 で設計し承認を得る）。
 - 有料ガチャは実装しない（PAY-4 未承認）。重複アイテムの扱い（OPEN-4）は未確定なので、何も救済せず、所持品の行が増えるだけにしている。
 - `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出し口（画面・API）は別 Issue。
+
+### 3.6 お湯わらしの育成・編成（Issue #288・D-286-1・D-286-3）
+
+- テーブル `public.user_pets`（お湯わらしごとの経験値・レベル・節目・凸）・`public.user_pet_party`（選んだ編成）・`public.pet_exp_ledger`（経験値の履歴）は RLS を有効にして強制する。
+  利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
+- 利用者（authenticated）が呼べる関数は `my_pet_party`（編成を読む）・`set_pet_party`（編成を選ぶ）・`break_pet_milestone`（節目をコインと素材で超える）の 3 つだけ。
+  `SECURITY DEFINER`・`search_path` 固定で、`auth.uid()` の本人の行だけを扱う。経験値・レベル・費用は受け取らず、DB の設定（`pet_growth_settings`・`pet_milestones`・`pet_milestone_materials`【仮】）から決める。付与・凸・設定の関数は、利用者・anon は呼べない。
+- 入浴の経験値は `record_bath_finish` の中でだけ付く。冪等キーは入浴のコインと同じく日付ごとで、(user_id, idempotency_key) の一意制約により 1 日 1 回分まで。同じ日の 2 件目の前に編成を替えても増えない。
+- 節目の消費は、台帳と同じ advisory lock の中で残高を確かめて行う。冪等キーは子と節目から決めるので、同時・再送でも 1 回だけ減る。
+  画面が見ていた節目のレベルも受け取り、実際の節目と違えば拒否する（経験値がたまった子で、再送が次の節目まで払わないようにするため。Issue #309）。コイン・素材の不足、届いていない節目、Lv100 は拒否し、何も変わらない。
+- ゆのすけは 1 人 1 体までを一意インデックスで守る。登録のとき（`profiles` の作成のトリガー）に渡し、登録済みの人にはマイグレーションで渡す。
+
+### 3.7 家具の購入と、部屋に置ける数（Issue #300）
+
+- 家具の設定のテーブル `public.furniture_grades`（グレードと値段）・`public.furniture_sizes`（大小ごとの買える数と枠）・`public.furniture_kinds`（種類と大小）・`public.furniture_items`（品目と、売っているか）と、
+  それらをつないだビュー `public.furniture_catalog`（`security_invoker`）は、ログインした全員が読めるだけ。書き込みはマイグレーションだけ。
+- 購入の履歴 `public.furniture_purchases` は、本人の行だけが読める。直接は書き込めない。どのテーブルも RLS を有効にして強制し、anon には何も与えない。
+- 利用者が呼べる関数は `purchase_furniture`（`SECURITY DEFINER`・`search_path` 固定）だけ。受け取るのは品目と冪等キーだけで、値段・個数・利用者は受け取らず、DB の設定【仮】と `auth.uid()` から決める。
+- 消費・所持品・履歴は 1 つのトランザクション。残高と買える数の確認は、台帳と同じ advisory lock の中で行うので、同時に買っても残高は負にならず、買える数も超えない。
+  同じ冪等キーの再送は最初の結果を返す。同じキーを別の品目に使うと拒否する。台帳には `furniture:` を頭に付けて記録し、ほかの用途のキーと重ならない。
+- 配置（`public.home_furniture`）は、これまでどおり本人が RLS の下で直接書く。枠の番号を大小で分け（小さい 1〜20、大きい 21〜26）、トリガー `check_home_furniture_slot` が、追加と、枠・家具を変える更新で対応を確かめる。
+  枠は主キーで 1 回しか使えないので、同時に書き込んでも大 6 個・小 20 個を超えない。
+- グレードごとに必要なプレイヤーレベル（`furniture_grades.required_player_level`【仮】）があり、`purchase_furniture` が DB のレベル（3.8）で確かめる（Issue #309）。
+
+### 3.8 プレイヤーレベル・強化素材（Issue #309・#318）
+
+- 本人の行だけが読めるテーブル: `public.player_exp_ledger`（プレイヤーの経験値の履歴）・`public.material_ledger`（素材の増減の履歴）・`public.user_materials`（持っている数）・`public.material_purchases`（購入の履歴）・`public.player_level_rewards`（レベルのごほうびの台帳）。
+  ログインした全員が読める設定: `public.materials`・`public.material_shop_items`・`public.pet_milestones`・`public.pet_milestone_materials`。
+  どれも RLS を有効にして強制し、利用者に与える権限は読み取りだけ。anon には何も与えない。
+- 利用者が呼べる関数は `my_player_level`・`my_material_shop`（読むだけ）と `purchase_material` の 3 つ。`SECURITY DEFINER`・`search_path` 固定で、`auth.uid()` の本人だけを扱う。
+  `purchase_material` が受け取るのは素材と冪等キーだけで、値段・個数・日付・曜日・レベルは DB が決める。時刻や利用者を受け取る内部の関数（`purchase_material_at` など）は、利用者・anon は呼べない。
+- 1 日の上限・レベル・残高の確認は、台帳と同じ advisory lock の中で行う。同じ冪等キーの再送は最初の結果を返す。台帳には `material:`（コイン）・`shop:`（素材）を頭に付けて記録する。
+- 持っている素材の数は `material_ledger` のトリガーだけが動かし、負になる行は CHECK 制約が拒否する（どの経路から書いても同じ）。
+- プレイヤーの経験値は正の行だけで、`record_bath_finish` の中で、完了した入浴の日ごとに 1 行だけ付く。
+- レベルのごほうび（コイン・湯の花。量は `player_level_reward`【仮】）は、`record_bath_finish` の中で `grant_player_level_rewards` が渡す（Issue #318・D-316-1）。
+  利用者・anon はこの関数を呼べず、アプリはレベルも量も送らない。1 レベル 1 回は `player_level_rewards` の主キー（利用者・レベル）と台帳の冪等キー
+  （`level_reward:<レベル>`）で守り、台帳と同じ advisory lock で直列にする。コインは `award_coins` を通し、理由 `level_reward` で、入浴のコインの 1 日の上限とは別。
+  途中で失敗したら、完了の記録ごと巻き戻る。
 
 ## 4. 秘密情報の扱い
 

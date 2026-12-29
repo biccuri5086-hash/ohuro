@@ -152,7 +152,7 @@ export default function YadoLp() {
           <div
             className={s.tri}
             role="img"
-            aria-label="属性は三すくみ。水はお湯に強く、お湯は泡に強く、泡は水に強い。"
+            aria-label="属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。"
           >
             <svg className={s.triArrows} viewBox="0 0 320 270" aria-hidden="true">
               <defs>
@@ -161,9 +161,9 @@ export default function YadoLp() {
                 </marker>
               </defs>
               <g stroke="#b9741a" strokeWidth="4" strokeLinecap="round" fill="none" markerEnd="url(#w-arrow)">
-                <line x1="183" y1="76" x2="236" y2="152" />
-                <line x1="214" y1="190" x2="108" y2="190" />
-                <line x1="84" y1="152" x2="137" y2="76" />
+                <line x1="236" y1="152" x2="183" y2="76" />
+                <line x1="108" y1="190" x2="214" y2="190" />
+                <line x1="137" y1="76" x2="84" y2="152" />
               </g>
               <g fontSize="15" fontWeight="700" fill="#b9741a" textAnchor="middle">
                 <text x="238" y="106">強い</text>

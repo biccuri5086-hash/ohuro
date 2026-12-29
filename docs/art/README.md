@@ -7,9 +7,10 @@
   - 全画面 2D。3D 化しない
   - 現在のキャラクター・世界観を出発点にし、勝手に変えない。変更は「案」として提示し、承認後に実装する（Issue #27）
   - Figma・Frontend Design Plugin は導入しない。追加の有料サービスは事前承認が必要
-  - **D-015（2026-11-24）で一部変更**: Gate 0 の LP・広告のコンセプト画像に限り、画像生成 AI（ChatGPT）のキャラクター画像を使う。台帳は `art/characters.json`、画像は `src/assets/characters/`
+  - **D-015（2026-11-24）で一部変更**: Gate 0 の LP・広告のコンセプト画像に限り、画像生成 AI（ChatGPT）のキャラクター画像を使う。台帳は `art/characters.json`、画像は `src/assets/characters/`。お湯わらしと家具の絵は、アプリ本体でも使う（D-298-2）
   - **D-018（2026-12-03）**: 同じ方針で、家具の画像も LP に使う（案B「銭湯ののれん」と、初回だけの開始演出）。台帳は `art/furniture.json`、画像は `src/assets/furniture/`
   - **Issue #97（2026-12-09）**: D-015 の範囲で、広告 A のガチャと家具の場面を ChatGPT の画像（家具は上の画像、ガチャの機械は新しく受け取った画像）に差し替え。ガチャの機械の台帳は `art/props.json`、画像は `src/assets/props/`
+  - **D-280-1（2026-12-27）**: 上の生成画像を、X・Instagram の投稿にも使う。作り方は `marketing/sns/README.md`
 
 ## 文書一覧
 
@@ -20,7 +21,8 @@
 | [ANIMATION_SPEC.md](ANIMATION_SPEC.md) | 表情・ポーズ・アニメーションの制作規則 |
 | [ASSET_SPEC.md](ASSET_SPEC.md) | 家具・衣装・背景の制作規格 |
 | [PIPELINE.md](PIPELINE.md) | 素材パイプライン（SVG の正本・検査・素材台帳・生成）の手順（Issue #24） |
-| [TOWN_SPEC.md](TOWN_SPEC.md) | 町（箱庭）の絵の規格案。見下ろし視点の 2D イラスト（Issue #204・D-204-1。案） |
+| [TOWN_SPEC.md](TOWN_SPEC.md) | 町（箱庭）の絵の規格案。見下ろし視点の 2D イラスト（Issue #204。町の絵の方向と素材の作り方は D-204-1 で承認済み。数値・規格の細部は案） |
+| [town-template.md](../../art/prompts/town-template.md) | 町の絵の生成の依頼文のひな形の下書き（Issue #263。案） |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | 画面スクリーンショット検証と変更前後の比較の手順（Issue #25） |
 | `baseline/` | 変更前の基準画像（現在の絵）。仕様の記録用 |
 

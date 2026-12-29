@@ -1,15 +1,18 @@
 import type { Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./src/auth/client";
+import { cleanUpLeftovers } from "./src/photo/leftovers";
 import { BathScreen } from "./src/screens/BathScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
+import { PetsScreen } from "./src/screens/PetsScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
+import { ShopScreen } from "./src/screens/ShopScreen";
 
 // アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
-// ログイン後は「おふろ」（入浴の記録。最初に出す）と「プロフィール」を切り替える。写真チェックは Issue #136 で作る。
-type Tab = "bath" | "profile";
+// ログイン後は「おふろ」（入浴の記録。最初に出す）・「お湯わらし」（育成と編成。Issue #288）・「お店」（家具をコインで買う。Issue #300）・「プロフィール」を切り替える。任意の写真チェック（Issue #136）の入口は「おふろ」の中にある。
+type Tab = "bath" | "pets" | "shop" | "profile";
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
@@ -21,9 +24,19 @@ export default function App() {
       setSession(data.session);
       setLoading(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      // ログアウトの後は「おふろ」に戻す（次にログインした人にも、入浴の画面を最初に出す）
+      if (!next) setTab("bath");
+    });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // ログインしていないときも、前回の途中で残った写真の一時ファイルを消す（ログイン中は「おふろ」の画面が消す）
+  const signedOut = !loading && !session;
+  useEffect(() => {
+    if (signedOut) void cleanUpLeftovers();
+  }, [signedOut]);
 
   let body;
   if (!supabase) {
@@ -46,10 +59,16 @@ export default function App() {
       <SafeAreaView style={styles.fill}>
         <View style={styles.tabs} accessibilityRole="tablist">
           <TabButton label="おふろ" selected={tab === "bath"} onPress={() => setTab("bath")} />
+          <TabButton label="お湯わらし" selected={tab === "pets"} onPress={() => setTab("pets")} />
+          <TabButton label="お店" selected={tab === "shop"} onPress={() => setTab("shop")} />
           <TabButton label="プロフィール" selected={tab === "profile"} onPress={() => setTab("profile")} />
         </View>
         {tab === "bath" ? (
           <BathScreen supabase={supabase} session={session} />
+        ) : tab === "pets" ? (
+          <PetsScreen key={session.user.id} supabase={supabase} session={session} />
+        ) : tab === "shop" ? (
+          <ShopScreen key={session.user.id} supabase={supabase} session={session} />
         ) : (
           <ProfileScreen supabase={supabase} session={session} />
         )}
@@ -79,11 +98,13 @@ function TabButton({ label, selected, onPress }: { label: string; selected: bool
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: "#fff" },
+  // SafeAreaView は iPhone だけで効く。Android は画面の端まで描くため、上のタブが時計の表示に重ならないよう空ける
+  fill: { flex: 1, backgroundColor: "#fff", paddingTop: Platform.OS === "android" ? (NativeStatusBar.currentHeight ?? 0) : 0 },
   tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: "#ddd" },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 14, minHeight: 48 },
+  // 幅は文字の長さに合わせて分ける（4 つを同じ幅にすると「プロフィール」が入りきらない）
+  tab: { flexGrow: 1, flexShrink: 1, alignItems: "center", paddingVertical: 14, paddingHorizontal: 4, minHeight: 48 },
   tabSelected: { borderBottomWidth: 3, borderColor: "#d9633b" },
-  tabText: { fontSize: 16, color: "#555" },
+  tabText: { fontSize: 16, color: "#555", textAlign: "center" },
   tabTextSelected: { color: "#222", fontWeight: "bold" },
   center: { flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", gap: 8 },
   title: { fontSize: 24, fontWeight: "bold" },

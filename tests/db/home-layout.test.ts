@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { FURNITURE_KINDS, FURNITURE_SIZES } from "@/lib/game/furniture";
 import { HOME_COORDINATE_MAX, HOME_COORDINATE_MIN, HOME_FURNITURE_MAX } from "@/lib/game/home-layout";
 import { asRole, asUser, createTestDatabase, type Sql } from "./helpers";
 
@@ -119,8 +120,10 @@ describe("家具配置・衣装（Issue #165）", () => {
   });
 
   it("配置枠は上限まで使え、範囲外・同じ枠・同一の所持品の使い回しを拒否する", async () => {
+    // 枠は大小で分かれる（Issue #300）。小さい枠は仮の家具、大きい枠は大きい家具 6 種で埋める
     const ids = [spareFurniture];
-    for (let i = 3; i <= HOME_FURNITURE_MAX; i++) ids.push(await grant(alice, "furniture_01"));
+    for (let i = 3; i <= FURNITURE_SIZES.small.lastSlot; i++) ids.push(await grant(alice, "furniture_01"));
+    for (const f of FURNITURE_KINDS.filter((k) => k.size === "large")) ids.push(await grant(alice, `furniture_${f.kind}_ume`));
     await asUser(sql, alice, async (tx) => {
       for (const [index, id] of ids.entries()) {
         await tx`insert into public.home_furniture values (${alice}, ${index + 2}, ${id}, 0, 0)`;
