@@ -1,11 +1,35 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { TRIAL_LINKS } from "@/components/lp2/config";
+import { LP_LATER_NOTE, LP_SHOW_BATTLE } from "@/lib/lp-flags";
+
+// 描画した HTML で確かめるため、画像の部品は置き換える
+vi.mock("next/image", () => ({ default: (p: { alt?: string }) => createElement("img", { alt: p.alt ?? "" }) }));
 
 // 新LP（/yado）の文言の安全確認。CLAUDE.md の禁止事項（効果の断定・未確定事項の確定・写真の扱い）を、
 // ソースの文字列で機械的に守る。見た目の確認は PR のスクリーンショットで行う。
 const page = readFileSync("src/app/yado/page.tsx", "utf8");
 const parts = [page, readFileSync("src/components/lp2/Scenes.tsx", "utf8")].join("\n");
+
+let html = "";
+// タグを除いた文字（Ph が文を細かい span に分けるため、文言はこちらで確かめる）
+const plain = (h: string) => h.replace(/<[^>]+>/g, "");
+let text = "";
+// html の a から b までを、タグを除いた文字で返す（a・b が無ければ失敗にする）
+const between = (a: string, b: string) => {
+  const i = html.indexOf(a);
+  const j = html.indexOf(b, i);
+  expect(i, a).toBeGreaterThan(-1);
+  expect(j, b).toBeGreaterThan(i);
+  return plain(html.slice(i, j));
+};
+beforeAll(async () => {
+  const { default: YadoLp } = await import("@/app/yado/page");
+  html = renderToStaticMarkup(YadoLp());
+  text = plain(html);
+});
 
 describe("新LP（/yado）の文言", () => {
   it("効果・精度・入浴の証明を断定する言い回しがない", () => {
@@ -137,6 +161,8 @@ describe("新LP（/yado）の文言", () => {
     // 同じ注記を何か所にも並べると作りかけに見えるため、要件（未実装要素への明記）を満たす2か所に絞る
     // 想定顧客の下見で「3か所まで」なら気にならないとの答えだったため、ページ全体の※注記は3つ以内に保つ
     expect(page.match(/※/g)?.length ?? 0).toBeLessThanOrEqual(3);
+    // バトル等の注記（Issue #327）を足しても、描画したページ全体の※注記は3つ以内
+    expect(text.match(/※/g)?.length ?? 0).toBeLessThanOrEqual(3);
     const yado = page.slice(page.indexOf('id="yado"'), page.indexOf('id="bonus"'));
     expect(yado).toContain("※開発中の企画・イメージです");
     const footer = page.slice(page.indexOf("<footer"));
@@ -172,8 +198,13 @@ describe("新LP（/yado）の文言", () => {
     expect(page).toContain("※開発中の企画・イメージです。内容は変わる場合があります。");
     expect(page).toContain("<RoomPlayground />");
     expect(page).toContain("湯宿を試す");
+    // おためしバトルのコードは残すが、凍結 D-323-2 のあいだは描画しない（Issue #327）
     expect(page).toContain("おためしバトル");
     expect(page).toContain("<BattleDemo />");
+    expect(text).toContain("湯宿を試す");
+    expect(html).toContain('id="room-playground"');
+    expect(text).not.toContain("おためしバトル");
+    expect(html).not.toContain('id="battle-demo"');
   });
 
   it("通知・課金は未定のまま書き、頻度や価格を作らない", () => {
@@ -213,6 +244,12 @@ describe("新LP（/yado）の文言", () => {
     }
     // 三すくみ（水→泡→お湯→水）の図。D-016 とおためしバトルの相性と同じ向き
     expect(page).toContain("属性は三すくみ。水は泡に強く、泡はお湯に強く、お湯は水に強い。");
+    // 凍結 D-323-2 のあいだは、「倒そう」（バトルの約束）と相性の図を描画せず、町を直す話だけにする（Issue #327）
+    expect(text).not.toContain("元凶を倒そう");
+    expect(text).not.toContain("三すくみ");
+    expect(html).not.toContain(">強い<");
+    expect(text).toContain("ゆのすけたちと町を直し、");
+    expect(text).toContain("にぎやかな町を取り戻そう。");
     // 入らないと町が汚れる、のような責める・焦らせる言い方はしない
     for (const bad of ["入らないと", "入らなかったら", "さぼると"]) {
       expect(page, bad).not.toContain(bad);
@@ -255,7 +292,7 @@ describe("新LP（/yado）の文言", () => {
     expect(m![1]).toContain("text-shadow");
   });
 
-  it("おためしバトルは、タオルの説明（#key）のあと・湯宿の広がり（#yado）の前に置き、案内は「登録はいりません」", () => {
+  it("おためしバトルは、タオルの説明（#key）のあと・湯宿の広がり（#yado）の前に置き、案内は「登録はいりません」（コードの位置。描画は凍結 D-323-2 のあいだしない）", () => {
     const key = page.indexOf('id="key"');
     const battle = page.indexOf('id="battle"');
     const yado = page.indexOf('id="yado"');
@@ -283,9 +320,65 @@ describe("新LP（/yado）の文言", () => {
     expect(page.indexOf('aria-labelledby="talk-title"')).toBeLessThan(page.indexOf('aria-labelledby="beats-title"'));
   });
 
-  it("紙芝居の5つの場面に、それぞれ一文があり、かげの精が湯宿をよごしたことが分かる（#216）", () => {
+  it("紙芝居の5つの場面に、それぞれ一文があり、かげの精が湯宿をよごしたことが分かる（#216）。バトルの場面は、凍結 D-323-2 のあいだ描画しない（#327）", () => {
     const beats = page.slice(page.indexOf('aria-labelledby="beats-title"'), page.indexOf('id="key"'));
     expect(beats.match(/className=\{s\.beatNote\}/g)?.length).toBe(5);
     for (const part of ["湯宿を汚した", "「かげの精」が、", "立ちはだかる！"]) expect(beats, part).toContain(part);
+    const shown = between('id="beats-title"', 'id="key"');
+    expect(shown).not.toContain("バトル！");
+    expect(shown).not.toContain("立ちはだかる！");
+    for (const part of ["めんどくさい夜。", "おふろへ！", "冒険スタート！", "湯宿がにぎやか！"]) expect(shown, part).toContain(part);
+  });
+});
+
+describe("/yado のおためしバトルを隠し、注記を付ける（Issue #327・D-323-7）", () => {
+  it("隠し方は設定値 1 つ（LP_SHOW_BATTLE = false。凍結 D-323-2）で、バトルのコードは残し、ページも import したまま", () => {
+    expect(LP_SHOW_BATTLE).toBe(false);
+    expect(readFileSync("src/lib/lp-flags.ts", "utf8")).toContain("凍結 D-323-2");
+    for (const f of ["Battle.tsx", "art.tsx", "battle.module.css", "demoState.ts", "engine.ts"]) {
+      expect(existsSync(`src/components/lp2/battle/${f}`), f).toBe(true);
+    }
+    expect(page).toContain('import { BattleDemo } from "@/components/lp2/battle/Battle";');
+  });
+
+  it("おためしバトルの節・ボタンと、バトルの文言（FAQ の「おふろやバトルで」など）を描画しない", () => {
+    for (const bad of ["おためしバトル", 'id="battle"', 'href="#battle"', 'id="battle-demo"', "おふろやバトルで", "バトル！", "元凶を倒そう", "番人は水属性", "登録はいりません"]) {
+      expect(html, bad).not.toContain(bad);
+      expect(text, bad).not.toContain(bad);
+    }
+    expect(text).not.toMatch(/バトル(?!等の要素)/);
+    // FAQ のコインのため方は、おふろだけにする
+    expect(text).toContain("おふろで、無料でためられる予定です。");
+  });
+
+  it("冒険の説明（冒険スタートの場面・冒険でコインを集める）に注記がある", () => {
+    expect(LP_LATER_NOTE).toBe("※バトル等の要素は、リリース後のアップデートで順次追加予定です（試作中）");
+    expect(text.split(LP_LATER_NOTE).length - 1).toBe(2);
+    const adventure = between("冒険スタート！", "湯宿がにぎやか！");
+    expect(adventure).toContain(LP_LATER_NOTE);
+    const coins = between("おふろの後、冒険でコインを集める", "ガチャで仲間と衣装を");
+    expect(coins).toContain(LP_LATER_NOTE);
+  });
+
+  it("町づくりの説明は隠さず、「リリース後に追加」の注記の対象に入れない（町はストア公開から遊べる予定。D-327-1 の提案）", () => {
+    const world = between('id="world-title"', 'id="talk-title"');
+    expect(world).toContain("ゆのすけたちと町を直し、");
+    expect(world).not.toContain(LP_LATER_NOTE);
+    const town = between("湯宿がにぎやか！", 'id="key"');
+    expect(town).toContain("冒険でためたコインで、汚れた湯宿を賑やかな町へ。");
+    expect(town).not.toContain(LP_LATER_NOTE);
+    const yado = between("ガチャで仲間と衣装を", 'id="bonus"');
+    expect(yado).toContain("お店で家具を買って、飾る");
+    expect(yado).not.toContain(LP_LATER_NOTE);
+    // 開発中の表示は残す
+    expect(yado).toContain("※開発中の企画・イメージです。内容は変わる場合があります。");
+    expect(text).toContain("開発中のアプリです");
+    expect(text).not.toContain("リリース後に追加");
+  });
+
+  it("特典（あさひぎつね・無料10連・人数のおまけ）の表示は、描画にも残る", () => {
+    for (const part of ["無料10連ガチャ ＋ あさひぎつね", "限定お湯わらし", "あさひぎつね", "10連ガチャをもう1回", "15,000コイン", "限定の家具", "プレゼント予定"]) {
+      expect(text, part).toContain(part);
+    }
   });
 });
