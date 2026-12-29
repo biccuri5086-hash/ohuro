@@ -58,7 +58,7 @@ describe("特典の注記（トップページ・/yado・/yado2 で共通）", (
     expect(BONUS_FREE_ITEM_NOTE).toContain("無料のアプリ内のゲームアイテム");
     expect(BONUS_FREE_ITEM_NOTE).toContain("購入や課金は、特典の条件ではありません");
   });
-  it("受け取れない場合の注記は、メールについてだけ書く（LINE のブロックの扱いは書かない。D-302-2 は提案のため）", () => {
+  it("受け取れない場合の注記は、メールについてだけ書く（LINE のブロックの扱いは書かない。D-302-2 は承認済みだが、LP に書く文言は別に承認が要るため）", () => {
     expect(BONUS_EMAIL_STOP_NOTE).toContain("メールの配信停止・登録データの削除をした方は受け取れません");
     for (const note of [BONUS_EMAIL_STOP_NOTE, bonusNotifyNote(true), bonusNotifyNote(false), BONUS_FREE_ITEM_NOTE]) {
       expect(note).not.toContain("ブロック");
@@ -202,7 +202,7 @@ describe("プライバシーポリシー: LINE 公式アカウントにおける
     expect(t).toContain("この章の文言は仮です。法務の確認を経て、公開前に確定します。");
   });
 
-  it("保存期間（D-302-3・提案）: お問い合わせは対応が終わってから 30 日、友だち情報はメールと同じ期間（公開のお知らせから 6 か月／友だち追加から 2 年のいずれか早いほう）。DB には保存していない旨と、保存する場合は事前に改定する旨", async () => {
+  it("保存期間（D-302-3・承認）: お問い合わせは対応が終わってから 30 日、友だち情報はメールと同じ期間（公開のお知らせから 6 か月／友だち追加から 2 年のいずれか早いほう）。DB には保存していない旨と、保存する場合は事前に改定する旨", async () => {
     const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: COMMON }));
     const chapter = t.slice(t.indexOf("10. LINE公式アカウント"), t.indexOf("11. 改定"));
     expect(chapter).toContain("保存期間:");
@@ -221,7 +221,7 @@ describe("プライバシーポリシー: LINE 公式アカウントにおける
     // 6 章（メール）の既存の期間と言い回しが一致している
     expect(t).toContain("登録を確認したメールアドレスと関連する情報: 公開のお知らせを送ってから 6 か月、または登録から 2 年のいずれか早いほう");
     expect(t).toContain("確認されなかった登録（確認メールのリンクが押されていないもの）: 登録から 30 日");
-    // 保存期間の項目で、LINE のブロックと特典の関係は書かない（D-302-2 は提案のため）
+    // 保存期間の項目で、LINE のブロックと特典の関係は書かない（D-302-2 は承認済みだが、文言は別に承認が要るため）
     expect(chapter).not.toContain("特典を受け取");
   });
 
