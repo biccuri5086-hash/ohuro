@@ -75,10 +75,10 @@ async function withFailingInsert(table: string, fn: () => Promise<void>) {
 }
 
 describe("設定と src/lib/game/furniture.ts の一致", () => {
-  it("グレードの値段が同じ", async () => {
-    const rows = await sql`select grade, price from public.furniture_grades`;
-    expect(Object.fromEntries(rows.map((r) => [r.grade, r.price]))).toEqual(
-      Object.fromEntries(Object.entries(FURNITURE_GRADES).map(([k, v]) => [k, v.price])),
+  it("グレードの値段と、必要なプレイヤーレベルが同じ", async () => {
+    const rows = await sql`select grade, price, required_player_level from public.furniture_grades`;
+    expect(Object.fromEntries(rows.map((r) => [r.grade, [r.price, r.required_player_level]]))).toEqual(
+      Object.fromEntries(Object.entries(FURNITURE_GRADES).map(([k, v]) => [k, [v.price, v.requiredPlayerLevel]])),
     );
   });
 
@@ -183,6 +183,8 @@ describe("購入", () => {
       await add(ids[2]!, "limited", 2000);
       await add(ids[3]!, "limited", 1800);
       const user = await newUser(20_000);
+      // 竹は Lv5・松は Lv15 から（Issue #309。足りないときの拒否は tests/db/player-level.test.ts）
+      await sql`insert into public.player_exp_ledger (user_id, amount, reason, idempotency_key) values (${user}, 4200, 'test', 'lv15')`;
       await buy(user, LARGE);
       const prices = [];
       for (const id of ids) prices.push((await buy(user, id)).price);

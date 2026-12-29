@@ -51,10 +51,25 @@ describe("育成の表示（#288）", () => {
     });
   });
 
-  it("Lv10 では「この先は準備中」と出し、超える操作を出さない", () => {
+  it("素材が要る節目（Lv10 から）では、要る素材と準備中を伝え、コインだけで超える操作を出さない（#309）", () => {
     const view = petGrowthView({ ...yuno, exp: 900, level: 10, milestone_cleared: 5 });
-    expect(view.text).toContain("この先は準備中です");
+    expect(view.text).toContain("1,000 コインと、素材（湯の花 5 個）が要ります");
+    expect(view.text).toContain("準備中です");
     expect(view.milestone).toBeNull();
+    expect(petGrowthView({ ...yuno, exp: 20_000, level: 70, milestone_cleared: 65 }).text).toContain("湯の花 250 個・湯玉 75 個・湯の結晶 18 個");
+  });
+
+  it("Lv11 からは要る経験値が増え、Lv100 は最高のレベルと伝える（#309）", () => {
+    expect(petGrowthView({ ...yuno, exp: 520, level: 11, milestone_cleared: 10 })).toEqual({
+      ratio: 0.25,
+      text: "次の Lv12 まで、あと経験値 60",
+      milestone: null,
+    });
+    expect(petGrowthView({ ...yuno, exp: 99_999, level: 100, milestone_cleared: 95 })).toEqual({
+      ratio: 1,
+      text: "Lv100 は、いまの最高のレベルです。",
+      milestone: null,
+    });
   });
 
   it("ゆのすけの凸は次に進む入浴の回数を添え、ほかの子では回数を言わない", () => {
@@ -79,23 +94,33 @@ describe("育成の表示（#288）", () => {
 });
 
 describe("DB のエラーの文言", () => {
-  const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261227120000_pet_growth.sql"), "utf8");
-  const bodyOf = (name: string) => {
+  const read = (file: string) => readFileSync(join(process.cwd(), "supabase/migrations", file), "utf8");
+  const bodyOf = (file: string, name: string) => {
+    const sql = read(file);
     const from = sql.indexOf(`create function public.${name}(`);
     return sql.slice(from, sql.indexOf("$$;", from));
   };
 
   it("節目・編成の関数が返すエラーを、すべて日本語にする（DB の文言と食い違わない）", () => {
-    for (const [name, count] of [["break_pet_milestone", 5], ["set_pet_party", 5]] as const) {
-      const raised = [...bodyOf(name).matchAll(/raise exception '([^']+)'/g)].map((m) => m[1]!);
+    for (const [file, name, count] of [
+      ["20261229110000_pet_growth_lv100.sql", "break_pet_milestone", 7],
+      ["20261227120000_pet_growth.sql", "set_pet_party", 5],
+    ] as const) {
+      const raised = [...bodyOf(file, name).matchAll(/raise exception '([^']+)'/g)].map((m) => m[1]!);
       expect(raised).toHaveLength(count);
       for (const message of raised) expect(petErrorMessage(message), message).toMatch(/[ぁ-ん]/);
     }
   });
 
-  it("コイン不足・節目の前・準備中を区別し、知らないエラーは分類しない", () => {
-    const messages = ["insufficient coins", "milestone not reached", "next milestone is not available yet"].map((m) => petErrorMessage(m));
-    expect(new Set(messages).size).toBe(3);
+  it("コイン不足・素材不足・節目の前・もう超えた・無い節目を区別し、知らないエラーは分類しない", () => {
+    const messages = [
+      "insufficient coins",
+      "insufficient materials",
+      "milestone not reached",
+      "milestone already cleared",
+      "milestone not found",
+    ].map((m) => petErrorMessage(m));
+    expect(new Set(messages).size).toBe(5);
     expect(petErrorMessage(NETWORK)).toBeNull();
     expect(petErrorMessage(undefined)).toBeNull();
   });
@@ -123,8 +148,8 @@ describe("節目を超える操作の後の読み直し", () => {
     expect(await breakMilestone(ready, 5, lost(() => { throw new Error("offline"); }), reload)).toContain("超えました");
   });
 
-  it("再送で「節目に届いていない」と拒否されても、済んでいれば「超えました」と伝える", async () => {
-    expect(await breakMilestone(ready, 5, fail("milestone not reached"), async () => stateOf({ pets: [crossed] }))).toContain("超えました");
+  it("再送で「もう超えている」と拒否されても、済んでいれば「超えました」と伝える", async () => {
+    expect(await breakMilestone(ready, 5, fail("milestone already cleared"), async () => stateOf({ pets: [crossed] }))).toContain("超えました");
   });
 
   it("通信エラーで済んでいないときは、超えたとも減っていないとも言い切らず、押し直せると伝える", async () => {

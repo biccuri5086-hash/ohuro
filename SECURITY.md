@@ -73,7 +73,7 @@
 ### 3.4 コイン台帳（Issue #162・D-034）
 
 - テーブル `public.coin_ledger` は RLS を有効にして強制する。利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
-- 台帳への消費の行は、ガチャ（`draw_gacha`。3.5）・節目（`break_pet_milestone`。3.6）・家具の購入（`purchase_furniture`。3.7）の関数だけが作る。
+- 台帳への消費の行は、ガチャ（`draw_gacha`。3.5）・節目（`break_pet_milestone`。3.6）・家具の購入（`purchase_furniture`。3.7）・素材の購入（`purchase_material`。3.8）の関数だけが作る。
 - 台帳への付与の行は、サーバー専用の関数 `award_coins`（`SECURITY DEFINER`・`search_path` 固定）だけが作る。実行権限は `service_role` だけで、利用者・anon は呼べない（禁止事項 9）。
 - 入浴のコインは、サーバー専用の関数 `award_bath_finish_coins` が `award_coins` を呼んで付ける（Issue #271）。実行権限は `service_role` だけ。
   利用者が呼べる `record_bath_finish` は、本人の記録を完了にしたときだけ、この関数を中で呼ぶ。サーバーからの付与（`src/server/game/coins.ts`。`import "server-only"`）も同じ関数を通る。
@@ -98,10 +98,11 @@
 
 - テーブル `public.user_pets`（お湯わらしごとの経験値・レベル・節目・凸）・`public.user_pet_party`（選んだ編成）・`public.pet_exp_ledger`（経験値の履歴）は RLS を有効にして強制する。
   利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
-- 利用者（authenticated）が呼べる関数は `my_pet_party`（編成を読む）・`set_pet_party`（編成を選ぶ）・`break_pet_milestone`（節目をコインで超える）の 3 つだけ。
-  `SECURITY DEFINER`・`search_path` 固定で、`auth.uid()` の本人の行だけを扱う。経験値・レベル・費用は受け取らず、DB の設定（`pet_growth_settings`【仮】）から決める。付与・凸・設定の関数は、利用者・anon は呼べない。
+- 利用者（authenticated）が呼べる関数は `my_pet_party`（編成を読む）・`set_pet_party`（編成を選ぶ）・`break_pet_milestone`（節目をコインと素材で超える）の 3 つだけ。
+  `SECURITY DEFINER`・`search_path` 固定で、`auth.uid()` の本人の行だけを扱う。経験値・レベル・費用は受け取らず、DB の設定（`pet_growth_settings`・`pet_milestones`・`pet_milestone_materials`【仮】）から決める。付与・凸・設定の関数は、利用者・anon は呼べない。
 - 入浴の経験値は `record_bath_finish` の中でだけ付く。冪等キーは入浴のコインと同じく日付ごとで、(user_id, idempotency_key) の一意制約により 1 日 1 回分まで。同じ日の 2 件目の前に編成を替えても増えない。
-- 節目の消費は、台帳と同じ advisory lock の中で残高を確かめて行う。冪等キーは子と節目から決めるので、同時・再送でも 1 回だけ減る。残高不足・Lv5 未満・Lv10 から先は拒否し、何も変わらない。
+- 節目の消費は、台帳と同じ advisory lock の中で残高を確かめて行う。冪等キーは子と節目から決めるので、同時・再送でも 1 回だけ減る。
+  画面が見ていた節目のレベルも受け取り、実際の節目と違えば拒否する（経験値がたまった子で、再送が次の節目まで払わないようにするため。Issue #309）。コイン・素材の不足、届いていない節目、Lv100 は拒否し、何も変わらない。
 - ゆのすけは 1 人 1 体までを一意インデックスで守る。登録のとき（`profiles` の作成のトリガー）に渡し、登録済みの人にはマイグレーションで渡す。
 
 ### 3.7 家具の購入と、部屋に置ける数（Issue #300）
@@ -114,6 +115,18 @@
   同じ冪等キーの再送は最初の結果を返す。同じキーを別の品目に使うと拒否する。台帳には `furniture:` を頭に付けて記録し、ほかの用途のキーと重ならない。
 - 配置（`public.home_furniture`）は、これまでどおり本人が RLS の下で直接書く。枠の番号を大小で分け（小さい 1〜20、大きい 21〜26）、トリガー `check_home_furniture_slot` が、追加と、枠・家具を変える更新で対応を確かめる。
   枠は主キーで 1 回しか使えないので、同時に書き込んでも大 6 個・小 20 個を超えない。
+- グレードごとに必要なプレイヤーレベル（`furniture_grades.required_player_level`【仮】）があり、`purchase_furniture` が DB のレベル（3.8）で確かめる（Issue #309）。
+
+### 3.8 プレイヤーレベル・強化素材（Issue #309）
+
+- 本人の行だけが読めるテーブル: `public.player_exp_ledger`（プレイヤーの経験値の履歴）・`public.material_ledger`（素材の増減の履歴）・`public.user_materials`（持っている数）・`public.material_purchases`（購入の履歴）。
+  ログインした全員が読める設定: `public.materials`・`public.material_shop_items`・`public.pet_milestones`・`public.pet_milestone_materials`。
+  どれも RLS を有効にして強制し、利用者に与える権限は読み取りだけ。anon には何も与えない。
+- 利用者が呼べる関数は `my_player_level`・`my_material_shop`（読むだけ）と `purchase_material` の 3 つ。`SECURITY DEFINER`・`search_path` 固定で、`auth.uid()` の本人だけを扱う。
+  `purchase_material` が受け取るのは素材と冪等キーだけで、値段・個数・日付・曜日・レベルは DB が決める。時刻や利用者を受け取る内部の関数（`purchase_material_at` など）は、利用者・anon は呼べない。
+- 1 日の上限・レベル・残高の確認は、台帳と同じ advisory lock の中で行う。同じ冪等キーの再送は最初の結果を返す。台帳には `material:`（コイン）・`shop:`（素材）を頭に付けて記録する。
+- 持っている素材の数は `material_ledger` のトリガーだけが動かし、負になる行は CHECK 制約が拒否する（どの経路から書いても同じ）。
+- プレイヤーの経験値は正の行だけで、`record_bath_finish` の中で、完了した入浴の日ごとに 1 行だけ付く。
 
 ## 4. 秘密情報の扱い
 
