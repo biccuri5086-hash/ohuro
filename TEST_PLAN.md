@@ -53,6 +53,10 @@ policy-check（外部AI API・service_role・ガチャやコインの端末で�
   - `tests/db/material-shop.test.ts`: DB と `src/lib/game/materials.ts` の一致、値段・上限・曜日・レベル・残高の拒否で何も変わらないこと、3:59 と 4:00 の境目、再送・同時の購入で 1 回分だけ、素材が負にならないこと、直接の書き込みの拒否
   - `tests/db/pet-milestones.test.ts`: DB と `src/lib/game/growth.ts` の一致（経験値の合計 18,180、節目の合計 95,000 コイン・2,610・675・120）、Lv100 まで超えられること、コイン・素材の 1 つ不足、二度押しで次の節目まで払わないこと、適用前に育てた子がそのまま残ること
 - 育成・編成の画面（Issue #288。`tests/unit/app-pets.test.ts`・`tests/mobile/pets.test.ts`）: 費用と残高の表示、DB のエラーの区別、二度押し、通信エラーの後の読み直し、編成の 0 体・4 体目、同じ日の 2 回目の入浴で経験値を「入りました」と出さないこと。画面の部品は文字列の検査だけで、実機での動きと見た目は未確認
+- お湯わらしの好感度（なかよし度）（Issue #334・D-329-1）
+  - `tests/db/pet-affection.test.ts`: DB と `src/lib/game/affection.ts` の設定・段階（0・15・60・180・450【仮】）の一致、入浴の完了で選んだ 1 体（未選択なら最初に受け取った子）だけに 1 日 1 回 +10（同じ日の 2 件目・同時・選び直しでも増えない）、入浴の経験値とコインが今までどおりであること、なでるが 1 日 5 回まで（6 回目・同時 8 回・別の子でも増えない）、前の日の回数を数えないこと、どの操作でも下がらないこと（減る更新をトリガーが拒否）、途中の失敗で完了ごと戻ること、RLS と直接の書き込みの拒否、関数の権限
+  - `tests/unit/game-affection.test.ts`: 段階の計算、なでるの 1 日の合計が入浴 1 回より少ないこと、毎日の上限で 30 日で最大
+  - アプリの「なかよし」（`tests/unit/app-affection.test.ts`・`tests/mobile/affection.test.ts`）: 段階だけをハートで出し数値を出さないこと、上限で責めない文、通信エラーで断定しないこと、呼ぶ関数と送る値、二度押し。画面の部品は文字列の検査だけで、実機での動きと見た目は未確認
 - 写真認証失敗時の挙動（D-231-1: 入浴の記録とコインは残り、撮影ボーナスだけ付かない。撮り直しは 1 日 3 回まで）のうち、撮り直しの回数と「判定できなかったときは減らさない」は `tests/unit/photo-app-port.test.ts`・`tests/mobile/photo.test.ts` で確かめる（Issue #136）。撮影ボーナスの付与は `tests/db/photo-bonus-coins.test.ts`・`tests/unit/photo-pass.test.ts` で確かめる（Issue #284）
 
 ### RLS（Gate 2 以降の全テーブル）

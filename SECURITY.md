@@ -132,6 +132,16 @@
   （`level_reward:<レベル>`）で守り、台帳と同じ advisory lock で直列にする。コインは `award_coins` を通し、理由 `level_reward` で、入浴のコインの 1 日の上限とは別。
   途中で失敗したら、完了の記録ごと巻き戻る。
 
+### 3.9 お湯わらしの好感度（なかよし度）（Issue #334・D-329-1）
+
+- テーブル `public.pet_affection`（お湯わらしごとの累計の好感度）・`public.pet_affection_ledger`（増えた記録）・`public.user_bath_buddy`（選んだ「いっしょにお風呂に入る子」）は RLS を有効にして強制する。
+  利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
+- 利用者（authenticated）が呼べる関数は `my_pet_affection`（段階だけを返す）・`my_affection_status`（いっしょにお風呂に入る子と今日あと何回なでられるか）・`set_bath_buddy`（持っている子から選ぶ）・`touch_pet`（なでる）の 4 つだけ。
+  `SECURITY DEFINER`・`search_path` 固定で、`auth.uid()` の本人の行だけを扱う。好感度の量・回数・段階は受け取らず、DB の設定（`pet_affection_settings`【仮】）から決める。付与（`award_bath_affection`・`add_pet_affection`）と内部の関数は、利用者・anon は呼べない。
+- 入浴の好感度は `record_bath_finish` の中でだけ付く。冪等キーは入浴のコインと同じく日付ごと（`bath_finish:<日付>`）で、同じ日の 2 件目の前に選び直しても増えない。途中で失敗したら、完了の記録ごと巻き戻る。
+- なでるの 1 日の上限は、台帳と同じ advisory lock の中で数え、冪等キー（`pet_touch:<日付>:<何回目>`）の一意制約でも守る。上限では何も書かずに `daily_limit` を返す。
+- 好感度は減らない。量が 1 以上の行だけを CHECK 制約で許し、累計を減らす更新はトリガー（`pet_affection_never_decreases`）が拒否する（どの経路から書いても同じ）。
+
 ## 4. 秘密情報の扱い
 
 - 秘密情報は GitHub Secrets / ホスティング側の環境変数で管理し、リポジトリ・ログ・PR本文・チャットに書かない。
