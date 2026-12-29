@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isLineAddFriendEnabled } from "@/lib/line/config";
+import { isXProfileEnabled } from "@/lib/x/config";
 import { PRIVACY_POLICY_VERSION } from "@/lib/waitlist/consent";
 
 export const metadata: Metadata = {
@@ -17,6 +18,8 @@ export default function PrivacyPage() {
   const isDraft = PRIVACY_POLICY_VERSION.endsWith("-draft");
   // LINE の友だち追加を LP に出しているとき（友だち追加 URL が設定されているとき）だけ、LINE に関する記載を出す（Issue #273）
   const lineEnabled = isLineAddFriendEnabled();
+  // X の公式アカウントへのリンクを LP に出しているとき（X の URL が設定されているとき）だけ、X に関する記載を出す（Issue #278）
+  const xEnabled = isXProfileEnabled();
 
   return (
     <main className="simple-page policy">
@@ -46,6 +49,11 @@ export default function PrivacyPage() {
           </li>
         )}
         {lineEnabled && <li>LINE 公式アカウントを友だち追加した方については、10 章に記載する情報</li>}
+        {xEnabled && (
+          <li>
+            X の「フォローする」リンクの押下の記録（押した日時と、どの広告・リンクから訪れたかを示す識別子のみ。メールアドレスや X のアカウントの情報は記録せず、メールアドレスとは結び付けません）
+          </li>
+        )}
         <li>
           不正な大量登録を防ぐための送信元情報（IP アドレスをそのまま保存せず、復元できない形に変換した値を短期間だけ保存します）
         </li>
@@ -161,7 +169,24 @@ export default function PrivacyPage() {
         </>
       )}
 
-      <h2>{lineEnabled ? 11 : 10}. 改定</h2>
+      {xEnabled && (
+        <>
+          <h2>{lineEnabled ? 11 : 10}. X（旧 Twitter）の公式アカウントへのリンク</h2>
+          <p className="caution">この章の文言は仮です。法務の確認を経て、公開前に確定します。</p>
+          <ul>
+            <li>
+              事前登録ページの「X でフォローする」を押すと、X 社（X Corp.）のサービスに移ります。X での閲覧・フォロー・やり取りには、X 社の利用規約・プライバシーポリシーが適用されます。X 社が取得・利用する情報は、X 社の定めに従います。
+            </li>
+            <li>
+              運営者は、X のアカウントの機能の範囲で見られる情報（フォロワー数など）を、参考値として見ることがあります。フォローした方を個人として特定して保存することはなく、事前登録（メール確認済み）の人数の判定には使いません。
+            </li>
+            <li>X のフォローは、事前登録とは別の手続きです。</li>
+          </ul>
+        </>
+      )}
+
+      {/* 章番号: 9 章の次から、LINE（出すとき）→ X（出すとき）→ 改定 の順に連番（番号が飛ばない・重ならない） */}
+      <h2>{10 + (lineEnabled ? 1 : 0) + (xEnabled ? 1 : 0)}. 改定</h2>
       <p>本ポリシーを変更する場合は、本ページでお知らせします。</p>
       <p className="note">版: {PRIVACY_POLICY_VERSION}</p>
 

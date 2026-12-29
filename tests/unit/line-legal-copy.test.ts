@@ -248,6 +248,40 @@ describe("プライバシーポリシー: LINE 公式アカウントにおける
     expect(on).toContain("氏名・住所・電話番号・写真は取得しません（LINE 公式アカウントを友だち追加した方については、アイコン画像などのプロフィール情報を含め、10 章のとおりです）。");
   });
 
+  it("LINE と X の表示の 4 通りで、章の番号が飛ばない・重ならない（9 章の次から LINE → X → 改定 の順）", async () => {
+    const X = "https://x.com/ohuroquest"; // テスト用
+    const cases: { line: string; x: string; expected: string[] }[] = [
+      { line: "", x: "", expected: ["10. 改定"] },
+      { line: COMMON, x: "", expected: ["10. LINE公式アカウント", "11. 改定"] },
+      { line: "", x: X, expected: ["10. X（旧 Twitter）の公式アカウントへのリンク", "11. 改定"] },
+      { line: COMMON, x: X, expected: ["10. LINE公式アカウント", "11. X（旧 Twitter）の公式アカウントへのリンク", "12. 改定"] },
+    ];
+    for (const c of cases) {
+      const html = await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: c.line, NEXT_PUBLIC_X_PROFILE_URL: c.x });
+      // 章の見出し（h2）の番号だけを取り出し、1 から連番であること（飛ばない・重ならない）を確かめる
+      const headings = [...html.matchAll(/<h2>(.*?)<\/h2>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
+      const numbers = headings.map((h) => Number(/^(\d+)\./.exec(h)?.[1]));
+      expect(numbers, `${c.line}|${c.x}`).toEqual(headings.map((_, i) => i + 1));
+      // 期待する見出しが、期待する順に並ぶ
+      const t = text(html);
+      let at = t.indexOf("9. お問い合わせ");
+      for (const e of c.expected) {
+        const i = t.indexOf(e);
+        expect(i, `${c.line}|${c.x}: ${e}`).toBeGreaterThan(at);
+        at = i;
+      }
+      // 旧番号（5-2・5-3）は残っていない
+      expect(t).not.toContain("5-2.");
+      expect(t).not.toContain("5-3.");
+      // 1・2 章から LINE の章（常に 10 章）を指す記述は、LINE を出すときだけある
+      expect(t.includes("10 章に記載する情報")).toBe(c.line !== "");
+      expect(t.includes("10 章に記載します")).toBe(c.line !== "");
+      // X の記載は X を出すときだけ
+      expect(t.includes("X 社（X Corp.）のサービスに移ります")).toBe(c.x !== "");
+      expect(t.includes("X の「フォローする」リンクの押下の記録")).toBe(c.x !== "");
+    }
+  });
+
   it("ポリシー全体に、効果・結果を断定する表現がない（LINE あり・なし）", async () => {
     for (const url of ["", COMMON]) {
       const t = text(await renderPrivacy({ NEXT_PUBLIC_LINE_ADD_FRIEND_URL: url }));
