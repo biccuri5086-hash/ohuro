@@ -22,6 +22,7 @@ import {
   type Pet,
   type PetsState,
 } from "../shared/app";
+import { SHOW_MATERIALS } from "../shared/features";
 import { petArt } from "../shared/petArt";
 
 export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
@@ -159,7 +160,8 @@ function Growth({
         入浴を終えると、編成の子に経験値が入ります（1 日 1 回分まで）。バトルができるまで、レベルと凸は数字だけで、ほかの効果はありません。
       </Text>
       {state.balance !== null && <Text style={styles.text}>持っているコイン: {formatCoins(state.balance)}</Text>}
-      <Text style={styles.text}>{ownedMaterialsText(state.materials)}</Text>
+      {/* 素材の所持は、凍結 D-323-3 の間は出さない（Issue #328） */}
+      {SHOW_MATERIALS && <Text style={styles.text}>{ownedMaterialsText(state.materials)}</Text>}
       {state.pets.map((pet) => {
         const growth = petGrowthView(pet);
         const cost =
@@ -180,7 +182,13 @@ function Growth({
                     {line}
                   </Text>
                 ))}
-                {cost.materials && <Text style={styles.note}>節目のコインと素材の数は仮のものです。素材は「お店」の「素材」で買えます。</Text>}
+                {cost.materials && (
+                  <Text style={styles.note}>
+                    {SHOW_MATERIALS
+                      ? "節目のコインと素材の数は仮のものです。素材は「お店」の「素材」で買えます。"
+                      : "節目のコインと素材の数は仮のものです。"}
+                  </Text>
+                )}
                 <SubButton
                   label={
                     cost.materials
