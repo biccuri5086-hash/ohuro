@@ -36,4 +36,4 @@ description: 【運営・自動化部/決定の記録】所有者の決定・仕
 - 最後に「未確認のこと」と「所有者が決めること」（無ければ「なし」）
 
 ## 参照文書
-- DECISIONS.md（全文は読まない。番号と書式の確認は `docs/state/DECISIONS_INDEX.md` の末尾、置き換える決定は Grep で `^）
+- DECISIONS.md（全文は読まない。番号と書式の確認は `docs/state/DECISIONS_INDEX.md` の先頭付近（日付の降順。却下・置換は別セクション）、置き換える決定は Grep で `^）
