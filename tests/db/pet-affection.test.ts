@@ -377,7 +377,8 @@ describe("最大（450【仮】）で止める", () => {
     await grant(user, "pet_01");
     await setPoints(user, YUNO, AFFECTION_MAX_POINTS - 1);
     expect(await touch(user)).toMatchObject({ accepted: true, stage: 5, touches_left: 4 });
-    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 4, coins: 0, coin_touches_left: 2 });
+    // 最大の子でもコインは付く（D-347-1。tests/db/touch-coins.test.ts）。好感度・回数は変わらない
+    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 4, coins: 10, coin_touches_left: 1 });
     expect(await touchesLeft(user)).toEqual({ [YUNO]: 4, pet_01: 5 });
     expect(await touch(user, "pet_01")).toMatchObject({ accepted: true, touches_left: 4 });
     expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS, pet_01: 1 });

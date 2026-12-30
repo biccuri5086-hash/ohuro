@@ -1,5 +1,5 @@
 // なでるのコイン（Issue #347。DECISIONS.md D-337-3）の DB 側の検証。
-// 設定の一致・1 日 3 回まで（全部の子の合計）・4 回目からは好感度だけ・同時に押しても上限を超えない・最大の子／その子の上限では付かない・
+// 設定の一致・1 日 3 回まで（全部の子の合計）・4 回目からは好感度だけ・同時に押しても上限を超えない・最大の子でも付く（D-347-1）／その子の上限では付かない・
 // 二重付与なし・他人に付かない・好感度の量と回数は変えない・権限
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -52,6 +52,7 @@ const touchCoins = (userId: string) =>
   sql`select amount, reason, idempotency_key from public.coin_ledger where user_id = ${userId} and reason = 'pet_touch' order by id`;
 const points = async (userId: string) =>
   Object.fromEntries((await sql`select item_id, points from public.pet_affection where user_id = ${userId}`).map((r) => [r.item_id, r.points]));
+const affectionRows = (userId: string) => sql`select id from public.pet_affection_ledger where user_id = ${userId}`;
 const today = async () => (await sql`select to_char(public.bath_day(now()), 'YYYY-MM-DD') as d`)[0]!.d as string;
 const setPoints = (userId: string, itemId: string, value: number) =>
   sql`insert into public.pet_affection (user_id, item_id, points) values (${userId}, ${itemId}, ${value})`;
@@ -122,21 +123,77 @@ describe("1 日 3 回まで", () => {
     expect(await touch(user)).toMatchObject({ accepted: false, reason: "daily_limit", coins: 0, coin_touches_left: 0 });
   });
 
-  it("好感度が最大でなでられない子（max_reached）では付かず、残りも減らない。ほかの子をなでると付く", async () => {
+  it("好感度が最大の子（max_reached）でも、コインは付いて残りが減る（D-347-1）。好感度・回数・好感度の記録は変わらない。ほかの子をなでると次のコインが付く", async () => {
     const user = await newUser();
     await grant(user, "pet_01");
     await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
-    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 5, coins: 0, coin_touches_left: 3 });
-    expect(await touchCoins(user)).toHaveLength(0);
-    expect(await touch(user, "pet_01")).toMatchObject({ accepted: true, coins: 10, coin_touches_left: 2 });
+    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 5, coins: 10, coin_touches_left: 2 });
+    expect(await touchCoins(user)).toEqual([{ amount: TOUCH_COIN_REWARD, reason: "pet_touch", idempotency_key: `pet_touch:${await today()}:1` }]);
+    expect(await affectionRows(user)).toHaveLength(0);
+    expect(await touch(user, "pet_01")).toMatchObject({ accepted: true, coins: 10, coin_touches_left: 1 });
   });
 
-  it("最大の手前で残りの分だけ好感度が付くなでるは受け付けたので、コインも付く", async () => {
+  it("最大の子だけを 4 回なでると、3 回目まで 10 ずつ付き（合計 30）、4 回目は付かない。好感度の回数は使わない（D-347-1）", async () => {
+    const user = await newUser();
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
+    const results = [];
+    for (let i = 0; i < TOUCH_COIN_DAILY_LIMIT + 1; i++) results.push(await touch(user));
+    expect(results.map((r) => [r.accepted, r.reason, r.coins, r.coin_touches_left, r.touches_left])).toEqual([
+      [false, "max_reached", 10, 2, 5],
+      [false, "max_reached", 10, 1, 5],
+      [false, "max_reached", 10, 0, 5],
+      [false, "max_reached", 0, 0, 5],
+    ]);
+    const day = await today();
+    expect(await touchCoins(user)).toEqual([1, 2, 3].map((n) => ({ amount: TOUCH_COIN_REWARD, reason: "pet_touch", idempotency_key: `pet_touch:${day}:${n}` })));
+    expect(await balance(user)).toBe(TOUCH_COIN_DAILY_MAX);
+    expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS });
+    expect(await affectionRows(user)).toHaveLength(0);
+  });
+
+  it("最大の子と最大でない子を混ぜても、コインは全体で 3 回まで（D-347-1）", async () => {
+    const user = await newUser();
+    await grant(user, "pet_01");
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
+    const order = ["pet_01", YUNO, "pet_01", YUNO, "pet_01"];
+    const results = [];
+    for (const id of order) results.push(await touch(user, id));
+    expect(results.map((r) => [r.accepted, r.coins, r.coin_touches_left])).toEqual([
+      [true, 10, 2],
+      [false, 10, 1],
+      [true, 10, 0],
+      [false, 0, 0],
+      [true, 0, 0],
+    ]);
+    expect(await balance(user)).toBe(TOUCH_COIN_DAILY_MAX);
+    expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS, pet_01: 3 });
+  });
+
+  it("その子が 1 日の上限に届いていれば、最大（max_reached）でもコインは付けない", async () => {
+    const user = await newUser();
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
+    // 今日 5 回なでた記録を置く（最大の子では本来書かれないが、上限に届いた後に最大になった場合と同じ状態）
+    await sql`insert into public.pet_affection_ledger (user_id, item_id, amount, reason, bath_day, idempotency_key)
+      select ${user}, ${YUNO}, 1, 'pet_touch', public.bath_day(now()), 'pet_touch:' || ${YUNO} || ':' || to_char(public.bath_day(now()), 'YYYY-MM-DD') || ':' || n
+      from generate_series(1, ${AFFECTION_TOUCH_DAILY_LIMIT}::int) n`;
+    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 0, coins: 0, coin_touches_left: 3 });
+    expect(await touchCoins(user)).toHaveLength(0);
+  });
+
+  it("持っていない子をなでても、コインは付かない（最大の子を持っていても同じ）", async () => {
+    const user = await newUser();
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
+    await expect(touch(user, "pet_01")).rejects.toThrow(/pet not owned/);
+    expect(await touchCoins(user)).toHaveLength(0);
+    expect(await coinsLeft(user)).toBe(TOUCH_COIN_DAILY_LIMIT);
+  });
+
+  it("最大の手前で残りの分だけ好感度が付くなでるは受け付けたので、コインも付く。その後の最大の子をなでても付く（D-347-1）", async () => {
     const user = await newUser();
     await setPoints(user, YUNO, AFFECTION_MAX_POINTS - 1);
     expect(await touch(user)).toMatchObject({ accepted: true, stage: 5, coins: 10, coin_touches_left: 2 });
-    expect(await touch(user)).toMatchObject({ accepted: false, reason: "max_reached", coins: 0, coin_touches_left: 2 });
-    expect(await balance(user)).toBe(TOUCH_COIN_REWARD);
+    expect(await touch(user)).toMatchObject({ accepted: false, reason: "max_reached", coins: 10, coin_touches_left: 1 });
+    expect(await balance(user)).toBe(TOUCH_COIN_REWARD * 2);
   });
 
   it("前の日の分は数えない（行を前の日のキーへ移すと、また 3 回付く）", async () => {
@@ -165,6 +222,19 @@ describe("同時実行・二重付与", () => {
     expect(await balance(user)).toBe(TOUCH_COIN_DAILY_MAX);
     // 好感度は 1 体 4 回ずつ（同時でも 1 体 5 回の上限の内）
     expect(await points(user)).toEqual({ [YUNO]: 4, pet_01: 4, pet_02: 4 });
+  });
+
+  it("最大の子を同時に 10 回なでても、コインは 3 回分（30）だけ（D-347-1）", async () => {
+    const user = await newUser();
+    await grant(user, "pet_01");
+    await setPoints(user, YUNO, AFFECTION_MAX_POINTS);
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => touch(user, i % 2 === 0 ? YUNO : "pet_01")));
+    expect(results.filter((r) => r.coins > 0)).toHaveLength(TOUCH_COIN_DAILY_LIMIT);
+    const rows = await touchCoins(user);
+    expect(rows).toHaveLength(TOUCH_COIN_DAILY_LIMIT);
+    expect(new Set(rows.map((r) => r.idempotency_key)).size).toBe(TOUCH_COIN_DAILY_LIMIT);
+    expect(await balance(user)).toBe(TOUCH_COIN_DAILY_MAX);
+    expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS, pet_01: 5 });
   });
 
   it("同じ冪等キーの行がすでにあっても、二重に付けない（台帳の一意制約）", async () => {

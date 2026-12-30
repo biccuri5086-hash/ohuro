@@ -1,8 +1,12 @@
 -- なでるで、少しのコインも付ける（Issue #347。DECISIONS.md D-337-3。GAME_DESIGN.md 2 章・3.5）
---  - なでるが受け付けられたとき（好感度が上がったとき）だけ、コインを付ける。全部のお湯わらしを合わせて 1 日（public.bath_day）3 回まで【仮】
+--  - なでるが受け付けられたとき（好感度が上がったとき）と、好感度が最大の子をなでたとき（max_reached。D-347-1【提案】）に、
+--    コインを付ける。全部のお湯わらしを合わせて 1 日（public.bath_day）3 回まで【仮】
 --  - 1 回 10 コイン【仮】。1 日の最大は 30 で、入浴のコイン（1 日 1,000）よりずっと少ない（D-337-3 の 3）
 --  - 4 回目からは好感度だけ上がる。好感度の量・回数（1 体ごとに 1 日 5 回。D-329-1）は変えない
---  - 好感度が最大でなでられない子（max_reached）・その子の 1 日の上限（daily_limit）では、コインも付けない
+--  - 好感度が最大の子（max_reached）では、好感度は増やさず回数も使わず記録も書かないが、コインだけは同じ 3 回の内で付ける（D-347-1）。
+--    ただし、その子が 1 日の上限（なでる回数 5 回）に届いているときは、最大でもコインは付けない
+--  - その子の 1 日の上限（daily_limit）・持っていない子では、コインも付けない
+--  - コインの回数は、好感度の記録ではなく coin_ledger の今日の行（冪等キー）で数える（最大の子では好感度の記録が書かれないため）
 --  - 付与は coin_ledger に public.award_coins で記録する。冪等キーは 'pet_touch:日付:何回目'。同時に押しても、
 --    利用者ごとの鍵（coin_ledger:<user>）で直列にしてから数えるので上限を超えない。一意制約でも二重付与を防ぐ
 --  - 予定時刻のころの誘い（D-337-3 の 4）は、この Issue では作らない
@@ -51,7 +55,7 @@ $$;
 
 -- なでる（20261229130000_pet_affection.sql の touch_pet を作り直す）。好感度の扱い・戻り値の 4 つの列は変えない。
 -- 足したのは、戻り値の coins（今回付いたコイン。付かなければ 0）と coin_touches_left（今日あと何回なでるとコインが付くか）と、
--- 受け付けたときのコインの付与だけ。戻り値の形が変わるため、いったん消してから作り、実行権限を付け直す
+-- 受け付けたとき・好感度が最大の子をなでたとき（D-347-1）のコインの付与だけ。戻り値の形が変わるため、いったん消してから作り、実行権限を付け直す
 drop function public.touch_pet(text);
 
 create function public.touch_pet(
@@ -96,12 +100,23 @@ begin
   v_amount := least(v_settings.touch_points, public.pet_affection_max_points() - v_points);
   v_coin_left := public.pet_touch_coins_left(v_user);
   if v_amount <= 0 or v_left <= 0 then
-    -- なでるを受け付けないときは、好感度もコインも付けない（回数も使わない）
+    -- なでるを受け付けないときは、好感度を付けない（回数も使わず、好感度の記録も書かない）
     accepted := false;
     reason := case when v_amount <= 0 then 'max_reached' else 'daily_limit' end;
     stage := public.pet_affection_stage(v_points);
     touches_left := v_left;
     coins := 0;
+    -- 好感度が最大の子（その子の 1 日の上限には届いていない）は、コインだけ同じ 3 回の内で付ける（D-347-1【提案】）
+    if v_amount <= 0 and v_left > 0 and v_coin_left > 0 then
+      perform public.award_coins(
+        v_user,
+        v_coin.coins,
+        'pet_touch',
+        'pet_touch:' || to_char(v_day, 'YYYY-MM-DD') || ':' || (v_coin.daily_limit - v_coin_left + 1)
+      );
+      coins := v_coin.coins;
+      v_coin_left := v_coin_left - 1;
+    end if;
     coin_touches_left := v_coin_left;
     return;
   end if;
