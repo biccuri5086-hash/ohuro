@@ -2688,3 +2688,16 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 影響する文書・コード: GAME_DESIGN.md（2 章の表・3.5 のなでる）、TEST_PLAN.md、SECURITY.md（なでるのコイン）、`supabase/migrations/20261230110000_touch_coins.sql`（`touch_pet`）、`src/lib/app/affection.ts`、`tests/db/touch-coins.test.ts`・`tests/db/pet-affection.test.ts`・`tests/unit/app-affection.test.ts`
 - 保留:
   - コインの量・回数（D-337-3 のまま仮）
+
+## D-365-1: PR #368 を相談役の監査上書き（audit:human-override）で通した記録（Issue #365）
+- 日付: 2026-12-30
+- 状態: 承認（相談役が PR #368 に `audit:human-override` を付けてマージ）
+- 種別: 例外の記録（AGENTS.md「Codex が使えないとき」の手順）
+- 理由: Codex がコードの監査の利用上限に達し、PR #368（マイグレーションのタイムスタンプの重複の修正）を監査できなかった（https://github.com/biccuri5086-hash/ohuro/pull/368#issuecomment-8232087572 ）。この重複で main の CI が失敗していたため、相談役の判断で Antigravity に監査させた
+- 対象の PR: #368（ブランチ `claude/issue-365-migration-timestamp`）
+- 監査した head: fa4f5308cf216e64bbac4c2c31fad9fe63422613（マージ時の head と一致）
+- 監査コメント: https://github.com/biccuri5086-hash/ohuro/pull/368#issuecomment-8233275587 （相談役のアカウントで投稿。Critical・High・Medium・Low すべて 0、`verdict: pass`）
+- 使ったモデル: Google Antigravity（Gemini 4 Carbon）
+- 補足: ラベルを付けた後、`pull_request_target` の Audit Gate が起動に失敗していた（startup_failure）ため、Claude Code が `workflow_dispatch` で 1 回だけ再評価し、ステータスが成功になった
+- 影響する文書・コード: なし（記録のみ）
+- 保留: なし
