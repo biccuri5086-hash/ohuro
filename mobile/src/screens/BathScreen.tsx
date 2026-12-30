@@ -49,7 +49,7 @@ function deviceTimeZone(): string {
   }
 }
 
-export function BathScreen({ supabase, session, onPlanChanged, onBathFinished }: { supabase: SupabaseClient; session: Session; onPlanChanged?: (plan: string | null) => Promise<void>; onBathFinished?: (finishedAt: string) => Promise<void> }) {
+export function BathScreen({ supabase, session, onPlanChanged, onBathRecorded }: { supabase: SupabaseClient; session: Session; onPlanChanged?: (plan: string | null) => Promise<void>; onBathRecorded?: (bathDate: string) => Promise<void> }) {
   const userId = session.user.id;
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -263,7 +263,6 @@ export function BathScreen({ supabase, session, onPlanChanged, onBathFinished }:
       }
       const row = data as BathRecordRow;
       setRecords((prev) => prev.map((r) => (String(r.id) === String(row.id) ? row : r)));
-      if (row.finished_at) void onBathFinished?.(row.finished_at);
       finishedRecordId.current = String(row.id);
       return reloadAfterWrite("おふろから出たことを記録しました。");
     });
@@ -272,6 +271,11 @@ export function BathScreen({ supabase, session, onPlanChanged, onBathFinished }:
   // タオルの写真（任意）は入浴前だけ。入浴中と、今日の入浴を記録した後は入口を出さない（#136）
   const today = usePhotoDay();
   const canTakePhoto = loaded && !openRecord && !records.some((r) => r.bath_date === today);
+  // 今日の入浴を始めていたら（この画面で開始・読み込んだ記録）、今日の予定の通知を止める（#186）
+  const bathedToday = records.some((r) => r.bath_date === today);
+  useEffect(() => {
+    if (bathedToday) void onBathRecorded?.(today);
+  }, [bathedToday, today, onBathRecorded]);
   // 入口を出さないときも、前回の途中で残った写真の一時ファイルを消す（入口を出すときは、入口が消す）
   useEffect(() => {
     if (loaded && !canTakePhoto) void cleanUpLeftovers();

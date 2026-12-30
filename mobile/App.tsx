@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./src/auth/client";
 import { cleanUpLeftovers } from "./src/photo/leftovers";
-import { localDay } from "../src/lib/app/reminder-plan";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
 import { updateReminders, type ReminderStatus } from "./src/shared/localReminders";
 import { BathScreen } from "./src/screens/BathScreen";
@@ -43,11 +42,14 @@ export default function App() {
 
   const userId = session?.user.id ?? null;
   const [reminderStatus, setReminderStatus] = useState<ReminderStatus | null>(null);
-  const refreshReminders = useCallback(async (enabled?: boolean, confirmedPlan?: string | null, completedDay?: string) => {
+  const refreshReminders = useCallback(async (enabled?: boolean, confirmedPlan?: string | null, bathDate?: string) => {
     if (loading) return;
     setReminderStatus(null);
-    setReminderStatus(await updateReminders(supabase, userId, enabled, confirmedPlan, completedDay));
+    setReminderStatus(await updateReminders(supabase, userId, enabled, confirmedPlan, bathDate));
   }, [loading, userId]);
+
+  // 入浴を始めた日の通知を止める（おふろの画面が今日の記録を読んだとき）
+  const onBathRecorded = useCallback((bathDate: string) => refreshReminders(undefined, undefined, bathDate), [refreshReminders]);
 
   useEffect(() => {
     void refreshReminders();
@@ -89,7 +91,7 @@ export default function App() {
           <TabButton label="設定" selected={tab === "settings"} onPress={() => setTab("settings")} />
         </View>
         {tab === "bath" ? (
-          <BathScreen supabase={supabase} session={session} onPlanChanged={(plan) => refreshReminders(undefined, plan)} onBathFinished={(finishedAt) => refreshReminders(undefined, undefined, localDay(new Date(finishedAt)))} />
+          <BathScreen supabase={supabase} session={session} onPlanChanged={(plan) => refreshReminders(undefined, plan)} onBathRecorded={onBathRecorded} />
         ) : tab === "pets" ? (
           <PetsScreen key={session.user.id} supabase={supabase} session={session} />
         ) : tab === "shop" ? (

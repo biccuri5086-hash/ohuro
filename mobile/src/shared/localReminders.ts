@@ -39,7 +39,7 @@ async function cancelReminders() {
 let queue: Promise<unknown> = Promise.resolve();
 
 export function updateReminders(
-  supabase: SupabaseClient | null, userId: string | null, enabled?: boolean, confirmedPlan?: string | null, completedDay?: string,
+  supabase: SupabaseClient | null, userId: string | null, enabled?: boolean, confirmedPlan?: string | null, bathDate?: string,
 ): Promise<ReminderStatus> {
   const run = queue.then(async (): Promise<ReminderStatus> => {
     try {
@@ -73,10 +73,10 @@ export function updateReminders(
           });
         },
         now: () => new Date(),
-      }, { userId: supabase ? userId : null, enabled, confirmedPlan, completedDay });
+      }, { userId: supabase ? userId : null, enabled, confirmedPlan, bathDate });
     } catch {
       // オフ・ログアウトや確定済みの予定削除は、保存エラー時も停止を試みる。
-      if (!userId || enabled === false || confirmedPlan !== undefined || completedDay !== undefined) {
+      if (!userId || enabled === false || confirmedPlan !== undefined || bathDate !== undefined) {
         try { await cancelReminders(); } catch { /* 次回の同期で再確認する */ }
       }
       return "unavailable";

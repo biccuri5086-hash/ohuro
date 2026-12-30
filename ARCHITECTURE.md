@@ -60,12 +60,15 @@ flowchart LR
   通ったことは端末に控え、入浴の開始の後に `record_bath_photo_check` で送る（`mobile/src/screens/usePhotoBonus.ts`）。撮影ボーナスは完了のときに DB が付ける（Issue #284）。
 - ビルドは EAS Build（`mobile/eas.json`）。鍵・証明書はリポジトリに置かない。アプリの識別子 `app.ohuroquest.dev` は**仮**（ストアへの申請前に所有者が決める）。
 - iOS・Android のネイティブのフォルダー（`ios/`・`android/`）は生成物としてコミットしない（Expo の continuous native generation）。
+- 入浴予定の通知（D-323-2・Issue #186。#199 を引き継いだ実装）は、**端末内のローカル通知だけ**（`expo-notifications`。サーバーからのプッシュは無く、通知トークンは取得しない）。
+  予約は `mobile/src/shared/localReminders.ts`、日付と停止の判定は `src/lib/app/reminder-plan.ts`・`reminder-reconcile.ts`。アプリは本人の `bath_plans` を読むだけで、サーバーに書かない。
+  今後 28 日分【仮】を予約し、アプリを開くたびに作り直す。入浴を始めた入浴日（日本時間の朝 4 時区切り【仮】）の分は、おふろの画面が今日の記録を読んだときに取り消す。
+  実機での配信は未確認。
 
 ### 未確定（Gate ごとに決定）
 - 端末内画像認識の方式・モデル（Gate 1）
 - サーバー処理を Next.js と Supabase DB 関数 / Edge Functions のどちらに置くか（Gate 2）
 - ホスティング先・環境分離（OPEN-7）
-- プッシュ通知（入浴の予定のお知らせ）の構成: MVP に入れることは決まった（D-323-2）。構成は、通知の Draft PR #199 の扱いと内容が確定してから書く（推測では書かない。D-323-2 の保留）
 
 ## 2. 環境分離
 
