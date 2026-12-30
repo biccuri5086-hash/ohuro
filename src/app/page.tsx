@@ -39,11 +39,11 @@ const FAQ = [
   },
   {
     q: "いつ公開されますか？",
-    a: "未定です。公開が決まったら、事前登録した方にメールでお知らせします。",
+    a: "2027年春ごろの公開を予定しています（変わる場合があります）。決まったら、事前登録した方にメールでお知らせします。",
   },
   {
     q: "iPhone・Androidで使えますか？",
-    a: "iPhone・Android 向けのアプリとして開発しています。App Store・Google Play での公開を目指していますが、公開の時期や、対応する機種・OS のバージョンは未定です。",
+    a: "iPhone・Android 向けのアプリとして開発しています。App Store・Google Play での公開を目指していますが、対応する機種・OS のバージョンは未定です。",
   },
   {
     q: "ブラウザでも遊べますか？",
@@ -84,7 +84,7 @@ export default function Home() {
             </span>
             おふろクエスト
           </span>
-          <span className="dev-pill">開発中のアプリです・公開日未定</span>
+          <span className="dev-pill">開発中のアプリです・2027年春ごろ公開予定</span>
         </div>
 
         <div className="hero-layout">
