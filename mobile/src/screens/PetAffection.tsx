@@ -9,10 +9,13 @@
 //  - なでるが受け付けられると、全部の子を合わせて 1 日 3 回まで少しのコインも付く（Issue #347・D-337-3。数は【仮】）。
 //    好感度が最大の子をなでたときも、同じ 3 回の内で付く（D-347-1。「もういちばんのなかよしです」の文に「コイン +10」を足す）。
 //    付けるのは DB の touch_pet で、アプリは量も回数も送らない。画面は DB が返した「コイン +10」と今日あと何回を出すだけ（文は touchPet が作る）
+//  - なでて好感度が実際に上がったとき（DB が accepted を返したとき）だけ、絵の近くにハート（♥ の文字。新しい絵の素材は使わない）を出す（Issue #353。表示だけ）。
+//    約 1 秒【仮。TOUCH_HEART_DURATION_MS】で上へふわっと動いて消える。端末の「動きを減らす」設定がオンなら、動かさずに出して消すだけ。
+//    最大の子（コインだけ）・その子の 1 日の上限では出さない（touchPet が onHeart を呼ぶかで決める）。ハートは読み上げず、文で伝える。好感度の数値は出さない
 //  - 入浴の前にここを開く必要はない
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   affectionStageView,
   buddyText,
@@ -28,6 +31,7 @@ import {
   singleFlight,
   titleText,
   TOUCH_GUIDE_TEXT,
+  TOUCH_HEART_DURATION_MS,
   touchCoinGuideText,
   touchGuideText,
   touchPet,
@@ -53,6 +57,26 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
   const loadRequest = useRef(0);
   // 最後に読み込んだ呼び名（保存の後に、読み直した実際の値で結果を決めるため）
   const latestName = useRef<string | null | undefined>(undefined);
+  // なでて好感度が上がったときのハート（どの子に出すか。key を変えて、続けてなでても出し直す）
+  const [heart, setHeart] = useState<{ itemId: string; key: number } | null>(null);
+  const heartKey = useRef(0);
+  const clearHeart = useCallback(() => setHeart(null), []);
+  // 端末の「動きを減らす」設定。読めるまでは動かさない側にしておく
+  const [reduceMotion, setReduceMotion] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (active) setReduceMotion(enabled);
+      })
+      .catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
 
   const load = useCallback(async (): Promise<AffectionState | null> => {
     const request = ++loadRequest.current;
@@ -97,7 +121,11 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
       }
     });
 
-  const touch = (pet: Pet) => run(() => touchPet(pet.name, state?.stages[pet.item_id], () => supabase.rpc("touch_pet", { p_item_id: pet.item_id }), load));
+  const showHeart = (itemId: string) => setHeart({ itemId, key: ++heartKey.current });
+  const touch = (pet: Pet) =>
+    run(() =>
+      touchPet(pet.name, state?.stages[pet.item_id], () => supabase.rpc("touch_pet", { p_item_id: pet.item_id }), load, () => showHeart(pet.item_id)),
+    );
   const choose = (pet: Pet) => run(() => saveBuddy(pet.item_id, pet.name, () => supabase.rpc("set_bath_buddy", { p_item_id: pet.item_id }), load));
   const reload = () => run(async () => ((await load()) ? "いまの状態を読み込みました。" : null));
   const reloadName = async () => {
@@ -191,6 +219,7 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
                     </Text>
                     <Text style={styles.note}>{touchGuideText(state.touchesLeft[pet.item_id])}</Text>
                   </View>
+                  {heart?.itemId === pet.item_id && <TouchHeart key={heart.key} reduceMotion={reduceMotion} onDone={clearHeart} />}
                 </Pressable>
                 {rewards?.[pet.item_id] && <Rewards reward={rewards[pet.item_id]!} callName={callName ?? null} />}
                 {isBuddy ? (
@@ -204,6 +233,36 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
         </>
       )}
     </>
+  );
+}
+
+/**
+ * なでて好感度が上がったときのハート（Issue #353）。TOUCH_HEART_DURATION_MS【仮】の間、上へふわっと動いて消える。
+ * 動きを減らす設定では動かさずに出して、同じ長さで消すだけ。読み上げない（文で伝える）。押す操作を邪魔しない
+ */
+function TouchHeart({ reduceMotion, onDone }: { reduceMotion: boolean; onDone: () => void }) {
+  const progress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      const timer = setTimeout(onDone, TOUCH_HEART_DURATION_MS);
+      return () => clearTimeout(timer);
+    }
+    const animation = Animated.timing(progress, { toValue: 1, duration: TOUCH_HEART_DURATION_MS, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    animation.start(({ finished }) => {
+      if (finished) onDone();
+    });
+    return () => animation.stop();
+  }, [reduceMotion, onDone, progress]);
+  const motion = reduceMotion
+    ? null
+    : {
+        opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+        transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, -32] }) }],
+      };
+  return (
+    <Animated.View style={[styles.touchHeart, motion]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text style={styles.touchHeartText}>♥</Text>
+    </Animated.View>
   );
 }
 
@@ -252,6 +311,9 @@ const styles = StyleSheet.create({
   art: { width: 72, height: 72 },
   name: { fontSize: 18, fontWeight: "bold", color: "#222" },
   hearts: { fontSize: 20, color: "#c0392b" },
+  // なでたときのハートは、絵の上のあたりに重ねる（並びを動かさない）
+  touchHeart: { position: "absolute", left: 24, top: 0 },
+  touchHeartText: { fontSize: 28, color: "#c0392b" },
   rewards: { gap: 4 },
   input: { minHeight: 48, padding: 12, fontSize: 16, color: "#222", borderWidth: 1, borderColor: "#999", borderRadius: 8 },
   button: { alignItems: "center", justifyContent: "center", minHeight: 48, padding: 12, borderWidth: 1, borderColor: "#222", borderRadius: 8 },

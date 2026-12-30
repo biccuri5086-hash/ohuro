@@ -61,7 +61,9 @@ describe("画面", () => {
   });
 
   it("なでた後の文（最大の子でコインが付いたときの「コイン +10」も含む。D-347-1）は、共有の touchPet が DB の結果から作る", () => {
-    expect(view).toContain('touchPet(pet.name, state?.stages[pet.item_id], () => supabase.rpc("touch_pet", { p_item_id: pet.item_id }), load)');
+    expect(view).toContain(
+      'touchPet(pet.name, state?.stages[pet.item_id], () => supabase.rpc("touch_pet", { p_item_id: pet.item_id }), load, () => showHeart(pet.item_id))',
+    );
   });
 
   it("段階だけをハートで出し、読み上げも段階だけ", () => {
@@ -131,5 +133,40 @@ describe("段階ごとに開いたもの・呼び名（Issue #346・D-339-1）",
 
   it("入力欄の高さは 48 以上", () => {
     expect(view).toMatch(/\binput: \{[^}]*minHeight: 48/);
+  });
+});
+
+describe("なでたときのハート（Issue #353。表示だけ）", () => {
+  it("好感度が上がったとき（touchPet が onHeart を呼んだとき）だけ、その子のカードにハートを出す。自分で受け付けたかを判断しない", () => {
+    expect(view).toContain("const showHeart = (itemId: string) => setHeart({ itemId, key: ++heartKey.current });");
+    expect(view).toContain("{heart?.itemId === pet.item_id && <TouchHeart key={heart.key} reduceMotion={reduceMotion} onDone={clearHeart} />}");
+    // showHeart を呼ぶのは、touchPet に渡す所だけ
+    expect([...code(view).matchAll(/showHeart\(/g)]).toHaveLength(1);
+    expect(code(view)).not.toMatch(/accepted|max_reached|daily_limit/);
+  });
+
+  it("React Native の Animated で、設定値の長さ（約 1 秒【仮】）の間に上へ動きながら消える。新しい依存・絵の素材を使わない", () => {
+    expect(view).toMatch(/import \{[^}]*\bAnimated\b[^}]*\} from "react-native";/);
+    expect(view).toContain("duration: TOUCH_HEART_DURATION_MS");
+    expect(view).toContain("useNativeDriver: true");
+    expect(view).toContain("outputRange: [1, 0]");
+    expect(view).toContain("translateY");
+    expect(view).toContain('<Text style={styles.touchHeartText}>♥</Text>');
+    const imports = [...view.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(imports)).toEqual(new Set(["@supabase/supabase-js", "react", "react-native", "../shared/app", "../shared/petArt"]));
+  });
+
+  it("動きを減らす設定を読み、変わったら追う。オンなら動かさずに出して、同じ長さで消すだけ。読めるまでは動かさない", () => {
+    expect(view).toContain("AccessibilityInfo.isReduceMotionEnabled()");
+    expect(view).toContain('AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion)');
+    expect(view).toContain("subscription.remove()");
+    expect(view).toContain("const [reduceMotion, setReduceMotion] = useState(true);");
+    expect(view).toMatch(/if \(reduceMotion\) \{\s*const timer = setTimeout\(onDone, TOUCH_HEART_DURATION_MS\);\s*return \(\) => clearTimeout\(timer\);\s*\}/);
+    expect(view).toMatch(/const motion = reduceMotion\s*\? null/);
+  });
+
+  it("ハートは読み上げず（文で伝える）、押す操作を邪魔しない。好感度の数値は出さない", () => {
+    expect(view).toContain('pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"');
+    for (const src of [view, lib]) expect(code(src)).not.toMatch(/points/);
   });
 });
