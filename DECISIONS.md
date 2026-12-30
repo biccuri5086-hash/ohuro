@@ -2693,6 +2693,7 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
 - 日付: 2026-12-30
 - 状態: 承認（相談役が PR #368 に `audit:human-override` を付けてマージ）
 - 種別: 例外の記録（AGENTS.md「Codex が使えないとき」の手順）
+- 承認の証跡: https://github.com/biccuri5086-hash/ohuro/pull/368#issuecomment-8233275587 （相談役のアカウントで投稿した監査結果）と、相談役による PR #368 への `audit:human-override` の付与（2026-12-30）
 - 理由: Codex がコードの監査の利用上限に達し、PR #368（マイグレーションのタイムスタンプの重複の修正）を監査できなかった（https://github.com/biccuri5086-hash/ohuro/pull/368#issuecomment-8232087572 ）。この重複で main の CI が失敗していたため、相談役の判断で Antigravity に監査させた
 - 対象の PR: #368（ブランチ `claude/issue-365-migration-timestamp`）
 - 監査した head: fa4f5308cf216e64bbac4c2c31fad9fe63422613（マージ時の head と一致）
