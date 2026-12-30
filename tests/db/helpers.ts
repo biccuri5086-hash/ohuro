@@ -105,3 +105,37 @@ export async function asUser<T>(sql: Sql, userId: string | null, fn: (tx: postgr
 }
 
 class RollbackSignal extends Error {}
+
+/**
+ * お湯わらしの好感度を、その段階の始まりの値にする（管理者の接続。Issue #346）。
+ * 好感度の段階でレベル上限が決まる（D-339-1）ので、Lv10 より先の節目を確かめるテストの準備に使う。
+ * 好感度は下がらないので、いまより低い段階は指定できない（トリガーが拒否する）
+ */
+export async function setAffectionStage(db: Sql, userId: string, itemId: string, stage: number): Promise<void> {
+  await db`insert into public.pet_affection (user_id, item_id, points)
+    values (${userId}, ${itemId}, (select s.stage_thresholds[${stage}::int] from public.pet_affection_settings() s))
+    on conflict (user_id, item_id) do update set points = excluded.points`;
+}
+
+/**
+ * 使い捨てのテスト DB の中でだけ、好感度の段階ごとのレベル上限を差し替えて実行し、元に戻す（Issue #346）。
+ * いまの上限（最大 Lv50【仮】）の先にある節目（Lv50〜95）の費用と巻き戻しを、今の関数のままで確かめるために使う
+ */
+export async function withLevelCaps(db: Sql, caps: readonly number[], fn: () => Promise<void>): Promise<void> {
+  const [original] = await db`select pg_get_functiondef('public.pet_affection_reward_settings()'::regprocedure) as def`;
+  const [current] = await db`select * from public.pet_affection_reward_settings()`;
+  const literal = (values: readonly (number | string)[], quote = false) =>
+    `array[${values.map((v) => (quote ? `'${String(v).replace(/'/g, "''")}'` : String(Number(v)))).join(", ")}]`;
+  await db.unsafe(`create or replace function public.pet_affection_reward_settings(
+      out level_caps integer[], out call_name_stage integer, out voice_stages integer[], out emote_stages integer[],
+      out title_stages integer[], out title_ids text[], out call_name_max_length integer)
+    language sql immutable set search_path = '' as $$
+      select ${literal(caps)}, ${Number(current!.call_name_stage)}, ${literal(current!.voice_stages)}, ${literal(current!.emote_stages)},
+             ${literal(current!.title_stages)}, ${literal(current!.title_ids, true)}::text[], ${Number(current!.call_name_max_length)}
+    $$`);
+  try {
+    await fn();
+  } finally {
+    await db.unsafe(String(original!.def));
+  }
+}

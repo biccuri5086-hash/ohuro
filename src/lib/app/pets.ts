@@ -14,6 +14,7 @@ import {
   petTotalExpFor,
 } from "../game/growth";
 import { MATERIALS, type MaterialId } from "../game/materials";
+import { LEVEL_CAP_TEXT } from "./affection";
 import { formatCoins, parseCoinValue } from "./coins";
 
 /** public.user_pets の 1 行に、アイテムのマスタの名前を足したもの */
@@ -36,6 +37,8 @@ export type PetsState = {
   balance: number | null;
   /** 持っている素材の数。読めなかったときだけ null */
   materials: OwnedMaterials | null;
+  /** お湯わらしごとの、好感度の段階から決まるレベル上限（Issue #346）。読めなかったときだけ null（そのときは上限の案内を出さない） */
+  levelCaps?: Record<string, number> | null;
 };
 
 export type OwnedMaterials = Partial<Record<MaterialId, number>>;
@@ -68,8 +71,11 @@ export function petName(names: ReadonlyMap<string, string>, itemId: string): str
   return names.get(itemId) ?? UNKNOWN_PET_NAME;
 }
 
-/** 育成の表示。ratio は次のレベルまでの進み（0〜1）、milestone は節目に届いているときだけ */
-export function petGrowthView(pet: Pet): {
+/**
+ * 育成の表示。ratio は次のレベルまでの進み（0〜1）、milestone は節目に届いているときだけ。
+ * levelCap（好感度の段階から決まるレベル上限。Issue #346）に届いていれば、節目のボタンを出さず、なかよしになると先へ進めると知らせる
+ */
+export function petGrowthView(pet: Pet, levelCap?: number | null): {
   ratio: number;
   text: string;
   milestone: { level: number; cost: number; materials: MaterialNeed[] } | null;
@@ -78,6 +84,9 @@ export function petGrowthView(pet: Pet): {
   const state = petMilestoneState(pet.level, pet.milestone_cleared);
   if (state === "max") {
     return { ratio: 1, text: `Lv${pet.level} は、いまの最高のレベルです。`, milestone: null };
+  }
+  if (levelCap != null && pet.level >= levelCap) {
+    return { ratio: 1, text: `Lv${pet.level} まで育ちました。${LEVEL_CAP_TEXT}。経験値は、止まっている間もたまります。`, milestone: null };
   }
   if (state === "ready") {
     const cost = petMilestoneCost(milestone);
@@ -160,6 +169,8 @@ export function petErrorMessage(message: string | undefined): string | null {
       return "この節目は、もう超えています。コインも素材も、二重には減っていません。";
     case "milestone not reached":
       return "まだ節目のレベルに届いていません。コインは減っていません。";
+    case "level cap reached":
+      return `${LEVEL_CAP_TEXT}。コインは減っていません。`;
     case "milestone not found":
       return "この節目が見つかりませんでした。コインは減っていません。";
     case "pet not owned":

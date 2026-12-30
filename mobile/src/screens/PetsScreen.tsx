@@ -1,6 +1,7 @@
 // お湯わらしの画面（Issue #288・#334）。「育成」（レベル・経験値・凸・節目）と「編成」（経験値が入る子を選ぶ）と「なかよし」（好感度。なでる・いっしょにお風呂に入る子。中身は PetAffection）を切り替える。
 //  - 読むのは本人の行だけ（RLS）。書き込みは DB の関数（break_pet_milestone・set_pet_party）だけで、費用・レベル・編成の可否は DB が決める
 //  - 操作の後は、成功でも失敗でも読み直して実際の状態を出す（../shared/app の breakMilestone・saveParty）
+//  - 好感度の段階から決まるレベル上限（Issue #346・D-339-1）は DB の my_pet_affection_rewards で読む。上限に届いた子は節目のボタンを出さず、なかよしの案内を出す
 //  - 入浴の前にここを開く必要はない（編成を選んでいない人は、持っている子が自動で入る）
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,6 +13,7 @@ import {
   milestoneCostView,
   ownedMaterials,
   ownedMaterialsText,
+  parseAffectionRewards,
   parseCoinValue,
   partySelectionView,
   petGrowthView,
@@ -40,7 +42,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   const load = useCallback(async (): Promise<PetsState | null> => {
     const request = ++loadRequest.current;
-    const [pets, items, party, chosen, coins, materials] = await Promise.all([
+    const [pets, items, party, chosen, coins, materials, rewards] = await Promise.all([
       supabase
         .from("user_pets")
         .select("item_id, exp, level, milestone_cleared, awakening")
@@ -51,7 +53,9 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
       supabase.from("user_pet_party").select("item_id").eq("user_id", userId).limit(1),
       supabase.rpc("my_coin_balance"),
       supabase.from("user_materials").select("material_id, quantity").eq("user_id", userId),
+      supabase.rpc("my_pet_affection_rewards"),
     ]);
+    const unlocked = rewards.error ? null : parseAffectionRewards(rewards.data);
     const failed = Boolean(pets.error || items.error || party.error || chosen.error);
     const names = new Map((items.data ?? []).map((i) => [String(i.id), String(i.name)]));
     const next: PetsState | null = failed
@@ -62,6 +66,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
           partyChosen: (chosen.data ?? []).length > 0,
           balance: coins.error ? null : parseCoinValue(coins.data),
           materials: materials.error ? null : ownedMaterials(materials.data),
+          levelCaps: unlocked ? Object.fromEntries(Object.entries(unlocked).map(([id, r]) => [id, r.levelCap])) : null,
         };
     // 後から始めた読み込みを、遅い応答で上書きしない
     if (request === loadRequest.current) {
@@ -111,6 +116,15 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   // 表示が古いかもしれない間は、コインを使う操作と編成の保存を止める
   const disabled = busy || loadFailed;
+  // 「なかよし」でなでると好感度の段階とレベル上限が変わるため、ほかの表示に戻るときは上限と育成の状態を読み直す（Codex の指摘 PR #352）
+  const switchView = (next: "growth" | "party" | "affection") => {
+    if (view === "affection" && next !== "affection")
+      void run(async () => {
+        await load();
+        return null;
+      });
+    setView(next);
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -118,9 +132,9 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
         お湯わらし
       </Text>
       <View style={styles.views} accessibilityRole="tablist">
-        <ViewTab label="育成" selected={view === "growth"} onPress={() => setView("growth")} />
-        <ViewTab label="編成" selected={view === "party"} onPress={() => setView("party")} />
-        <ViewTab label="なかよし" selected={view === "affection"} onPress={() => setView("affection")} />
+        <ViewTab label="育成" selected={view === "growth"} onPress={() => switchView("growth")} />
+        <ViewTab label="編成" selected={view === "party"} onPress={() => switchView("party")} />
+        <ViewTab label="なかよし" selected={view === "affection"} onPress={() => switchView("affection")} />
       </View>
 
       {message && (
@@ -166,7 +180,7 @@ function Growth({
       {/* 素材の所持は、凍結 D-323-3 の間は出さない（Issue #328） */}
       {SHOW_MATERIALS && <Text style={styles.text}>{ownedMaterialsText(state.materials)}</Text>}
       {state.pets.map((pet) => {
-        const growth = petGrowthView(pet);
+        const growth = petGrowthView(pet, state.levelCaps?.[pet.item_id]);
         const cost =
           growth.milestone && milestoneCostView(growth.milestone.cost, state.balance, growth.milestone.materials, state.materials);
         return (

@@ -16,7 +16,7 @@ import {
   petLevelFor,
 } from "@/lib/game/growth";
 import { awardBathFinishCoins, getCoinBalance } from "@/server/game/coins";
-import { asRole, asUser, createTestDatabase, type Sql } from "./helpers";
+import { asRole, asUser, createTestDatabase, setAffectionStage, type Sql } from "./helpers";
 
 const MIGRATION = "20261227120000_pet_growth.sql";
 const YUNO = STARTER_PET_ID;
@@ -440,8 +440,8 @@ describe("レベルと節目", () => {
     expect((await pet(user))!.exp).toBe(400);
     const row = await breakMilestone(user);
     expect(row).toMatchObject({ item_id: YUNO, exp: 400, level: 9, milestone_cleared: 5 });
-    // 入浴 4 日分と、プレイヤーレベル 5 のごほうび 1,000（#318）
-    expect(await getCoinBalance(sql, user)).toBe(4000 + 1000 - 500);
+    // 入浴 4 日分と、プレイヤーレベル 5 のごほうび 1,000（#318）と、月のスタンプの 3 回目の 500【仮】（#342）
+    expect(await getCoinBalance(sql, user)).toBe(4000 + 1000 + 500 - 500);
     expect(await sql`select amount, reason, idempotency_key from public.coin_ledger where user_id = ${user} and amount < 0`).toEqual([
       { amount: -500, reason: "pet_milestone", idempotency_key: `pet_milestone:${YUNO}:5` },
     ]);
@@ -455,6 +455,8 @@ describe("レベルと節目", () => {
     await finish(user, await openRecord(user, "2026-12-10T12:00:00Z"));
     const before = await pet(user);
     expect(before).toMatchObject({ exp: 1100, level: 10, milestone_cleared: 5 });
+    // Lv10 の先へ進むには、好感度の段階 2 が要る（Issue #346・D-339-1。段階 1 の上限は Lv10）。素材の確かめのため、段階 2 にしておく
+    await setAffectionStage(sql, user, YUNO, 2);
     await expect(breakMilestone(user, YUNO, 10)).rejects.toThrow(/^insufficient materials$/);
     expect(await pet(user)).toEqual(before);
     expect(await getCoinBalance(sql, user)).toBe(10_000 - 500 + 1000);

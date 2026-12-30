@@ -3,7 +3,16 @@
 //  - 画面には段階だけを出し、好感度の数値（累計の値）は出さない（相談役の回答 2026-12-29「段階だけ」）
 //  - なでるの上限に届いても責めない。「下がる」「減る」とは言わない（好感度は下がらない）
 //  - バトルとは結びつけない（凍結。D-323-2）。段階ごとの効果（ボイス・エモートなど）の中身はまだ無いので、効果を約束しない
-import { AFFECTION_MAX_STAGE } from "../game/affection";
+//  - 段階ごとに開いたもの（称号・名前のセリフ・ボイスとエモートの「開いた／まだ」・レベル上限）は DB の my_pet_affection_rewards が決める（Issue #346・D-339-1）
+//  - 呼び名（お湯わらしが呼んでくれる、利用者の名前）は任意。DB の set_call_name だけで書き、外部のサービスへは送らない
+import {
+  AFFECTION_EMOTE_STAGES,
+  AFFECTION_LEVEL_CAPS,
+  AFFECTION_MAX_STAGE,
+  AFFECTION_VOICE_STAGES,
+  CALL_NAME_MAX_LENGTH,
+  type AffectionTitleId,
+} from "../game/affection";
 
 /** 画面が DB から読んだ好感度の状態 */
 export type AffectionState = {
@@ -136,4 +145,143 @@ export async function saveBuddy(
   if (known) return state ? known : `${known}${STALE}`;
   if (!error) return state ? "選びましたが、その後に別の子に変わっています。いまの子を表示しています。" : `${name}を選びました。ただし、${STALE}`;
   return state ? "選べたか分かりませんでした。いまの状態を読み直しました。" : `選べたか分かりませんでした。${STALE}`;
+}
+
+// ── 段階ごとに開いたもの（Issue #346。D-339-1。数値・文言はすべて【仮】） ──
+
+/** レベル上限に届いたときの案内（入浴を責めない。D-339-1 の 2） */
+export const LEVEL_CAP_TEXT = "なかよしになると、もっと育てられるよ";
+
+/** お湯わらし 1 体の、段階から開いたもの（public.my_pet_affection_rewards の行） */
+export type AffectionReward = {
+  stage: number;
+  levelCap: number;
+  atLevelCap: boolean;
+  title: AffectionTitleId | null;
+  callNameLine: boolean;
+  voices: number;
+  emotes: number;
+};
+
+/** 称号の表示の文言 */
+const TITLE_TEXT: Record<AffectionTitleId, string> = {
+  nakayoshi: "なかよし",
+  ichiban_nakayoshi: "いちばんのなかよし",
+};
+
+const isCount = (value: unknown, max: number) => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
+
+/** my_pet_affection_rewards の結果から、お湯わらしごとの開いたものを作る。読めない値があれば null */
+export function parseAffectionRewards(rows: unknown): Record<string, AffectionReward> | null {
+  if (!Array.isArray(rows)) return null;
+  const result: Record<string, AffectionReward> = {};
+  for (const row of rows as Record<string, unknown>[]) {
+    const stage = parseStage(row?.stage);
+    if (typeof row?.item_id !== "string" || stage === null) return null;
+    if (!(AFFECTION_LEVEL_CAPS as readonly unknown[]).includes(row.level_cap)) return null;
+    if (typeof row.at_level_cap !== "boolean" || typeof row.call_name_line !== "boolean") return null;
+    if (row.title !== null && !(typeof row.title === "string" && row.title in TITLE_TEXT)) return null;
+    if (!isCount(row.voices, AFFECTION_VOICE_STAGES.length) || !isCount(row.emotes, AFFECTION_EMOTE_STAGES.length)) return null;
+    result[row.item_id] = {
+      stage,
+      levelCap: row.level_cap as number,
+      atLevelCap: row.at_level_cap,
+      title: (row.title as AffectionTitleId | null) ?? null,
+      callNameLine: row.call_name_line,
+      voices: row.voices as number,
+      emotes: row.emotes as number,
+    };
+  }
+  return result;
+}
+
+/** 称号の文言（まだ無ければ null） */
+export function titleText(title: AffectionTitleId | null): string | null {
+  return title ? `称号「${TITLE_TEXT[title]}」` : null;
+}
+
+/** レベル上限の案内。上限に届いていれば、責めない言い方で、なかよしになると先へ進めることを知らせる */
+export function levelCapText(reward: AffectionReward): string {
+  return reward.atLevelCap ? `いまは Lv${reward.levelCap} まで育てられます。${LEVEL_CAP_TEXT}。` : `いまは Lv${reward.levelCap} まで育てられます。`;
+}
+
+/** ボイス・専用エモートの「開いた／まだ」（中身は後で用意する。音声・絵はまだ無い） */
+export function unlocksText(reward: AffectionReward): string[] {
+  const line = (label: string, total: number, opened: number) =>
+    Array.from({ length: total }, (_, i) => `${label} ${i + 1}: ${i < opened ? "開いた" : "まだ"}`).join("・");
+  return [line("ボイス", AFFECTION_VOICE_STAGES.length, reward.voices), line("専用エモート", AFFECTION_EMOTE_STAGES.length, reward.emotes)];
+}
+
+/** ボイスと専用エモートの中身がまだ無いことの案内（開いても、いまは聞けない・見られない） */
+export const UNLOCKS_NOTE_TEXT = "ボイスと専用エモートは、開いたかどうかだけを出しています。声と動きは、これから用意します。";
+
+/**
+ * 名前で呼んでくれるセリフ（文字）【仮。セリフの中身は未定（D-339-1 の保留）】。
+ * まだ開いていなければ null。呼び名を入れていなければ、呼び名なしのセリフにする
+ */
+export function callNameLineText(reward: AffectionReward, callName: string | null): string | null {
+  if (!reward.callNameLine) return null;
+  return callName ? `「${callName}、いっしょにいてくれて、うれしいな」` : "「いっしょにいてくれて、うれしいな」";
+}
+
+/** 呼び名の前後の空白（全角も）を除く。DB の set_call_name と同じ */
+export function normalizeCallName(input: string): string {
+  return input.replace(/^[ \u3000]+|[ \u3000]+$/g, "");
+}
+
+/** 呼び名の文字数（DB の char_length と同じく、コードポイントで数える） */
+export function callNameLength(input: string): number {
+  return [...normalizeCallName(input)].length;
+}
+
+/** 呼び名を送る前の確かめ。送れないときは理由を返す（空は「呼び名なしに戻す」として送れる） */
+export function callNameProblem(input: string): string | null {
+  const name = normalizeCallName(input);
+  if (callNameLength(name) > CALL_NAME_MAX_LENGTH) return `呼び名は ${CALL_NAME_MAX_LENGTH} 文字までです。`;
+  // 改行などの制御文字は入れない（DB でも拒否する）
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(name)) return "呼び名に使えない文字が入っています。";
+  return null;
+}
+
+/** DB の set_call_name が拒否したときの文言。入れた値は文に入れない */
+export function callNameErrorMessage(message: string | undefined): string | null {
+  switch (message) {
+    case "call name too long":
+      return `呼び名は ${CALL_NAME_MAX_LENGTH} 文字までです。`;
+    case "call name invalid":
+      return "呼び名に使えない文字が入っています。";
+    case "not authenticated":
+      return "ログインの期限が切れているようです。ログインし直してください。";
+    default:
+      return null;
+  }
+}
+
+/** my_call_name の結果から呼び名を読む（入れていなければ null）。読めなければ undefined */
+export function parseCallName(data: unknown): string | null | undefined {
+  if (data === null) return null;
+  if (typeof data !== "string") return undefined;
+  return callNameLength(data) >= 1 && callNameLength(data) <= CALL_NAME_MAX_LENGTH ? data : undefined;
+}
+
+/**
+ * 呼び名を決める操作。送る前に確かめ、送った後は読み直した実際の呼び名で結果を決める。
+ * reload は読み直した呼び名（入れていなければ null、読めなければ undefined）を返す
+ */
+export async function saveCallName(
+  input: string,
+  call: (name: string) => PromiseLike<CallResult>,
+  reload: () => Promise<string | null | undefined>,
+): Promise<string> {
+  const problem = callNameProblem(input);
+  if (problem) return problem;
+  const name = normalizeCallName(input);
+  const { error } = await settle(() => call(name));
+  const current = await reload();
+  if (current !== undefined && (current ?? "") === name) {
+    return name ? `呼び名を「${name}」にしました。` : "呼び名を消しました。呼び名なしのセリフになります。";
+  }
+  const known = error && callNameErrorMessage(error.message);
+  if (known) return current === undefined ? `${known}${STALE}` : known;
+  return current === undefined ? `保存できたか分かりませんでした。${STALE}` : "保存できたか分かりませんでした。いまの呼び名を読み直しました。";
 }
