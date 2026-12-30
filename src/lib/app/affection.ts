@@ -1,0 +1,139 @@
+// アプリのお湯わらしの好感度（なかよし度）の表示と、なでる・選ぶ操作の後の読み直しの流れ（Issue #334。D-329-1）。画面に依存しない処理だけを置く。
+//  - 好感度を付けて確定するのは DB の関数（touch_pet・record_bath_finish）。ここは DB が返した段階を文にするだけ
+//  - 画面には段階だけを出し、好感度の数値（累計の値）は出さない（相談役の回答 2026-12-29「段階だけ」）
+//  - なでるの上限に届いても責めない。「下がる」「減る」とは言わない（好感度は下がらない）
+//  - バトルとは結びつけない（凍結。D-323-2）。段階ごとの効果（ボイス・エモートなど）の中身はまだ無いので、効果を約束しない
+import { AFFECTION_MAX_STAGE } from "../game/affection";
+
+/** 画面が DB から読んだ好感度の状態 */
+export type AffectionState = {
+  /** お湯わらしごとの段階（1〜最大）。public.my_pet_affection の行 */
+  stages: Record<string, number>;
+  /** いまの「いっしょにお風呂に入る子」（選んでいなければ、最初に受け取った子）。いなければ null */
+  buddy: string | null;
+  /** 自分で選んだか。選んでいなければ自動 */
+  buddyChosen: boolean;
+  /** お湯わらしごとの、今日あと何回なでて好感度が上がるか（上限は 1 体ごと）。public.my_pet_affection の行 */
+  touchesLeft: Record<string, number>;
+};
+
+type CallResult = { error: { message?: string } | null };
+type TouchResult = { accepted: boolean; reason: string | null; stage: number; touches_left: number };
+
+/** 段階として読める値か（1〜最大の整数） */
+function parseStage(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+  return Number.isInteger(n) && n >= 1 && n <= AFFECTION_MAX_STAGE ? n : null;
+}
+
+/** my_pet_affection と my_affection_status の結果から状態を作る。読めない値があれば null */
+export function parseAffectionState(rows: unknown, status: unknown): AffectionState | null {
+  if (!Array.isArray(rows)) return null;
+  const stages: Record<string, number> = {};
+  const touchesLeft: Record<string, number> = {};
+  for (const row of rows as { item_id?: unknown; stage?: unknown; touches_left?: unknown }[]) {
+    const stage = parseStage(row?.stage);
+    if (typeof row?.item_id !== "string" || stage === null) return null;
+    if (!Number.isInteger(row.touches_left) || (row.touches_left as number) < 0) return null;
+    stages[row.item_id] = stage;
+    touchesLeft[row.item_id] = row.touches_left as number;
+  }
+  const s = (Array.isArray(status) ? status[0] : status) as { bath_buddy?: unknown; buddy_chosen?: unknown } | null | undefined;
+  if (!s || typeof s.buddy_chosen !== "boolean") return null;
+  if (s.bath_buddy !== null && typeof s.bath_buddy !== "string") return null;
+  return { stages, buddy: s.bath_buddy ?? null, buddyChosen: s.buddy_chosen, touchesLeft };
+}
+
+/** 段階をハートで出す（数値は出さない）。読み上げ用の文も返す */
+export function affectionStageView(stage: number | undefined): { hearts: string; spoken: string; isMax: boolean } {
+  const value = parseStage(stage) ?? 1;
+  return {
+    hearts: "♥".repeat(value) + "♡".repeat(AFFECTION_MAX_STAGE - value),
+    spoken: `なかよし度、ハート ${AFFECTION_MAX_STAGE} つのうち ${value} つ`,
+    isMax: value === AFFECTION_MAX_STAGE,
+  };
+}
+
+/** なでるの案内（画面の上に 1 つ）。回数の上限は 1 体ごとに数える。好感度の量は出さない */
+export const TOUCH_GUIDE_TEXT = "絵をタップすると、なでてあげられます。なでる回数は、1 体ずつ数えます。";
+
+/** その子の今日のなでるの案内（お湯わらしごと）。上限に届いても責めない。好感度の量は出さない */
+export function touchGuideText(touchesLeft: number | undefined): string {
+  return touchesLeft === undefined || touchesLeft > 0
+    ? "今日は、まだなでてあげられます。"
+    : "今日は、たくさんなでてもらいました。また明日も、なでてあげてください。";
+}
+
+/** いっしょにお風呂に入る子の案内 */
+export function buddyText(state: AffectionState, name: string | null): string {
+  if (!state.buddy || !name) return "いっしょにお風呂に入る子は、まだいません。";
+  return state.buddyChosen
+    ? `いっしょにお風呂に入る子: ${name}。入浴を終えると、この子と少しなかよくなれます（1 日 1 回）。`
+    : `いっしょにお風呂に入る子: ${name}（まだ選んでいないので、最初に来た子です）。入浴を終えると、この子と少しなかよくなれます（1 日 1 回）。`;
+}
+
+/** DB の関数が拒否したときの文言（touch_pet・set_bath_buddy の raise exception）。それ以外（通信エラーなど）は null */
+export function affectionErrorMessage(message: string | undefined): string | null {
+  switch (message) {
+    case "pet not owned":
+      return "このお湯わらしは見つかりませんでした。";
+    case "not authenticated":
+      return "ログインの期限が切れているようです。ログインし直してください。";
+    default:
+      return null;
+  }
+}
+
+async function settle<T>(call: () => PromiseLike<{ data?: T; error: CallResult["error"] }>): Promise<{ data?: T; error: CallResult["error"] }> {
+  try {
+    return await call();
+  } catch {
+    return { error: {} };
+  }
+}
+
+const STALE = "いまの状態を読み込めませんでした。「読み直す」を押して確かめてください。";
+
+/**
+ * なでる操作。DB の返した結果（増えたか・上限か・段階）で文を決め、その後に状態を読み直す。
+ * 通信エラーのときは、届いたか分からないので「増えた」とも「増えなかった」とも言わない
+ */
+export async function touchPet(
+  name: string,
+  before: number | undefined,
+  call: () => PromiseLike<{ data?: unknown; error: CallResult["error"] }>,
+  reload: () => Promise<AffectionState | null>,
+): Promise<string> {
+  const { data, error } = await settle(call);
+  const state = await reload();
+  const result = (Array.isArray(data) ? data[0] : data) as TouchResult | null | undefined;
+  if (!error && result && typeof result.accepted === "boolean") {
+    const message = !result.accepted
+      ? result.reason === "max_reached"
+        ? `${name}とは、もういちばんのなかよしです。`
+        : `${name}は、今日はもう満足そうです。また明日も、なでてあげてください。`
+      : before !== undefined && result.stage > before
+        ? `${name}をなでました。なかよし度のハートが 1 つ増えました。`
+        : `${name}をなでました。うれしそうです。`;
+    return state ? message : `${message}${STALE}`;
+  }
+  const known = error && affectionErrorMessage(error.message);
+  if (known) return state ? known : `${known}${STALE}`;
+  return state ? "うまく届いたか分かりませんでした。いまの状態を読み直しました。" : `うまく届いたか分かりませんでした。${STALE}`;
+}
+
+/** いっしょにお風呂に入る子を選ぶ操作。読み直した実際の状態で結果を決める */
+export async function saveBuddy(
+  itemId: string,
+  name: string,
+  call: () => PromiseLike<CallResult>,
+  reload: () => Promise<AffectionState | null>,
+): Promise<string> {
+  const { error } = await settle(call);
+  const state = await reload();
+  if (state?.buddyChosen && state.buddy === itemId) return `${name}を、いっしょにお風呂に入る子にしました。`;
+  const known = error && affectionErrorMessage(error.message);
+  if (known) return state ? known : `${known}${STALE}`;
+  if (!error) return state ? "選びましたが、その後に別の子に変わっています。いまの子を表示しています。" : `${name}を選びました。ただし、${STALE}`;
+  return state ? "選べたか分かりませんでした。いまの状態を読み直しました。" : `選べたか分かりませんでした。${STALE}`;
+}

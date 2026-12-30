@@ -1,4 +1,4 @@
-// お湯わらしの画面（Issue #288）。「育成」（レベル・経験値・凸・節目）と「編成」（経験値が入る子を選ぶ）を切り替える。
+// お湯わらしの画面（Issue #288・#334）。「育成」（レベル・経験値・凸・節目）と「編成」（経験値が入る子を選ぶ）と「なかよし」（好感度。なでる・いっしょにお風呂に入る子。中身は PetAffection）を切り替える。
 //  - 読むのは本人の行だけ（RLS）。書き込みは DB の関数（break_pet_milestone・set_pet_party）だけで、費用・レベル・編成の可否は DB が決める
 //  - 操作の後は、成功でも失敗でも読み直して実際の状態を出す（../shared/app の breakMilestone・saveParty）
 //  - 入浴の前にここを開く必要はない（編成を選んでいない人は、持っている子が自動で入る）
@@ -24,10 +24,11 @@ import {
 } from "../shared/app";
 import { SHOW_MATERIALS } from "../shared/features";
 import { petArt } from "../shared/petArt";
+import { PetAffection } from "./PetAffection";
 
 export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
   const userId = session.user.id;
-  const [view, setView] = useState<"growth" | "party">("growth");
+  const [view, setView] = useState<"growth" | "party" | "affection">("growth");
   const [state, setState] = useState<PetsState | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -119,6 +120,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
       <View style={styles.views} accessibilityRole="tablist">
         <ViewTab label="育成" selected={view === "growth"} onPress={() => setView("growth")} />
         <ViewTab label="編成" selected={view === "party"} onPress={() => setView("party")} />
+        <ViewTab label="なかよし" selected={view === "affection"} onPress={() => setView("affection")} />
       </View>
 
       {message && (
@@ -141,6 +143,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
       {state && view === "party" && (
         <Party state={state} selected={draft ?? state.party} disabled={disabled} onSelect={setDraft} onSave={save} />
       )}
+      {state && view === "affection" && <PetAffection supabase={supabase} pets={state.pets} />}
     </ScrollView>
   );
 }

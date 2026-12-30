@@ -1,4 +1,4 @@
-// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録・コインの表示・お湯わらし・家具のお店・レベルのごほうびの処理の入口（Issue #137・#138・#271・#284・#288・#300・#318）。
+// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録・コインの表示・お湯わらし・家具のお店・レベルのごほうび・好感度の処理の入口（Issue #137・#138・#271・#284・#288・#300・#318・#334）。
 // 中身は ../../../src/lib/app にある 1 つだけを使い、アプリ側にコピーしない。
 export {
   loginErrorMessage,
@@ -64,3 +64,13 @@ export {
   type ShopItem,
   type ShopState,
 } from "../../../src/lib/app/furniture";
+export {
+  affectionStageView,
+  buddyText,
+  parseAffectionState,
+  saveBuddy,
+  TOUCH_GUIDE_TEXT,
+  touchGuideText,
+  touchPet,
+  type AffectionState,
+} from "../../../src/lib/app/affection";

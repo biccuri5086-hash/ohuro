@@ -1,0 +1,158 @@
+// お湯わらしの「なかよし」（好感度。Issue #334・D-329-1）。お湯わらしの画面の中で開く。
+//  - 絵をタップすると、なでる（DB の touch_pet）。1 日の上限はお湯わらし 1 体ごと。その子が上限に届いたら、責めない言い方で知らせる
+//  - いっしょにお風呂に入る子を 1 体選ぶ（DB の set_bath_buddy）。選ばなくても、最初に来た子に入る
+//  - 段階だけをハートで出し、好感度の数値は読まない・出さない（my_pet_affection は段階だけを返す）
+//  - 好感度の量・上限・段階を決めるのは DB。アプリは送らない
+//  - 入浴の前にここを開く必要はない
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  affectionStageView,
+  buddyText,
+  parseAffectionState,
+  saveBuddy,
+  singleFlight,
+  TOUCH_GUIDE_TEXT,
+  touchGuideText,
+  touchPet,
+  type AffectionState,
+  type Pet,
+} from "../shared/app";
+import { petArt } from "../shared/petArt";
+
+export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pets: Pet[] }) {
+  const [state, setState] = useState<AffectionState | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [message, setMessage] = useState<string | null>(null);
+  const [exclusive] = useState(singleFlight);
+  const loadRequest = useRef(0);
+
+  const load = useCallback(async (): Promise<AffectionState | null> => {
+    const request = ++loadRequest.current;
+    const [stages, status] = await Promise.all([supabase.rpc("my_pet_affection"), supabase.rpc("my_affection_status")]);
+    const next = stages.error || status.error ? null : parseAffectionState(stages.data, status.data);
+    // 後から始めた読み込みを、遅い応答で上書きしない（利用者が変わると、お湯わらしの画面ごと作り直される）
+    if (request === loadRequest.current) {
+      setLoadFailed(next === null);
+      if (next) setState(next);
+    }
+    return next;
+  }, [supabase]);
+
+  useEffect(() => {
+    let active = true;
+    load().finally(() => {
+      if (active) setBusy(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [load]);
+
+  const run = (action: () => Promise<string | null>) =>
+    exclusive(async () => {
+      setBusy(true);
+      setMessage(null);
+      try {
+        setMessage(await action());
+      } finally {
+        setBusy(false);
+      }
+    });
+
+  const touch = (pet: Pet) => run(() => touchPet(pet.name, state?.stages[pet.item_id], () => supabase.rpc("touch_pet", { p_item_id: pet.item_id }), load));
+  const choose = (pet: Pet) => run(() => saveBuddy(pet.item_id, pet.name, () => supabase.rpc("set_bath_buddy", { p_item_id: pet.item_id }), load));
+  const reload = () => run(async () => ((await load()) ? "いまの状態を読み込みました。" : null));
+
+  const disabled = busy || loadFailed;
+  const buddyName = pets.find((p) => p.item_id === state?.buddy)?.name ?? null;
+
+  return (
+    <>
+      {message && (
+        <Text style={styles.text} accessibilityLiveRegion="polite">
+          {message}
+        </Text>
+      )}
+      {busy && <Text style={styles.note}>{state ? "確かめています…" : "読み込み中…"}</Text>}
+      {loadFailed && (
+        <>
+          <Text style={styles.text} accessibilityLiveRegion="polite">
+            {state ? "いまの状態を読み込めませんでした。下の表示は古いかもしれません。" : "なかよし度を読み込めませんでした。"}
+          </Text>
+          <Button label="読み直す" onPress={reload} disabled={busy} />
+        </>
+      )}
+      {state && (
+        <>
+          <Text style={styles.text}>{buddyText(state, buddyName)}</Text>
+          <Text style={styles.note}>{TOUCH_GUIDE_TEXT}</Text>
+          <Text style={styles.note}>なかよし度は下がりません。入浴できない日があっても、そのままです。</Text>
+          {pets.map((pet) => {
+            const stage = affectionStageView(state.stages[pet.item_id]);
+            const isBuddy = state.buddy === pet.item_id;
+            const art = petArt[pet.item_id];
+            return (
+              <View key={pet.item_id} style={[styles.card, isBuddy && styles.cardChecked]}>
+                <Pressable
+                  onPress={() => touch(pet)}
+                  disabled={disabled}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${pet.name}をなでる`}
+                  accessibilityState={{ disabled }}
+                  style={({ pressed }) => [styles.header, (pressed || disabled) && styles.dim]}
+                >
+                  {art && <Image source={art} style={styles.art} resizeMode="contain" />}
+                  <View style={styles.headerText}>
+                    <Text style={styles.name}>{pet.name}</Text>
+                    <Text style={styles.hearts} accessibilityLabel={stage.spoken}>
+                      {stage.hearts}
+                    </Text>
+                    <Text style={styles.note}>{touchGuideText(state.touchesLeft[pet.item_id])}</Text>
+                  </View>
+                </Pressable>
+                {isBuddy ? (
+                  <Text style={styles.text}>✓ いっしょにお風呂に入る子</Text>
+                ) : (
+                  <Button label="いっしょにお風呂に入る子にする" spokenPrefix={pet.name} onPress={() => choose(pet)} disabled={disabled} />
+                )}
+              </View>
+            );
+          })}
+        </>
+      )}
+    </>
+  );
+}
+
+/** 入浴の開始のボタン（塗りつぶし）より目立たせない、枠線のボタン */
+function Button({ label, spokenPrefix, onPress, disabled }: { label: string; spokenPrefix?: string; onPress: () => void; disabled: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={spokenPrefix ? `${spokenPrefix}、${label}` : label}
+      style={({ pressed }) => [styles.button, (pressed || disabled) && styles.dim]}
+    >
+      <Text style={[styles.text, styles.bold]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  text: { fontSize: 16, color: "#222" },
+  note: { fontSize: 14, color: "#555" },
+  bold: { fontWeight: "bold" },
+  card: { gap: 8, padding: 12, borderWidth: 1, borderColor: "#999", borderRadius: 12 },
+  cardChecked: { borderColor: "#222", backgroundColor: "#f6f3ef" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
+  headerText: { flex: 1 },
+  art: { width: 72, height: 72 },
+  name: { fontSize: 18, fontWeight: "bold", color: "#222" },
+  hearts: { fontSize: 20, color: "#c0392b" },
+  button: { alignItems: "center", justifyContent: "center", minHeight: 48, padding: 12, borderWidth: 1, borderColor: "#222", borderRadius: 8 },
+  dim: { opacity: 0.6 },
+});
