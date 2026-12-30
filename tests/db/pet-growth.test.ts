@@ -440,8 +440,8 @@ describe("レベルと節目", () => {
     expect((await pet(user))!.exp).toBe(400);
     const row = await breakMilestone(user);
     expect(row).toMatchObject({ item_id: YUNO, exp: 400, level: 9, milestone_cleared: 5 });
-    // 入浴 4 日分と、プレイヤーレベル 5 のごほうび 1,000（#318）
-    expect(await getCoinBalance(sql, user)).toBe(4000 + 1000 - 500);
+    // 入浴 4 日分と、プレイヤーレベル 5 のごほうび 1,000（#318）と、月のスタンプの 3 回目の 500【仮】（#342）
+    expect(await getCoinBalance(sql, user)).toBe(4000 + 1000 + 500 - 500);
     expect(await sql`select amount, reason, idempotency_key from public.coin_ledger where user_id = ${user} and amount < 0`).toEqual([
       { amount: -500, reason: "pet_milestone", idempotency_key: `pet_milestone:${YUNO}:5` },
     ]);
