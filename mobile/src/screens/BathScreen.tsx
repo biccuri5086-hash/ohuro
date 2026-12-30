@@ -49,7 +49,7 @@ function deviceTimeZone(): string {
   }
 }
 
-export function BathScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
+export function BathScreen({ supabase, session, onPlanChanged, onBathFinished }: { supabase: SupabaseClient; session: Session; onPlanChanged?: (plan: string | null) => Promise<void>; onBathFinished?: (finishedAt: string) => Promise<void> }) {
   const userId = session.user.id;
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -215,6 +215,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       if (error) return "保存できませんでした。もう一度お試しください。";
       setPlannedTime(time);
       setTimeInput(time);
+      void onPlanChanged?.(time);
       return reloadAfterWrite("予定時刻を保存しました。");
     });
 
@@ -224,6 +225,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       if (error) return "消せませんでした。もう一度お試しください。";
       setPlannedTime(null);
       setTimeInput("");
+      void onPlanChanged?.(null);
       return reloadAfterWrite("予定時刻を消しました。");
     });
 
@@ -261,6 +263,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       }
       const row = data as BathRecordRow;
       setRecords((prev) => prev.map((r) => (String(r.id) === String(row.id) ? row : r)));
+      if (row.finished_at) void onBathFinished?.(row.finished_at);
       finishedRecordId.current = String(row.id);
       return reloadAfterWrite("おふろから出たことを記録しました。");
     });

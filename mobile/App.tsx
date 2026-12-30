@@ -1,9 +1,12 @@
 import type { Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, AppState, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
 import { supabase } from "./src/auth/client";
 import { cleanUpLeftovers } from "./src/photo/leftovers";
+import { localDay } from "../src/lib/app/reminder-plan";
+import { SettingsScreen } from "./src/screens/SettingsScreen";
+import { updateReminders, type ReminderStatus } from "./src/shared/localReminders";
 import { BathScreen } from "./src/screens/BathScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { PetsScreen } from "./src/screens/PetsScreen";
@@ -12,7 +15,7 @@ import { ShopScreen } from "./src/screens/ShopScreen";
 
 // アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
 // ログイン後は「おふろ」（入浴の記録。最初に出す）・「お湯わらし」（育成と編成。Issue #288）・「お店」（家具をコインで買う。Issue #300）・「プロフィール」を切り替える。任意の写真チェック（Issue #136）の入口は「おふろ」の中にある。
-type Tab = "bath" | "pets" | "shop" | "profile";
+type Tab = "bath" | "pets" | "shop" | "profile" | "settings";
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
@@ -38,6 +41,27 @@ export default function App() {
     if (signedOut) void cleanUpLeftovers();
   }, [signedOut]);
 
+  const userId = session?.user.id ?? null;
+  const [reminderStatus, setReminderStatus] = useState<ReminderStatus | null>(null);
+  const refreshReminders = useCallback(async (enabled?: boolean, confirmedPlan?: string | null, completedDay?: string) => {
+    if (loading) return;
+    setReminderStatus(null);
+    setReminderStatus(await updateReminders(supabase, userId, enabled, confirmedPlan, completedDay));
+  }, [loading, userId]);
+
+  useEffect(() => {
+    void refreshReminders();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshReminders();
+    });
+    return () => subscription.remove();
+  }, [refreshReminders]);
+
+  async function logout() {
+    await refreshReminders(false);
+    await supabase?.auth.signOut({ scope: "local" });
+  }
+
   let body;
   if (!supabase) {
     body = (
@@ -62,15 +86,18 @@ export default function App() {
           <TabButton label="お湯わらし" selected={tab === "pets"} onPress={() => setTab("pets")} />
           <TabButton label="お店" selected={tab === "shop"} onPress={() => setTab("shop")} />
           <TabButton label="プロフィール" selected={tab === "profile"} onPress={() => setTab("profile")} />
+          <TabButton label="設定" selected={tab === "settings"} onPress={() => setTab("settings")} />
         </View>
         {tab === "bath" ? (
-          <BathScreen supabase={supabase} session={session} />
+          <BathScreen supabase={supabase} session={session} onPlanChanged={(plan) => refreshReminders(undefined, plan)} onBathFinished={(finishedAt) => refreshReminders(undefined, undefined, localDay(new Date(finishedAt)))} />
         ) : tab === "pets" ? (
           <PetsScreen key={session.user.id} supabase={supabase} session={session} />
         ) : tab === "shop" ? (
           <ShopScreen key={session.user.id} supabase={supabase} session={session} />
+        ) : tab === "settings" ? (
+          <SettingsScreen status={reminderStatus} onEnable={() => refreshReminders(true)} onDisable={() => refreshReminders(false)} onLogout={logout} />
         ) : (
-          <ProfileScreen supabase={supabase} session={session} />
+          <ProfileScreen supabase={supabase} session={session} beforeLogout={() => refreshReminders(false)} />
         )}
       </SafeAreaView>
     );
