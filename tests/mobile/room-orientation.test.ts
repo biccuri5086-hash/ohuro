@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { bindRoomOrientation } from "../../mobile/src/shared/roomOrientation";
+import { bindRoomOrientation } from "../../src/lib/game/room-orientation";
 
 it("起動・入室・復帰に向きを適用し、回転中に退室しても最後は縦になる", async () => {
   const queue = { current: Promise.resolve() };

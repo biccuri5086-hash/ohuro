@@ -1,7 +1,7 @@
 import { lockAsync, OrientationLock } from "expo-screen-orientation";
 import { useEffect, useRef } from "react";
 import { AppState, Platform } from "react-native";
-import { bindRoomOrientation } from "./roomOrientation";
+import { bindRoomOrientation } from "../../../src/lib/game/room-orientation";
 
 export function useRoomOrientation(inRoom: boolean) {
   const pending = useRef(Promise.resolve());
