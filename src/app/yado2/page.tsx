@@ -19,6 +19,7 @@ import { BattleDemo } from "@/components/lp2/battle/Battle";
 import { BATTLE_KEY, BG, CHAR, LOGO_WORDMARK, DIVIDER, DRESSING_ART, FLOW, FLOW_PLATFORM, PROP, STORY_TOWN, TOWEL_ART } from "@/components/lp2/assets";
 import { LP_LATER_NOTE, LP_SHOW_BATTLE } from "@/lib/lp-flags";
 import { getPublicSignupCount } from "@/server/waitlist/public-count";
+import { REWARD_LP_LINE } from "@/lib/waitlist/reward";
 import s from "./yado2.module.css";
 
 // 登録者数を約10分ごとに数え直す（仮。D-233-1）
@@ -322,6 +323,7 @@ export default async function Yado2Lp() {
               <CharacterImage id="asahigitsune" className="" sizes="34px" />
               <span>特典予定：無料10連＋あさひぎつね</span>
             </p>
+            <p className="signup-condition">{REWARD_LP_LINE}</p>
             <TrackedSignupForm />
           </div>
           <Milestones count={signupCount} />

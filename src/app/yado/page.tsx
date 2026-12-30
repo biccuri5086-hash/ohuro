@@ -18,6 +18,7 @@ import { BG, CHAR, PROP, LOGO_WORDMARK } from "@/components/lp2/assets";
 import { Ph } from "@/components/lp2/Ph";
 import { Portrait } from "@/components/lp2/battle/art";
 import { LP_LATER_NOTE, LP_SHOW_BATTLE } from "@/lib/lp-flags";
+import { REWARD_LP_LINE } from "@/lib/waitlist/reward";
 import s from "./yado.module.css";
 
 export const metadata: Metadata = {
@@ -515,6 +516,7 @@ export default function YadoLp() {
                 <Ph t="基本無料の予定。月額パス（590円の予定）と、限定衣装（500円〜の予定）は検討中。" />
               </li>
             </ul>
+            <p className="signup-condition">{REWARD_LP_LINE}</p>
             <TrackedSignupForm />
           </div>
           <details className={s.moreNote}>
