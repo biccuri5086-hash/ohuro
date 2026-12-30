@@ -303,14 +303,18 @@ describe("プライバシーポリシーの X の記載（URL が設定されて
     for (const x of ["", "http://x.com/ohuroquest", "https://example.com/a"]) {
       const html = await render(x);
       expect(html, x).not.toContain("X 社");
-      expect(html, x).not.toContain("5-3.");
+      expect(html, x).not.toContain("X（旧 Twitter）の公式アカウントへのリンク");
       expect(html, x).not.toContain("フォローする");
       expect(html, x).toContain("氏名・住所・電話番号・写真は取得しません。");
     }
   });
   it("URL を設定すると、X 社のサービスへ移ることと、X 社の規約・ポリシーの適用を記載する（LINE の章は出ない）", async () => {
     const html = await render(X_URL);
-    expect(html).toContain("5-3. X（旧 Twitter）の公式アカウントへのリンク");
+    // LINE を出さないときは、9 章の次の独立した章（10 章）。「改定」は 11 章
+    const t = html.replace(/<[^>]+>/g, ""); // 動的な章番号は、描画結果に区切りのコメントが入るため、タグを除いて見る
+    expect(t).toContain("10. X（旧 Twitter）の公式アカウントへのリンク");
+    expect(t).toContain("11. 改定");
+    expect(t).not.toContain("5-3.");
     expect(html).toContain("X 社（X Corp.）のサービスに移ります");
     expect(html).toContain("X 社の利用規約・プライバシーポリシーが適用されます");
     expect(html).toContain("フォロワー数など");
