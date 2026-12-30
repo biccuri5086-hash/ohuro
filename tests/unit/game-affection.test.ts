@@ -1,4 +1,5 @@
-// お湯わらしの好感度の設定値と段階の計算（Issue #334・D-329-1）。DB との一致は tests/db/pet-affection.test.ts
+// お湯わらしの好感度の設定値と段階の計算（Issue #334・D-329-1）と、段階ごとのごほうびとレベル上限（Issue #346・D-339-1）。
+// DB との一致は tests/db/pet-affection.test.ts・tests/db/affection-rewards.test.ts
 import { describe, expect, it } from "vitest";
 import {
   AFFECTION_BATH_POINTS,
@@ -7,7 +8,12 @@ import {
   AFFECTION_STAGE_THRESHOLDS,
   AFFECTION_TOUCH_DAILY_LIMIT,
   AFFECTION_TOUCH_POINTS,
+  AFFECTION_LEVEL_CAPS,
+  CALL_NAME_MAX_LENGTH,
+  affectionLevelCap,
   affectionStage,
+  affectionTitle,
+  affectionUnlocks,
 } from "@/lib/game/affection";
 
 describe("好感度の設定【仮】", () => {
@@ -62,5 +68,24 @@ describe("段階の計算", () => {
       expect(stage).toBeGreaterThanOrEqual(last);
       last = stage;
     }
+  });
+});
+
+describe("段階ごとのごほうびとレベル上限【仮】（Issue #346・D-339-1）", () => {
+  it("段階 1〜5 で Lv10・20・30・40・50。範囲の外は端の値", () => {
+    expect(AFFECTION_LEVEL_CAPS).toEqual([10, 20, 30, 40, 50]);
+    expect([0, 1, 2, 3, 4, 5, 6, 2.5].map(affectionLevelCap)).toEqual([10, 10, 20, 30, 40, 50, 50, 10]);
+  });
+
+  it("称号は段階 4「なかよし」・段階 5「いちばんのなかよし」。ボイスは段階 3・4、エモートは段階 3・5、名前のセリフは段階 2", () => {
+    expect([1, 2, 3, 4, 5].map(affectionTitle)).toEqual([null, null, null, "nakayoshi", "ichiban_nakayoshi"]);
+    expect([1, 2, 3, 4, 5].map(affectionUnlocks)).toEqual([
+      { voices: 0, emotes: 0, callNameLine: false },
+      { voices: 0, emotes: 0, callNameLine: true },
+      { voices: 1, emotes: 1, callNameLine: true },
+      { voices: 2, emotes: 1, callNameLine: true },
+      { voices: 2, emotes: 2, callNameLine: true },
+    ]);
+    expect(CALL_NAME_MAX_LENGTH).toBe(12);
   });
 });
