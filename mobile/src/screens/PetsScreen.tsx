@@ -111,6 +111,15 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   // 表示が古いかもしれない間は、コインを使う操作と編成の保存を止める
   const disabled = busy || loadFailed;
+  // 「なかよし」でなでるとコインが増えるため、ほかの表示に戻るときは残高と育成の状態を読み直す（Codex の指摘 PR #350）
+  const switchView = (next: "growth" | "party" | "affection") => {
+    if (view === "affection" && next !== "affection")
+      void run(async () => {
+        await load();
+        return null;
+      });
+    setView(next);
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -118,9 +127,9 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
         お湯わらし
       </Text>
       <View style={styles.views} accessibilityRole="tablist">
-        <ViewTab label="育成" selected={view === "growth"} onPress={() => setView("growth")} />
-        <ViewTab label="編成" selected={view === "party"} onPress={() => setView("party")} />
-        <ViewTab label="なかよし" selected={view === "affection"} onPress={() => setView("affection")} />
+        <ViewTab label="育成" selected={view === "growth"} onPress={() => switchView("growth")} />
+        <ViewTab label="編成" selected={view === "party"} onPress={() => switchView("party")} />
+        <ViewTab label="なかよし" selected={view === "affection"} onPress={() => switchView("affection")} />
       </View>
 
       {message && (
