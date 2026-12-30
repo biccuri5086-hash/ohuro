@@ -22,7 +22,7 @@ describe("DB の使い方", () => {
   });
 
   it("本人の表は user_id で絞り、費用・レベルを送らない", () => {
-    for (const table of ["user_pets", "user_pet_party"]) {
+    for (const table of ["user_pets", "user_pet_party", "user_materials"]) {
       expect(pets).toMatch(new RegExp(`\\.from\\("${table}"\\)\\s*\\.select\\([^)]*\\)\\s*\\.eq\\("user_id", userId\\)`));
     }
     const args = [...pets.matchAll(/\.rpc\("[a-z_]+", \{([^}]*)\}\)/g)].map((m) => m[1]!.trim());
@@ -38,6 +38,9 @@ describe("育成の画面", () => {
       "{growth.text}",
       "{awakeningText(pet)}",
       "{cost.text}",
+      "cost.materials?.map(",
+      "素材と ${formatCoins(growth.milestone.cost)} コインで Lv${growth.milestone.level} を超える",
+      "{ownedMaterialsText(state.materials)}",
       "コインで Lv${growth.milestone.level} を超える",
       "持っているコイン: {formatCoins(state.balance)}",
       "accessibilityLabel={`${pet.name}の絵`}",
