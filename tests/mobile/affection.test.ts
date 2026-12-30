@@ -15,13 +15,15 @@ const lib = read("src/lib/app/affection.ts");
 const code = (src: string) => src.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
 
 describe("DB の使い方", () => {
-  it("呼ぶ関数は 4 つだけで、表には直接書き込まない。好感度の量は送らない", () => {
+  it("呼ぶ関数は 7 つだけで、表には直接書き込まない。好感度の量は送らない（開いたもの・呼び名の 3 つは Issue #346）", () => {
     const rpcs = [...view.matchAll(/\.rpc\("([a-z_]+)"/g)].map((m) => m[1]);
-    expect(new Set(rpcs)).toEqual(new Set(["my_pet_affection", "my_affection_status", "touch_pet", "set_bath_buddy"]));
+    expect(new Set(rpcs)).toEqual(
+      new Set(["my_pet_affection", "my_affection_status", "touch_pet", "set_bath_buddy", "my_pet_affection_rewards", "my_call_name", "set_call_name"]),
+    );
     expect(view).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     expect(view).not.toMatch(/\.from\(/);
     const args = [...view.matchAll(/\.rpc\("[a-z_]+", \{([^}]*)\}\)/g)].map((m) => m[1]!.trim());
-    expect(args).toEqual(["p_item_id: pet.item_id", "p_item_id: pet.item_id"]);
+    expect(args).toEqual(["p_item_id: pet.item_id", "p_item_id: pet.item_id", "p_name: name"]);
   });
 
   it("好感度の数値（points）を読まない・出さない。設定値も読み込まない", () => {
@@ -71,5 +73,40 @@ describe("画面", () => {
 
   it("入浴の開始の前に、なかよしの操作を求めない", () => {
     expect(bath).not.toMatch(/touch_pet|set_bath_buddy|PetAffection/);
+  });
+});
+
+describe("段階ごとに開いたもの・呼び名（Issue #346・D-339-1）", () => {
+  it("称号・名前のセリフ・レベル上限・ボイスとエモートの「開いた／まだ」を、その子のカードに出す", () => {
+    expect(view).toContain("{rewards?.[pet.item_id] && <Rewards reward={rewards[pet.item_id]!} callName={callName ?? null} />}");
+    for (const part of ["titleText(reward.title)", "callNameLineText(reward, callName)", "{levelCapText(reward)}", "unlocksText(reward).map", "{UNLOCKS_NOTE_TEXT}"]) {
+      expect(view).toContain(part);
+    }
+  });
+
+  it("開いたものが読めないときは、その部分だけ出さない（なでる・選ぶは止めない）", () => {
+    expect(view).toContain("setRewards(unlocked.error ? null : parseAffectionRewards(unlocked.data));");
+    expect(view).toContain("const next = stages.error || status.error ? null : parseAffectionState(stages.data, status.data);");
+  });
+
+  it("呼び名は任意で、文字数の上限を出し、外部へ送らないことを知らせる。保存の後は読み直す", () => {
+    expect(view).toContain("呼び名（なくてもかまいません）");
+    expect(view).toContain("ほかのサービスへは送りません");
+    expect(view).toContain("{callNameLength(nameInput)} / {CALL_NAME_MAX_LENGTH} 文字");
+    expect(view).toMatch(/saveCallName\(nameInput, \(name\) => supabase\.rpc\("set_call_name", \{ p_name: name \}\), reloadName\)/);
+    expect(view).toContain('autoComplete="off"');
+  });
+
+  it("呼び名をログ・外部の通信に出さない", () => {
+    for (const src of [view, lib]) expect(code(src)).not.toMatch(/console\.|fetch\(|XMLHttpRequest|analytics|Sentry/);
+  });
+
+  it("育成の画面は、レベル上限を渡して、届いた子に節目のボタンを出さない", () => {
+    expect(pets).toContain("petGrowthView(pet, state.levelCaps?.[pet.item_id])");
+    expect(pets).toContain('supabase.rpc("my_pet_affection_rewards")');
+  });
+
+  it("入力欄の高さは 48 以上", () => {
+    expect(view).toMatch(/\binput: \{[^}]*minHeight: 48/);
   });
 });
