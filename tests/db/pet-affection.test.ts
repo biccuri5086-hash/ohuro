@@ -274,14 +274,15 @@ describe("なでる", () => {
     expect(await stages(user)).toEqual({ [YUNO]: 2 });
   });
 
-  it("持っていない子・空はなでられず、何も変わらない。なでても経験値・コインは変わらない", async () => {
+  it("持っていない子・空はなでられず、何も変わらない。なでても経験値は変わらない（コインは Issue #347 で 1 日 3 回まで付く。tests/db/touch-coins.test.ts）", async () => {
     const user = await newUser();
     await expect(touch(user, "pet_04")).rejects.toThrow(/pet not owned/);
     await expect(commitAsUser(user, (tx) => tx`select * from public.touch_pet(${null})`)).rejects.toThrow(/pet not owned/);
+    expect(await coinRows(user)).toHaveLength(0);
     await touch(user);
     expect(await points(user)).toEqual({ [YUNO]: 1 });
     expect(await expOf(user)).toEqual({ [YUNO]: 0 });
-    expect(await coinRows(user)).toHaveLength(0);
+    expect((await coinRows(user)).map((r) => r.reason)).toEqual(["pet_touch"]);
   });
 });
 
@@ -376,7 +377,7 @@ describe("最大（450【仮】）で止める", () => {
     await grant(user, "pet_01");
     await setPoints(user, YUNO, AFFECTION_MAX_POINTS - 1);
     expect(await touch(user)).toMatchObject({ accepted: true, stage: 5, touches_left: 4 });
-    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 4 });
+    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 4, coins: 0, coin_touches_left: 2 });
     expect(await touchesLeft(user)).toEqual({ [YUNO]: 4, pet_01: 5 });
     expect(await touch(user, "pet_01")).toMatchObject({ accepted: true, touches_left: 4 });
     expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS, pet_01: 1 });
@@ -395,7 +396,7 @@ describe("最大（450【仮】）で止める", () => {
     const user = await newUser();
     await setPoints(user, YUNO, AFFECTION_MAX_POINTS - 5);
     for (let i = 0; i < 5; i++) expect(await touch(user)).toMatchObject({ accepted: true });
-    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 0 });
+    expect(await touch(user)).toEqual({ accepted: false, reason: "max_reached", stage: 5, touches_left: 0, coins: 0, coin_touches_left: 0 });
     expect(await points(user)).toEqual({ [YUNO]: AFFECTION_MAX_POINTS });
   });
 
