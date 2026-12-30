@@ -7,6 +7,8 @@
 //    もらい終わっても責めない・焦らせない（「今のうち」「急いで」と言わない）
 //  - 段階ごとに開いたもの（称号・名前のセリフ・ボイスとエモートの「開いた／まだ」・レベル上限）は DB の my_pet_affection_rewards が決める（Issue #346・D-339-1）
 //  - 呼び名（お湯わらしが呼んでくれる、利用者の名前）は任意。DB の set_call_name だけで書き、外部のサービスへは送らない
+//  - なでたときのハート（Issue #353。表示だけ）: 好感度が実際に上がったとき（DB が accepted を返したとき）だけ出す。
+//    最大の子（max_reached。コインだけ）・その子の 1 日の上限・持っていない子・通信エラーでは出さない。好感度の量・回数は変えない
 import {
   AFFECTION_EMOTE_STAGES,
   AFFECTION_LEVEL_CAPS,
@@ -90,6 +92,9 @@ export function affectionStageView(stage: number | undefined): { hearts: string;
   };
 }
 
+/** なでたときに出るハートの、出ている長さ（ミリ秒）【仮】。この間に上へふわっと動いて消える（動きを減らす設定では動かさずに出して消す） */
+export const TOUCH_HEART_DURATION_MS = 1000;
+
 /** なでるの案内（画面の上に 1 つ）。回数の上限は 1 体ごとに数える。好感度の量は出さない */
 export const TOUCH_GUIDE_TEXT = "絵をタップすると、なでてあげられます。なでる回数は、1 体ずつ数えます。";
 
@@ -150,13 +155,15 @@ const STALE = "いまの状態を読み込めませんでした。「読み直�
 
 /**
  * なでる操作。DB の返した結果（増えたか・上限か・段階）で文を決め、その後に状態を読み直す。
- * 通信エラーのときは、届いたか分からないので「増えた」とも「増えなかった」とも言わない
+ * 通信エラーのときは、届いたか分からないので「増えた」とも「増えなかった」とも言わない。
+ * onHeart は、好感度が実際に上がったとき（accepted が真）だけ呼ぶ（画面がハートを出す。Issue #353）
  */
 export async function touchPet(
   name: string,
   before: number | undefined,
   call: () => PromiseLike<{ data?: unknown; error: CallResult["error"] }>,
   reload: () => Promise<AffectionState | null>,
+  onHeart?: () => void,
 ): Promise<string> {
   const { data, error } = await settle(call);
   const state = await reload();
@@ -168,10 +175,12 @@ export async function touchPet(
         : `${name}は、今日はもう満足そうです。また明日も、なでてあげてください。`
       : before !== undefined && result.stage > before
         ? `${name}をなでました。なかよし度のハートが 1 つ増えました。`
-        : `${name}をなでました。うれしそうです。`;
+        : `${name}をなでました。なかよし度が少し上がりました。`;
     // コインは、受け付けられたときと、好感度が最大の子をなでたとき（D-347-1）だけ付く。その子の上限（daily_limit）では出さない
     const coinable = result.accepted || result.reason === "max_reached";
     const withCoins = coinable ? `${message}${touchCoinText(result.coins, result.coin_touches_left)}` : message;
+    // ハートは好感度が上がったときだけ（max_reached はコインだけなので出さない）
+    if (result.accepted === true) onHeart?.();
     return state ? withCoins : `${withCoins}${STALE}`;
   }
   const known = error && affectionErrorMessage(error.message);

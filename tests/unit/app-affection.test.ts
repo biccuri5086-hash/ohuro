@@ -10,6 +10,7 @@ import {
   touchCoinGuideText,
   touchCoinText,
   touchGuideText,
+  TOUCH_HEART_DURATION_MS,
   touchPet,
   type AffectionState,
 } from "@/lib/app/affection";
@@ -93,9 +94,9 @@ describe("段階の表示（数値は出さない）", () => {
 describe("なでる操作", () => {
   const reloadTo = (state: AffectionState | null) => async () => state;
 
-  it("増えたら、段階が上がったときだけハートが増えたと伝える", async () => {
+  it("増えたら、段階が上がらないときは「少し上がりました」、段階が上がったときだけハートが増えたと伝える（Issue #353）", async () => {
     const accepted = (stage: number) => async () => ({ data: [{ accepted: true, reason: null, stage, touches_left: 4 }], error: null });
-    expect(await touchPet("ゆのすけ", 1, accepted(1), reloadTo(stateOf()))).toBe("ゆのすけをなでました。うれしそうです。");
+    expect(await touchPet("ゆのすけ", 1, accepted(1), reloadTo(stateOf()))).toBe("ゆのすけをなでました。なかよし度が少し上がりました。");
     expect(await touchPet("ゆのすけ", 1, accepted(2), reloadTo(stateOf()))).toBe("ゆのすけをなでました。なかよし度のハートが 1 つ増えました。");
   });
 
@@ -146,7 +147,7 @@ describe("なでるのコイン（Issue #347・D-337-3）", () => {
 
   it("付いたときは「コイン +10」と今日あと何回を添える。最後の 1 回はおしまいと伝える", async () => {
     expect(await touchPet("ゆのすけ", 1, accepted(10, 2), reloadTo(stateOf()))).toBe(
-      "ゆのすけをなでました。うれしそうです。コイン +10（今日はあと 2 回もらえます）。",
+      "ゆのすけをなでました。なかよし度が少し上がりました。コイン +10（今日はあと 2 回もらえます）。",
     );
     expect(await touchPet("ゆのすけ", 1, accepted(10, 0, 2), reloadTo(stateOf()))).toBe(
       "ゆのすけをなでました。なかよし度のハートが 1 つ増えました。コイン +10（今日のなでるのコインは、これでおしまいです）。",
@@ -154,7 +155,7 @@ describe("なでるのコイン（Issue #347・D-337-3）", () => {
   });
 
   it("4 回目から（コインが付かない）は、今までどおりの文だけ。コインには触れない", async () => {
-    expect(await touchPet("ゆのすけ", 1, accepted(0, 0), reloadTo(stateOf()))).toBe("ゆのすけをなでました。うれしそうです。");
+    expect(await touchPet("ゆのすけ", 1, accepted(0, 0), reloadTo(stateOf()))).toBe("ゆのすけをなでました。なかよし度が少し上がりました。");
   });
 
   it("その子の 1 日の上限（daily_limit）では、コインを出さない", async () => {
@@ -225,5 +226,53 @@ describe("いっしょにお風呂に入る子を選ぶ", () => {
     expect(await saveBuddy("pet_01", "りゅうせい", async () => ({ error: { message: "pet not owned" } }), async () => stateOf())).toBe(
       "このお湯わらしは見つかりませんでした。",
     );
+  });
+});
+
+describe("なでたときのハート（Issue #353。表示だけ）", () => {
+  const reloadTo = (state: AffectionState | null) => async () => state;
+  /** touchPet を呼び、文と、ハートを出す合図（onHeart）を呼んだ回数を返す */
+  const touchWithHeart = async (before: number, call: () => PromiseLike<{ data?: unknown; error: { message?: string } | null }>, state: AffectionState | null = stateOf()) => {
+    let hearts = 0;
+    const text = await touchPet("ゆのすけ", before, call, reloadTo(state), () => {
+      hearts += 1;
+    });
+    return { text, hearts };
+  };
+  const result = (over: Record<string, unknown>) => async () => ({ data: [{ accepted: true, reason: null, stage: 1, touches_left: 4, ...over }], error: null });
+
+  it("好感度が上がったとき（段階が上がらない・上がった・コインが付いた・読み直せなかった）は、1 回だけハートを出す", async () => {
+    expect(await touchWithHeart(1, result({}))).toEqual({ text: "ゆのすけをなでました。なかよし度が少し上がりました。", hearts: 1 });
+    expect(await touchWithHeart(1, result({ stage: 2 }))).toEqual({ text: "ゆのすけをなでました。なかよし度のハートが 1 つ増えました。", hearts: 1 });
+    expect(await touchWithHeart(1, result({ coins: 10, coin_touches_left: 2 }))).toEqual({
+      text: "ゆのすけをなでました。なかよし度が少し上がりました。コイン +10（今日はあと 2 回もらえます）。",
+      hearts: 1,
+    });
+    expect((await touchWithHeart(1, result({}), null)).hearts).toBe(1);
+  });
+
+  it("好感度が最大の子（max_reached。コインだけ付く）・その子の 1 日の上限・持っていない子・通信エラーでは出さない", async () => {
+    const max = await touchWithHeart(5, result({ accepted: false, reason: "max_reached", stage: 5, coins: 10, coin_touches_left: 2 }));
+    expect(max).toEqual({ text: "ゆのすけとは、もういちばんのなかよしです。コイン +10（今日はあと 2 回もらえます）。", hearts: 0 });
+    const limit = await touchWithHeart(1, result({ accepted: false, reason: "daily_limit", touches_left: 0 }));
+    expect(limit.hearts).toBe(0);
+    expect((await touchWithHeart(1, async () => ({ data: null, error: { message: "pet not owned" } }))).hearts).toBe(0);
+    expect((await touchWithHeart(1, NETWORK)).hearts).toBe(0);
+    // accepted が真偽値でない（読めない）ときも出さない
+    expect((await touchWithHeart(1, result({ accepted: "true" }))).hearts).toBe(0);
+  });
+
+  it("onHeart を渡さなくても、今までどおり文だけ返す", async () => {
+    expect(await touchPet("ゆのすけ", 1, result({}), reloadTo(stateOf()))).toBe("ゆのすけをなでました。なかよし度が少し上がりました。");
+  });
+
+  it("ハートの出ている長さは約 1 秒【仮】で、設定値として分けてある", () => {
+    expect(TOUCH_HEART_DURATION_MS).toBe(1000);
+  });
+
+  it("文に、好感度の数値・効果の断定・責める言い方が無い", async () => {
+    const { text } = await touchWithHeart(1, result({}));
+    expect(text).not.toMatch(/[0-9０-９]/);
+    for (const word of ["下が", "減", "科学的", "必ず", "サボ", "残念"]) expect(text).not.toContain(word);
   });
 });
