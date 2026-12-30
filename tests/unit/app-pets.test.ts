@@ -6,6 +6,8 @@ import {
   breakMilestone,
   earnedExpMessage,
   milestoneCostView,
+  ownedMaterials,
+  ownedMaterialsText,
   partySelectionView,
   petErrorMessage,
   petGrowthView,
@@ -23,6 +25,7 @@ const stateOf = (over: Partial<PetsState> = {}): PetsState => ({
   party: ["pet_yunosuke"],
   partyChosen: false,
   balance: 0,
+  materials: { yunohana: 0, yudama: 0, yunokessho: 0 },
   ...over,
 });
 const ok = async () => ({ error: null });
@@ -39,7 +42,7 @@ describe("育成の表示（#288）", () => {
     expect(petGrowthView({ ...yuno, exp: 200, level: 5 })).toEqual({
       ratio: 1,
       text: "Lv5 の節目です。超えると、Lv6 に進めるようになります。",
-      milestone: { level: 5, cost: 500 },
+      milestone: { level: 5, cost: 500, materials: [] },
     });
     expect(petGrowthView({ ...yuno, exp: 300, level: 5 }).text).toContain("Lv7 になります");
   });
@@ -51,12 +54,37 @@ describe("育成の表示（#288）", () => {
     });
   });
 
-  it("素材が要る節目（Lv10 から）では、要る素材と準備中を伝え、コインだけで超える操作を出さない（#309）", () => {
+  it("素材が要る節目（Lv10 から）では、要る素材と数を付けて超える操作を出す（#309）", () => {
     const view = petGrowthView({ ...yuno, exp: 900, level: 10, milestone_cleared: 5 });
-    expect(view.text).toContain("1,000 コインと、素材（湯の花 5 個）が要ります");
-    expect(view.text).toContain("準備中です");
-    expect(view.milestone).toBeNull();
-    expect(petGrowthView({ ...yuno, exp: 20_000, level: 70, milestone_cleared: 65 }).text).toContain("湯の花 250 個・湯玉 75 個・湯の結晶 18 個");
+    expect(view.text).toContain("Lv10 の節目です。超えると");
+    expect(view.milestone).toEqual({ level: 10, cost: 1000, materials: [{ id: "yunohana", name: "湯の花", need: 5 }] });
+    expect(petGrowthView({ ...yuno, exp: 20_000, level: 70, milestone_cleared: 65 }).milestone?.materials.map((m) => [m.name, m.need])).toEqual([
+      ["湯の花", 250], ["湯玉", 75], ["湯の結晶", 18],
+    ]);
+    expect(petGrowthView({ ...yuno, exp: 20_000, level: 95, milestone_cleared: 90 }).milestone?.level).toBe(95);
+  });
+
+  it("素材は要る数・持っている数・足りない数を出し、足りない・読めないときは押せない（#309）", () => {
+    const needs = [{ id: "yunohana" as const, name: "湯の花", need: 75 }, { id: "yudama" as const, name: "湯玉", need: 10 }];
+    expect(milestoneCostView(4000, 9000, needs, { yunohana: 20, yudama: 10 })).toMatchObject({
+      canPay: false,
+      materials: [
+        "湯の花 75 個を使います。持っている数は 20 個です（あと 55 個足りません）。",
+        "湯玉 10 個を使います。持っている数は 10 個です。",
+      ],
+    });
+    expect(milestoneCostView(4000, 9000, needs, { yunohana: 75, yudama: 10 }).canPay).toBe(true);
+    expect(milestoneCostView(4000, 3999, needs, { yunohana: 75, yudama: 10 }).canPay).toBe(false);
+    const unknown = milestoneCostView(4000, 9000, needs, null);
+    expect(unknown.canPay).toBe(false);
+    expect(unknown.materials?.join("")).not.toMatch(/持っている数は 0/);
+  });
+
+  it("持っている素材の数は本人の行から作り、行が無ければ 0、読めなければ数を出さない（#309）", () => {
+    expect(ownedMaterials([{ material_id: "yudama", quantity: 4 }])).toEqual({ yunohana: 0, yudama: 4, yunokessho: 0 });
+    expect(ownedMaterials([{ material_id: "yudama", quantity: null }])).toBeNull();
+    expect(ownedMaterialsText(ownedMaterials([]))).toBe("持っている素材: 湯の花 0 個・湯玉 0 個・湯の結晶 0 個");
+    expect(ownedMaterialsText(null)).toBe("持っている素材: 読み込めませんでした");
   });
 
   it("Lv11 からは要る経験値が増え、Lv100 は最高のレベルと伝える（#309）", () => {

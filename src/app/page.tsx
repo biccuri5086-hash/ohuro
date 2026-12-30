@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import gacha from "@/assets/props/gacha.webp";
 import { CharacterImage, type CharacterId } from "@/components/lp/Characters";
 import { FurnitureImage, type FurnitureId } from "@/components/lp/Furniture";
+import { REWARD_LP_LINE } from "@/lib/waitlist/reward";
 import { CoinIcon, PhoneIcon, TowelIcon } from "@/components/lp/Illustrations";
 import { NorenIntro } from "@/components/lp/NorenIntro";
 import { isLineAddFriendEnabled } from "@/lib/line/config";
@@ -363,6 +364,7 @@ export default function Home() {
           特典の内容は変更する場合があります。{BONUS_EMAIL_STOP_NOTE}
         </p>
 
+        <p className="signup-condition">{REWARD_LP_LINE}</p>
         <TrackedSignupForm />
       </section>
 

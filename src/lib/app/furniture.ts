@@ -13,10 +13,12 @@ export type ShopItem = {
   price: number;
   limit: number;
   owned: number;
+  /** 買うのに必要なプレイヤーレベル */
+  requiredPlayerLevel: number;
 };
 
 /** 画面が DB から読んだ状態。balance は読めなかったときだけ null（0 と取り違えない） */
-export type ShopState = { items: ShopItem[]; balance: number | null };
+export type ShopState = { items: ShopItem[]; balance: number | null; playerLevel: number | null };
 
 /** 買う操作 1 回分。やり直しでもキーと「送る前に持っていた数」を変えない */
 export type PurchaseAttempt = {
@@ -35,9 +37,16 @@ function gradeLabel(grade: unknown): string {
   return typeof grade === "string" && grade in FURNITURE_GRADES ? FURNITURE_GRADES[grade as keyof typeof FURNITURE_GRADES].label : "不明";
 }
 
-/** 一覧の行と所持品の行から、お店の品を作る。値段か買える数が読めない行があれば null（でたらめな数を出さず、読み込みの失敗として扱う） */
+/** 一覧の行と所持品の行から、お店の品を作る。値段・買える数・必要なレベルが読めない行があれば null（でたらめな数を出さず、読み込みの失敗として扱う） */
 export function shopItems(
-  rows: readonly { item_id: unknown; name: unknown; grade: unknown; price: unknown; purchase_limit: unknown }[],
+  rows: readonly {
+    item_id: unknown;
+    name: unknown;
+    grade: unknown;
+    price: unknown;
+    purchase_limit: unknown;
+    required_player_level: unknown;
+  }[],
   ownedRows: readonly { item_id: unknown }[],
 ): ShopItem[] | null {
   const owned = new Map<string, number>();
@@ -46,16 +55,24 @@ export function shopItems(
   for (const row of rows) {
     const price = parseCoinValue(row.price);
     const limit = parseCoinValue(row.purchase_limit);
-    if (price === null || limit === null) return null;
+    const requiredPlayerLevel = parseCoinValue(row.required_player_level);
+    if (price === null || limit === null || requiredPlayerLevel === null) return null;
     const id = String(row.item_id);
-    items.push({ id, name: String(row.name), gradeLabel: gradeLabel(row.grade), price, limit, owned: owned.get(id) ?? 0 });
+    items.push({ id, name: String(row.name), gradeLabel: gradeLabel(row.grade), price, limit, owned: owned.get(id) ?? 0, requiredPlayerLevel });
   }
   return items;
 }
 
 /** 「買う」を押せるか。押せないときは理由（null なら押せる） */
-export function cannotBuyReason(item: ShopItem, balance: number | null): string | null {
+export function cannotBuyReason(item: ShopItem, balance: number | null, playerLevel: number | null): string | null {
   if (item.owned >= item.limit) return `買えるのは ${item.limit} 個までです。もう ${item.owned} 個持っています。`;
+  // レベル 1 で買える物は、レベルが読めなくても買える
+  if (item.requiredPlayerLevel > 1) {
+    if (playerLevel === null) return "プレイヤーレベルを読み込めていないので、いまは買えません。";
+    if (playerLevel < item.requiredPlayerLevel) {
+      return `プレイヤーレベル ${item.requiredPlayerLevel} から買えます。いまは ${playerLevel} です。`;
+    }
+  }
   if (balance === null) return "持っているコインを読み込めていないので、いまは買えません。";
   if (balance < item.price) return `コインが ${formatCoins(item.price - balance)} 足りないので、いまは買えません。`;
   return null;

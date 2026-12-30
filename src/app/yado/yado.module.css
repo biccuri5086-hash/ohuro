@@ -870,6 +870,28 @@
   color: var(--ai);
 }
 
+/* 冒険・バトルの説明への注記（D-323-7。Issue #327） */
+.laterNote {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.beat .laterNote {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  max-width: 88%;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(35, 20, 60, 0.6);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .cutThumbs {
   display: flex;
   gap: 4px;

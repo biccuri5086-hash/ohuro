@@ -41,7 +41,7 @@ flowchart LR
 | 端末 → サーバー | クライアントから届く値は信頼しない。コイン数・抽選結果・付与アイテムは受け取らない。入浴のコインは、完了を記録する DB の関数 `record_bath_finish` の中で付ける（Issue #271） |
 | 画像 | 端末外に出さない。サーバーに送るのは「判定結果・時刻・モデルの版」等の最小限のメタデータのみ（DATA_HANDLING.md） |
 | サーバー → DB | 原則ユーザー JWT で RLS を通す。`service_role` はサーバー専用モジュールでのみ使い、必要性を DECISIONS.md に記録 |
-| 報酬・ガチャ | DB 関数または `src/server/` 内の単一トランザクションで、冪等キー付きで確定する。入浴のコインは、アプリがユーザー JWT で呼ぶ DB 関数 `record_bath_finish` の中で、完了の記録と同時に確定する（Issue #271）。編成の子の経験値・ゆのすけの凸も同じトランザクションで確定し、節目のコインの消費は、同じくユーザー JWT で呼ぶ DB 関数 `break_pet_milestone` で確定する（Issue #288）。家具の購入は、同じくユーザー JWT で呼ぶ DB 関数 `purchase_furniture` で、消費と所持品の追加を同時に確定する（Issue #300）。強化素材の購入（`purchase_material`）も同じ形で、プレイヤーの経験値は `record_bath_finish` の中で付く。節目では、コインと素材を同時に減らす（Issue #309） |
+| 報酬・ガチャ | DB 関数または `src/server/` 内の単一トランザクションで、冪等キー付きで確定する。入浴のコインは、アプリがユーザー JWT で呼ぶ DB 関数 `record_bath_finish` の中で、完了の記録と同時に確定する（Issue #271）。編成の子の経験値・ゆのすけの凸も同じトランザクションで確定し、節目のコインの消費は、同じくユーザー JWT で呼ぶ DB 関数 `break_pet_milestone` で確定する（Issue #288）。家具の購入は、同じくユーザー JWT で呼ぶ DB 関数 `purchase_furniture` で、消費と所持品の追加を同時に確定する（Issue #300）。強化素材の購入（`purchase_material`）も同じ形で、プレイヤーの経験値は `record_bath_finish` の中で付き、上がったレベルのごほうび（コイン・湯の花）も同じトランザクションで渡す（Issue #318）。節目では、コインと素材を同時に減らす（Issue #309） |
 
 ### 事前登録（Gate 0）の構成（D-011）
 - 事前登録データは `waitlist` スキーマに置き、Supabase の Data API（PostgREST）には公開しない。`anon` / `authenticated` には権限を与えず、
@@ -65,6 +65,7 @@ flowchart LR
 - 端末内画像認識の方式・モデル（Gate 1）
 - サーバー処理を Next.js と Supabase DB 関数 / Edge Functions のどちらに置くか（Gate 2）
 - ホスティング先・環境分離（OPEN-7）
+- プッシュ通知（入浴の予定のお知らせ）の構成: MVP に入れることは決まった（D-323-2）。構成は、通知の Draft PR #199 の扱いと内容が確定してから書く（推測では書かない。D-323-2 の保留）
 
 ## 2. 環境分離
 

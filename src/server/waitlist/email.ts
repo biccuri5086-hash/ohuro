@@ -1,5 +1,6 @@
 import "server-only";
 import { CONFIRMATION_SUBJECT } from "@/lib/waitlist/confirmation-mail";
+import { REWARD_MAIL_LINE } from "@/lib/waitlist/reward";
 
 export type ConfirmationEmailInput = { to: string; confirmUrl: string; unsubscribeUrl: string; oneClickUrl: string };
 
@@ -23,6 +24,8 @@ export function buildConfirmationEmail(confirmUrl: string, unsubscribeUrl: strin
     "登録を完了するには、24時間以内に次のリンクを開き、確認ボタンを押してください。",
     confirmUrl,
     "",
+    REWARD_MAIL_LINE,
+    "",
     "このメールに心当たりがない場合は、何もしないでください。確認されない登録は完了しません。",
     "",
     "おふろクエストは開発中のサービスです。公開は2027年春ごろの予定です（変わる場合があります）。",
@@ -37,6 +40,7 @@ export function buildConfirmationEmail(confirmUrl: string, unsubscribeUrl: strin
   const html = `<!doctype html><html lang="ja"><body style="font-family:sans-serif;line-height:1.7">
 <p>おふろクエストの事前登録（リリース情報の受け取り）を受け付けました。</p>
 <p>登録を完了するには、24時間以内に次のボタンから確認ページを開き、確認ボタンを押してください。</p>
+<p>${REWARD_MAIL_LINE}</p>
 <p><a href="${esc(confirmUrl)}" style="display:inline-block;padding:12px 20px;background:#2b7bb9;color:#fff;border-radius:8px;text-decoration:none">確認ページを開く</a></p>
 <p style="font-size:12px;color:#555">ボタンが開けない場合: ${esc(confirmUrl)}</p>
 <p>このメールに心当たりがない場合は、何もしないでください。確認されない登録は完了しません。</p>

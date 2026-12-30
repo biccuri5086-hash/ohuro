@@ -59,7 +59,7 @@
   入浴のコインと経験値の量は遅延時間・予定・写真チェックの結果で変わらない（先延ばしで得をしない）。写真チェックに通っていれば、撮影ボーナスが別の行で付く（Issue #284）。
 - 完了は自己申告なので、開始してすぐ完了を押してもコインと経験値は付く（最短の時間を置くかは未定。Issue #271 の保留）。付くのは 1 日 1 回分まで。
 
-### 3.3 アイテム・所持品・ペットの共通育成レベル（Issue #163・D-034）
+### 3.3 アイテム・所持品・ペットの共通育成レベル（Issue #163 の承認）
 
 - テーブル `public.items`（マスタ）・`public.user_items`（所持品）・`public.pet_levels`（共通育成レベル）は RLS を有効にして強制する。
   利用者に与える権限は読み取りだけ。マスタはログインした全員、所持品とレベルは本人だけが読める。anon には何も与えない。
@@ -70,7 +70,7 @@
 - `pet_levels`・`ensure_pet_level` は今後使わない（Issue #288。レベルはお湯わらしごと。3.6）。表と関数は残している。
 - `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出す処理（コイン #162・ガチャ #164）は別 Issue。
 
-### 3.4 コイン台帳（Issue #162・D-034）
+### 3.4 コイン台帳（Issue #162 の承認）
 
 - テーブル `public.coin_ledger` は RLS を有効にして強制する。利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
 - 台帳への消費の行は、ガチャ（`draw_gacha`。3.5）・節目（`break_pet_milestone`。3.6）・家具の購入（`purchase_furniture`。3.7）・素材の購入（`purchase_material`。3.8）の関数だけが作る。
@@ -85,7 +85,7 @@
   量は DB の関数 `bath_photo_bonus_coin_reward` で決め、冪等キーは日付ごと（`photo_bonus:<日付>`）で、入浴のコインと同じく 1 日 1 回まで。
 - `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。入浴の完了での付与は DB の中で行うので、このキーを使わない。
 
-### 3.5 無料ガチャ（Issue #164・D-034）
+### 3.5 無料ガチャ（Issue #164 の承認）
 
 - テーブル `public.gacha_pool`（排出の表）と `public.gacha_draws`（履歴）は RLS を有効にして強制する。利用者に与える権限は読み取りだけ。履歴は本人の行だけが読める。排出の表はログインした全員が読める（排出率を隠さない）。anon には何も与えない。
 - 抽選はサーバー専用の関数 `draw_gacha`（`SECURITY DEFINER`・`search_path` 固定）だけで行い、実行権限は `service_role` だけ。利用者・anon は呼べない（禁止事項 10）。乱数も DB の中（`gen_random_uuid`）で作り、クライアントからは何も受け取らない。消費量は呼び出す側（`src/server/game/gacha.ts`。`import "server-only"`）が設定値【仮】から決める。
@@ -117,9 +117,9 @@
   枠は主キーで 1 回しか使えないので、同時に書き込んでも大 6 個・小 20 個を超えない。
 - グレードごとに必要なプレイヤーレベル（`furniture_grades.required_player_level`【仮】）があり、`purchase_furniture` が DB のレベル（3.8）で確かめる（Issue #309）。
 
-### 3.8 プレイヤーレベル・強化素材（Issue #309）
+### 3.8 プレイヤーレベル・強化素材（Issue #309・#318）
 
-- 本人の行だけが読めるテーブル: `public.player_exp_ledger`（プレイヤーの経験値の履歴）・`public.material_ledger`（素材の増減の履歴）・`public.user_materials`（持っている数）・`public.material_purchases`（購入の履歴）。
+- 本人の行だけが読めるテーブル: `public.player_exp_ledger`（プレイヤーの経験値の履歴）・`public.material_ledger`（素材の増減の履歴）・`public.user_materials`（持っている数）・`public.material_purchases`（購入の履歴）・`public.player_level_rewards`（レベルのごほうびの台帳）。
   ログインした全員が読める設定: `public.materials`・`public.material_shop_items`・`public.pet_milestones`・`public.pet_milestone_materials`。
   どれも RLS を有効にして強制し、利用者に与える権限は読み取りだけ。anon には何も与えない。
 - 利用者が呼べる関数は `my_player_level`・`my_material_shop`（読むだけ）と `purchase_material` の 3 つ。`SECURITY DEFINER`・`search_path` 固定で、`auth.uid()` の本人だけを扱う。
@@ -127,6 +127,25 @@
 - 1 日の上限・レベル・残高の確認は、台帳と同じ advisory lock の中で行う。同じ冪等キーの再送は最初の結果を返す。台帳には `material:`（コイン）・`shop:`（素材）を頭に付けて記録する。
 - 持っている素材の数は `material_ledger` のトリガーだけが動かし、負になる行は CHECK 制約が拒否する（どの経路から書いても同じ）。
 - プレイヤーの経験値は正の行だけで、`record_bath_finish` の中で、完了した入浴の日ごとに 1 行だけ付く。
+- レベルのごほうび（コイン・湯の花。量は `player_level_reward`【仮】）は、`record_bath_finish` の中で `grant_player_level_rewards` が渡す（Issue #318・D-316-1）。
+  利用者・anon はこの関数を呼べず、アプリはレベルも量も送らない。1 レベル 1 回は `player_level_rewards` の主キー（利用者・レベル）と台帳の冪等キー
+  （`level_reward:<レベル>`）で守り、台帳と同じ advisory lock で直列にする。コインは `award_coins` を通し、理由 `level_reward` で、入浴のコインの 1 日の上限とは別。
+  途中で失敗したら、完了の記録ごと巻き戻る。
+
+### 3.9 プッシュ通知（未記載）
+
+- MVP に入れることは決まった（D-323-2）。通知の送信の権限・トークンの扱いは、通知の Draft PR #199 の扱いと内容が確定してから書く（推測では書かない。D-323-2 の保留）。
+
+### 3.10 お湯わらしの好感度（なかよし度）（Issue #334・D-329-1）
+
+- テーブル `public.pet_affection`（お湯わらしごとの累計の好感度）・`public.pet_affection_ledger`（増えた記録）・`public.user_bath_buddy`（選んだ「いっしょにお風呂に入る子」）は RLS を有効にして強制する。
+  利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
+- 利用者（authenticated）が呼べる関数は `my_pet_affection`（お湯わらしごとの段階と、今日その子をあと何回なでられるかを返す。好感度の値は返さない）・`my_affection_status`（いっしょにお風呂に入る子と、選んだかどうか）・`set_bath_buddy`（持っている子から選ぶ）・`touch_pet`（なでる）の 4 つだけ。
+  `SECURITY DEFINER`・`search_path` 固定で、`auth.uid()` の本人の行だけを扱う。好感度の量・回数・段階は受け取らず、DB の設定（`pet_affection_settings`【仮】）から決める。付与（`award_bath_affection`・`add_pet_affection`）と内部の関数は、利用者・anon は呼べない。
+- 入浴の好感度は `record_bath_finish` の中でだけ付く。冪等キーは入浴のコインと同じく日付ごと（`bath_finish:<日付>`）で、同じ日の 2 件目の前に選び直しても増えない。途中で失敗したら、完了の記録ごと巻き戻る。
+- なでるの 1 日の上限はお湯わらし 1 体ごと（相談役の指示 2026-12-29。ある子が上限に届いても、ほかの子はなでられる）。（利用者・お湯わらし・日付）ごとに台帳と同じ advisory lock の中で数え、冪等キー（`pet_touch:<お湯わらし>:<日付>:<何回目>`）の一意制約でも守る。その子が上限なら何も書かずに `daily_limit` を返す。
+- 好感度は減らない。量が 1 以上の行だけを CHECK 制約で許し、累計を減らす更新はトリガー（`pet_affection_never_decreases`）が拒否する（どの経路から書いても同じ）。
+- 累計は最大の段階の値（`pet_affection_max_points`。設定の配列の最後、いまは 450【仮】）で止める。付与の関数は超える分を加えず、最大なら記録も書かない（入浴の完了は失敗させない。なでるは `max_reached` を返し、回数を使わない）。最大を超える書き込みはトリガー（`pet_affection_within_max`）が拒否する。
 
 ## 4. 秘密情報の扱い
 
