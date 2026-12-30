@@ -20,3 +20,9 @@ export const COIN_REASON_PHOTO_BONUS = "photo_bonus";
  * DB の関数 public.bath_on_time_bonus_settings の 1 か所だけで決め、ここには写さない。判定と付与は public.record_bath_finish の中で DB が行う
  */
 export const COIN_REASON_ON_TIME_BONUS = "on_time_bonus";
+
+/**
+ * 台帳の理由「なでるのコイン」（Issue #343・D-337-3）。量（1 回 10【仮】）と、コインが付く回数（全部のお湯わらしを合わせて 1 日 3 回【仮】）は
+ * DB の関数 public.pet_touch_coin_settings の 1 か所だけで決め、ここには写さない。回数の確認と付与は public.touch_pet の中で DB が行う
+ */
+export const COIN_REASON_PET_TOUCH = "pet_touch";
