@@ -24,7 +24,7 @@ export function affectionStage(points: number): number {
 
 // なでるのコイン（Issue #347。DECISIONS.md D-337-3）。数値はすべて【仮】。
 // 付けて確定するのは DB の touch_pet（public.pet_touch_coin_settings）で、ここは表示用の写し。一致は tests/db/touch-coins.test.ts で確かめる。
-// 好感度の量・回数（上の値）は変えない。コインは、なでるが受け付けられたとき（好感度が上がったとき）だけ付く
+// 好感度の量・回数（上の値）は変えない。コインは、なでるが受け付けられたとき（好感度が上がったとき）と、好感度が最大の子をなでたとき（D-347-1）に付く
 
 /** なでる 1 回で付くコイン【仮】 */
 export const TOUCH_COIN_REWARD = 10;
@@ -32,3 +32,48 @@ export const TOUCH_COIN_REWARD = 10;
 export const TOUCH_COIN_DAILY_LIMIT = 3;
 /** 1 日のなでるのコインの最大（入浴のコイン 1,000 よりずっと少なくする。D-337-3 の 3） */
 export const TOUCH_COIN_DAILY_MAX = TOUCH_COIN_REWARD * TOUCH_COIN_DAILY_LIMIT;
+
+// ── 段階ごとのごほうびとレベル上限（Issue #346。DECISIONS.md D-339-1。GAME_DESIGN.md 3.6）。数値はすべて【仮】 ──
+// DB の public.pet_affection_reward_settings の写し。開放を判定して確定するのは DB で、ここは表示用。
+// 一致は tests/db/affection-rewards.test.ts で確かめる
+
+/** 段階ごとの、そのお湯わらしのレベル上限【仮】（段階 1 から順） */
+export const AFFECTION_LEVEL_CAPS = [10, 20, 30, 40, 50] as const;
+/** 名前で呼んでくれるセリフ（文字）が開く段階【仮】 */
+export const AFFECTION_CALL_NAME_STAGE = 2;
+/** ボイス 1・2 が開く段階【仮】（中身の音声は別の Issue） */
+export const AFFECTION_VOICE_STAGES = [3, 4] as const;
+/** 専用エモート 1・2 が開く段階【仮】（中身の絵は別の Issue） */
+export const AFFECTION_EMOTE_STAGES = [3, 5] as const;
+/** 称号の ID と、開く段階【仮】（高い段階の称号が優先） */
+export const AFFECTION_TITLES = [
+  { stage: 4, id: "nakayoshi" },
+  { stage: 5, id: "ichiban_nakayoshi" },
+] as const;
+export type AffectionTitleId = (typeof AFFECTION_TITLES)[number]["id"];
+/** 呼び名の最大の文字数【仮】 */
+export const CALL_NAME_MAX_LENGTH = 12;
+
+function clampStage(stage: number): number {
+  return Number.isInteger(stage) ? Math.min(Math.max(stage, 1), AFFECTION_LEVEL_CAPS.length) : 1;
+}
+
+/** 段階から決まるレベル上限（DB の pet_level_cap_for_stage と同じ） */
+export function affectionLevelCap(stage: number): number {
+  return AFFECTION_LEVEL_CAPS[clampStage(stage) - 1]!;
+}
+
+/** 段階から決まる称号の ID（まだ無ければ null。DB の pet_affection_title と同じ） */
+export function affectionTitle(stage: number): AffectionTitleId | null {
+  const value = Number.isInteger(stage) ? stage : 1;
+  return [...AFFECTION_TITLES].reverse().find((t) => t.stage <= value)?.id ?? null;
+}
+
+/** 段階で開いたボイス・専用エモートの数 */
+export function affectionUnlocks(stage: number): { voices: number; emotes: number; callNameLine: boolean } {
+  return {
+    voices: AFFECTION_VOICE_STAGES.filter((s) => s <= stage).length,
+    emotes: AFFECTION_EMOTE_STAGES.filter((s) => s <= stage).length,
+    callNameLine: stage >= AFFECTION_CALL_NAME_STAGE,
+  };
+}

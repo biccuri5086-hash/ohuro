@@ -152,6 +152,15 @@
   `daily_limit`（その子の上限。最大の子でも上限に届いていれば同じ）・持っていない子のときはコインも付けない。最大の子では好感度の記録を書かないので、回数は `coin_ledger` の今日の冪等キーの行で数える。利用者に新しく与えたのは、今日あと何回かを読む `my_touch_coins_left`（本人の分だけ）だけで、`pet_touch_coins_left`（利用者を引数に取る）と設定の関数は呼べない。
   1 日の最大は 30 で、入浴のコイン（1,000）の 10 分の 1 以下に収める（改造したアプリで連打しても、1 日 30 を超えない）。
 
+### 3.11 好感度の段階ごとのごほうびとレベル上限・呼び名（Issue #346・D-339-1）
+
+- レベル上限（段階 1〜5 → Lv10〜50【仮】。`pet_affection_reward_settings`）の判定は DB だけで行う。入浴の経験値（`award_bath_pet_exp`）・節目を超えるとき（`break_pet_milestone`）・好感度が増えたとき（`pet_affection` の表のトリガー `pet_affection_refresh_level`）の 3 か所。
+  アプリはレベル・上限・段階を送らない。上限の先の節目は、コイン・素材を減らす前に `level cap reached` で拒否する。上限は段階から決まり、段階は下がらないので、上限も下がらない。レベルを下げる処理は作らない。
+- 称号・名前で呼んでくれるセリフ・ボイスと専用エモートの開放は、段階から DB が計算する（`my_pet_affection_rewards`。好感度の値は返さない）。開放の表は持たず、利用者が開放を書き換える経路は無い。
+- 呼び名（`public.user_call_names`）は RLS を有効にして強制し、本人の行だけが読める（読み取りだけを与える。anon には何も与えない）。書き込みは `set_call_name` だけ（`SECURITY DEFINER`・`search_path` 固定・`auth.uid()` の本人の行だけ）。
+  長さ（最大 12 文字【仮】）・制御文字・前後の空白は関数と CHECK 制約の両方で確かめる。拒否の例外の文に入れた値を入れない。アプリは呼び名をログ・外部のサービスへ出さない（`tests/mobile/affection.test.ts`）。
+- 利用者が呼べる新しい関数は `my_pet_affection_rewards`・`my_call_name`・`set_call_name` の 3 つだけ。設定・計算の関数（`pet_affection_reward_settings`・`pet_level_cap_for_stage`・`pet_level_cap`・`pet_affection_title`・`call_name_max_length`・`pet_affection_refresh_level`）は、利用者・anon は呼べない。
+
 ## 4. 秘密情報の扱い
 
 - 秘密情報は GitHub Secrets / ホスティング側の環境変数で管理し、リポジトリ・ログ・PR本文・チャットに書かない。

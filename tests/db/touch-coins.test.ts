@@ -6,13 +6,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type postgres from "postgres";
 import {
   AFFECTION_MAX_POINTS,
+  AFFECTION_STAGE_THRESHOLDS,
   AFFECTION_TOUCH_DAILY_LIMIT,
   AFFECTION_TOUCH_POINTS,
   TOUCH_COIN_DAILY_LIMIT,
   TOUCH_COIN_DAILY_MAX,
   TOUCH_COIN_REWARD,
+  affectionLevelCap,
 } from "@/lib/game/affection";
-import { STARTER_PET_ID } from "@/lib/game/growth";
+import { STARTER_PET_ID, petTotalExpFor } from "@/lib/game/growth";
 import { asRole, asUser, createTestDatabase, type Sql } from "./helpers";
 
 const YUNO = STARTER_PET_ID;
@@ -54,6 +56,8 @@ const points = async (userId: string) =>
   Object.fromEntries((await sql`select item_id, points from public.pet_affection where user_id = ${userId}`).map((r) => [r.item_id, r.points]));
 const affectionRows = (userId: string) => sql`select id from public.pet_affection_ledger where user_id = ${userId}`;
 const today = async () => (await sql`select to_char(public.bath_day(now()), 'YYYY-MM-DD') as d`)[0]!.d as string;
+const level = async (userId: string, itemId = YUNO) =>
+  (await sql`select level from public.user_pets where user_id = ${userId} and item_id = ${itemId}`)[0]!.level as number;
 const setPoints = (userId: string, itemId: string, value: number) =>
   sql`insert into public.pet_affection (user_id, item_id, points) values (${userId}, ${itemId}, ${value})`;
 
@@ -194,6 +198,22 @@ describe("1 日 3 回まで", () => {
     expect(await touch(user)).toMatchObject({ accepted: true, stage: 5, coins: 10, coin_touches_left: 2 });
     expect(await touch(user)).toMatchObject({ accepted: false, reason: "max_reached", coins: 10, coin_touches_left: 1 });
     expect(await balance(user)).toBe(TOUCH_COIN_REWARD * 2);
+  });
+
+  it("なでて段階が上がると、コインが付き、その子のレベル上限も上がる（Issue #346 の pet_affection_refresh_level と両立する）", async () => {
+    const user = await newUser();
+    // Lv10 の節目を超え、経験値は Lv18 の分ある子を、段階 1 の上限（Lv10）で止めた状態から始める
+    await sql`update public.user_pets set exp = ${petTotalExpFor(18)}, milestone_cleared = 10, level = 10
+              where user_id = ${user} and item_id = ${YUNO}`;
+    const [stage2] = AFFECTION_STAGE_THRESHOLDS.slice(1);
+    await setPoints(user, YUNO, stage2! - AFFECTION_TOUCH_POINTS);
+    expect(await level(user)).toBe(affectionLevelCap(1));
+    // このなでるで段階 2 に届く。コインは 1 回目として付き、レベルは上限 Lv20 の中で経験値の分（Lv15 の節目）まで上がる
+    expect(await touch(user)).toEqual({ accepted: true, reason: null, stage: 2, touches_left: AFFECTION_TOUCH_DAILY_LIMIT - 1, coins: TOUCH_COIN_REWARD, coin_touches_left: TOUCH_COIN_DAILY_LIMIT - 1 });
+    expect(await touchCoins(user)).toEqual([{ amount: TOUCH_COIN_REWARD, reason: "pet_touch", idempotency_key: `pet_touch:${await today()}:1` }]);
+    expect(await balance(user)).toBe(TOUCH_COIN_REWARD);
+    expect(await level(user)).toBe(15);
+    expect(await points(user)).toEqual({ [YUNO]: stage2 });
   });
 
   it("前の日の分は数えない（行を前の日のキーへ移すと、また 3 回付く）", async () => {
