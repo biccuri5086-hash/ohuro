@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import gacha from "@/assets/props/gacha.webp";
 import { CharacterImage, type CharacterId } from "@/components/lp/Characters";
 import { FurnitureImage, type FurnitureId } from "@/components/lp/Furniture";
+import { REWARD_LP_LINE } from "@/lib/waitlist/reward";
 import { CoinIcon, PhoneIcon, TowelIcon } from "@/components/lp/Illustrations";
 import { NorenIntro } from "@/components/lp/NorenIntro";
 import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
@@ -350,6 +351,7 @@ export default function Home() {
         </div>
         <p className="section-footnote">※特典の内容は変更する場合があります。配信停止・登録データの削除をした方は受け取れません。</p>
 
+        <p className="signup-condition">{REWARD_LP_LINE}</p>
         <TrackedSignupForm />
       </section>
 
