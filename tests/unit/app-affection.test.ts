@@ -157,9 +157,23 @@ describe("なでるのコイン（Issue #347・D-337-3）", () => {
     expect(await touchPet("ゆのすけ", 1, accepted(0, 0), reloadTo(stateOf()))).toBe("ゆのすけをなでました。うれしそうです。");
   });
 
-  it("受け付けられなかったとき（上限・最大）は、コインを出さない", async () => {
+  it("その子の 1 日の上限（daily_limit）では、コインを出さない", async () => {
     const limit = async () => ({ data: { accepted: false, reason: "daily_limit", stage: 1, touches_left: 0, coins: 10, coin_touches_left: 3 }, error: null });
     expect(await touchPet("ゆのすけ", 1, limit, reloadTo(stateOf()))).not.toContain("コイン");
+  });
+
+  it("好感度が最大の子でコインが付いたときは、いちばんのなかよしの文のあとに「コイン +10」を足す（D-347-1）。付かなければ文だけ", async () => {
+    const max = (coins: number, left: number) => async () => ({
+      data: { accepted: false, reason: "max_reached", stage: 5, touches_left: 5, coins, coin_touches_left: left },
+      error: null,
+    });
+    expect(await touchPet("ゆのすけ", 5, max(10, 2), reloadTo(stateOf()))).toBe(
+      "ゆのすけとは、もういちばんのなかよしです。コイン +10（今日はあと 2 回もらえます）。",
+    );
+    expect(await touchPet("ゆのすけ", 5, max(10, 0), reloadTo(stateOf()))).toBe(
+      "ゆのすけとは、もういちばんのなかよしです。コイン +10（今日のなでるのコインは、これでおしまいです）。",
+    );
+    expect(await touchPet("ゆのすけ", 5, max(0, 0), reloadTo(stateOf()))).toBe("ゆのすけとは、もういちばんのなかよしです。");
   });
 
   it("コインの量が読めない・0 以下なら何も足さない。残りが読めなければ量だけ", () => {
@@ -182,6 +196,12 @@ describe("なでるのコイン（Issue #347・D-337-3）", () => {
       touchCoinText(10, 2),
       touchCoinText(10, 0),
       await touchPet("ゆのすけ", 1, accepted(10, 0), reloadTo(stateOf())),
+      await touchPet(
+        "ゆのすけ",
+        5,
+        async () => ({ data: { accepted: false, reason: "max_reached", stage: 5, touches_left: 5, coins: 10, coin_touches_left: 1 }, error: null }),
+        reloadTo(stateOf()),
+      ),
     ];
     for (const text of texts)
       for (const word of ["下が", "減", "サボ", "残念", "ダメ", "今すぐ", "急い", "今のうち", "逃す", "損", "なくなる", "科学的", "必ず"])

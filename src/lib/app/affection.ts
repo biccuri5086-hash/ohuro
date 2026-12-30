@@ -3,7 +3,7 @@
 //  - 画面には段階だけを出し、好感度の数値（累計の値）は出さない（相談役の回答 2026-12-29「段階だけ」）
 //  - なでるの上限に届いても責めない。「下がる」「減る」とは言わない（好感度は下がらない）
 //  - バトルとは結びつけない（凍結。D-323-2）。段階ごとの効果（ボイス・エモートなど）の中身はまだ無いので、効果を約束しない
-//  - なでるのコイン（Issue #347・D-337-3）: 付けるのは DB の touch_pet。ここは DB が返した「付いたコイン」と「今日あと何回」を文にするだけ。
+//  - なでるのコイン（Issue #347・D-337-3。好感度が最大の子でも付く: D-347-1【提案】）: 付けるのは DB の touch_pet。ここは DB が返した「付いたコイン」と「今日あと何回」を文にするだけ。
 //    もらい終わっても責めない・焦らせない（「今のうち」「急いで」と言わない）
 import { AFFECTION_MAX_STAGE, TOUCH_COIN_REWARD } from "../game/affection";
 
@@ -159,7 +159,9 @@ export async function touchPet(
       : before !== undefined && result.stage > before
         ? `${name}をなでました。なかよし度のハートが 1 つ増えました。`
         : `${name}をなでました。うれしそうです。`;
-    const withCoins = result.accepted ? `${message}${touchCoinText(result.coins, result.coin_touches_left)}` : message;
+    // コインは、受け付けられたときと、好感度が最大の子をなでたとき（D-347-1【提案】）だけ付く。その子の上限（daily_limit）では出さない
+    const coinable = result.accepted || result.reason === "max_reached";
+    const withCoins = coinable ? `${message}${touchCoinText(result.coins, result.coin_touches_left)}` : message;
     return state ? withCoins : `${withCoins}${STALE}`;
   }
   const known = error && affectionErrorMessage(error.message);

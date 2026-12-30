@@ -49,6 +49,10 @@ describe("画面", () => {
     expect(code(view)).not.toMatch(/TOUCH_COIN_|award_coins|coin_ledger/);
   });
 
+  it("なでた後の文（最大の子でコインが付いたときの「コイン +10」も含む。D-347-1）は、共有の touchPet が DB の結果から作る", () => {
+    expect(view).toContain('touchPet(pet.name, state?.stages[pet.item_id], () => supabase.rpc("touch_pet", { p_item_id: pet.item_id }), load)');
+  });
+
   it("段階だけをハートで出し、読み上げも段階だけ", () => {
     expect(view).toContain("{stage.hearts}");
     expect(view).toContain("accessibilityLabel={stage.spoken}");
