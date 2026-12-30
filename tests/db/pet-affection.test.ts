@@ -274,14 +274,17 @@ describe("なでる", () => {
     expect(await stages(user)).toEqual({ [YUNO]: 2 });
   });
 
-  it("持っていない子・空はなでられず、何も変わらない。なでても経験値・コインは変わらない", async () => {
+  it("持っていない子・空はなでられず、何も変わらない（コインも付かない）。なでても経験値は変わらない", async () => {
     const user = await newUser();
     await expect(touch(user, "pet_04")).rejects.toThrow(/pet not owned/);
     await expect(commitAsUser(user, (tx) => tx`select * from public.touch_pet(${null})`)).rejects.toThrow(/pet not owned/);
+    expect(await coinRows(user)).toHaveLength(0);
     await touch(user);
     expect(await points(user)).toEqual({ [YUNO]: 1 });
     expect(await expOf(user)).toEqual({ [YUNO]: 0 });
-    expect(await coinRows(user)).toHaveLength(0);
+    // Issue #343（D-337-3）で、なでるにコインを足した（以前はここで 0 行を確かめていた）。
+    // 付くのは「なでるのコイン」の 1 行だけで、入浴などほかの理由のコインは付かない。量・回数の詳しい確認は pet-touch-coins.test.ts
+    expect((await coinRows(user)).map((r) => r.reason)).toEqual(["pet_touch"]);
   });
 });
 
