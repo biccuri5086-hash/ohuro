@@ -140,7 +140,7 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
                   : "呼び名は、まだありません。なかよくなると、お湯わらしが名前で呼んでくれます。"}
             </Text>
             <Text style={styles.note}>
-              {CALL_NAME_MAX_LENGTH} 文字まで。この端末とおふろクエストのサーバーにだけ置き、ほかのサービスへは送りません。空にして保存すると消せます。
+              {CALL_NAME_MAX_LENGTH} 文字まで。おふろクエストのサーバーにだけ置き、ほかのサービスへは送りません。空にして保存すると消せます。
             </Text>
             <TextInput
               style={styles.input}
