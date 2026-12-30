@@ -643,6 +643,15 @@
   color: #fff8e6;
 }
 
+/* 特典は無料のアプリ内アイテムで、購入・課金が条件でないことの注記（Issue #302） */
+.freeNote {
+  margin: 0 0 22px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #fff8e6;
+}
+
 /* 人数のおまけ（予定）。フォームの下に、3つの小さな絵つきカードで置く */
 .extra {
   margin: 20px 0 0;

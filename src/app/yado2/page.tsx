@@ -17,6 +17,7 @@ import { StickyAfterFlow } from "@/components/lp2/StickyAfterFlow";
 import { Portrait } from "@/components/lp2/battle/art";
 import { BattleDemo } from "@/components/lp2/battle/Battle";
 import { BATTLE_KEY, BG, CHAR, LOGO_WORDMARK, DIVIDER, DRESSING_ART, FLOW, FLOW_PLATFORM, PROP, STORY_TOWN, TOWEL_ART } from "@/components/lp2/assets";
+import { BONUS_FREE_ITEM_NOTE } from "@/lib/lp/bonus-copy";
 import { LP_LATER_NOTE, LP_SHOW_BATTLE } from "@/lib/lp-flags";
 import { getPublicSignupCount } from "@/server/waitlist/public-count";
 import { REWARD_LP_LINE } from "@/lib/waitlist/reward";
@@ -94,7 +95,7 @@ function Milestones({ count }: { count: number | null }) {
       <details className={s.extraMore}>
         <summary>人数の数え方・受け取り方</summary>
         <p>
-          人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です。特典もおまけも、登録したメールアドレスで受け取る予定です（配信停止・登録データの削除をした方は受け取れません）。
+          人数は、メールの確認まで終えた人の数です。おまけは、事前登録したみんなに届く予定です。特典もおまけも、登録したメールアドレスで受け取る予定です（メールの配信停止・登録データの削除をした方は受け取れません）。
         </p>
       </details>
     </div>
@@ -316,6 +317,7 @@ export default async function Yado2Lp() {
             </figure>
           </div>
           <p className={s.asahi}>あさひぎつねは、ゆのすけの親友（お湯属性）。</p>
+          <p className={s.freeNote}>{BONUS_FREE_ITEM_NOTE}</p>
 
           <div id="signup" className={s.formBox}>
             <p className={s.formGift}>
