@@ -147,6 +147,15 @@
 - 好感度は減らない。量が 1 以上の行だけを CHECK 制約で許し、累計を減らす更新はトリガー（`pet_affection_never_decreases`）が拒否する（どの経路から書いても同じ）。
 - 累計は最大の段階の値（`pet_affection_max_points`。設定の配列の最後、いまは 450【仮】）で止める。付与の関数は超える分を加えず、最大なら記録も書かない（入浴の完了は失敗させない。なでるは `max_reached` を返し、回数を使わない）。最大を超える書き込みはトリガー（`pet_affection_within_max`）が拒否する。
 
+### 3.11 好感度の段階ごとのごほうびとレベル上限・呼び名（Issue #346・D-339-1）
+
+- レベル上限（段階 1〜5 → Lv10〜50【仮】。`pet_affection_reward_settings`）の判定は DB だけで行う。入浴の経験値（`award_bath_pet_exp`）・節目を超えるとき（`break_pet_milestone`）・好感度が増えたとき（`pet_affection` の表のトリガー `pet_affection_refresh_level`）の 3 か所。
+  アプリはレベル・上限・段階を送らない。上限の先の節目は、コイン・素材を減らす前に `level cap reached` で拒否する。上限は段階から決まり、段階は下がらないので、上限も下がらない。レベルを下げる処理は作らない。
+- 称号・名前で呼んでくれるセリフ・ボイスと専用エモートの開放は、段階から DB が計算する（`my_pet_affection_rewards`。好感度の値は返さない）。開放の表は持たず、利用者が開放を書き換える経路は無い。
+- 呼び名（`public.user_call_names`）は RLS を有効にして強制し、本人の行だけが読める（読み取りだけを与える。anon には何も与えない）。書き込みは `set_call_name` だけ（`SECURITY DEFINER`・`search_path` 固定・`auth.uid()` の本人の行だけ）。
+  長さ（最大 12 文字【仮】）・制御文字・前後の空白は関数と CHECK 制約の両方で確かめる。拒否の例外の文に入れた値を入れない。アプリは呼び名をログ・外部のサービスへ出さない（`tests/mobile/affection.test.ts`）。
+- 利用者が呼べる新しい関数は `my_pet_affection_rewards`・`my_call_name`・`set_call_name` の 3 つだけ。設定・計算の関数（`pet_affection_reward_settings`・`pet_level_cap_for_stage`・`pet_level_cap`・`pet_affection_title`・`call_name_max_length`・`pet_affection_refresh_level`）は、利用者・anon は呼べない。
+
 ## 4. 秘密情報の扱い
 
 - 秘密情報は GitHub Secrets / ホスティング側の環境変数で管理し、リポジトリ・ログ・PR本文・チャットに書かない。

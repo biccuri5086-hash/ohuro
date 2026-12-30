@@ -190,9 +190,10 @@ describe("レベルが上がったときのごほうび", () => {
     await finishDay(user, 3);
     const fourth = await finishDay(user, 4);
     expect((await rewards(user)).at(-1)).toEqual({ level: 5, coins: 1000, yunohana: 10, rec: fourth });
-    expect(await gained(user)).toEqual({ coins: [coinRow(5)], materialRows: 4, yunohana: 19, total: 5000 });
-    await finishDay(user, 5); // 500 はレベル 5 のまま
-    expect(await gained(user)).toEqual({ coins: [coinRow(5)], materialRows: 4, yunohana: 19, total: 6000 });
+    // 合計には、月のスタンプの 3 回目の 500【仮】（#342）も入る
+    expect(await gained(user)).toEqual({ coins: [coinRow(5)], materialRows: 4, yunohana: 19, total: 5500 });
+    await finishDay(user, 5); // 500 はレベル 5 のまま（5 回目なので、月のスタンプの 1,000【仮】が付く）
+    expect(await gained(user)).toEqual({ coins: [coinRow(5)], materialRows: 4, yunohana: 19, total: 7500 });
   });
 
   it("一度に何レベルも上がると、レベルごとに 1 回ずつ渡る", async () => {
