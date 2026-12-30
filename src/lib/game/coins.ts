@@ -20,3 +20,9 @@ export const COIN_REASON_PHOTO_BONUS = "photo_bonus";
  * DB の関数 public.bath_on_time_bonus_settings の 1 か所だけで決め、ここには写さない。判定と付与は public.record_bath_finish の中で DB が行う
  */
 export const COIN_REASON_ON_TIME_BONUS = "on_time_bonus";
+
+/**
+ * 台帳の理由「月のスタンプ」（Issue #342・D-337-2）。節目（3・5・7・10 回【仮】）と量（500・1,000・1,000・2,000【仮】）は
+ * DB の関数 public.monthly_stamp_settings の 1 か所だけで決め、ここには写さない。数え方と付与は public.record_bath_finish の中で DB が行う
+ */
+export const COIN_REASON_MONTHLY_STAMP = "monthly_stamp";
