@@ -63,7 +63,7 @@ export type WaitlistDeps = {
   now?: () => Date;
   /** 秘密情報・メールアドレスを含まないメッセージだけを渡す */
   logError?: (message: string) => void;
-  /** DB に保存しない計測イベント（line_click）の構造化ログ 1 行。個人情報を含まない行だけを渡す */
+  /** DB に保存しない計測イベント（line_click・x_click）の構造化ログ 1 行。個人情報を含まない行だけを渡す */
   logEvent?: (line: string) => void;
   /** 理由別の件数の記録（メールアドレス・トークン・IP を含まない固定の語だけ。Issue #272） */
   logMetric?: (entry: WaitlistMetric) => void;
@@ -418,7 +418,7 @@ export function createWaitlistService(deps: WaitlistDeps) {
     if (await hitRateLimit(input.clientKey, at, "event")) return { status: "rate_limited" };
     const utm = sanitizeUtm(input.utm);
     if (isLogOnlyEventName(name)) {
-      // DB の制約に載せていないイベント（Issue #273）。保存せず、個人情報なしのログ 1 行だけを残す。
+      // DB の制約に載せていないイベント（Issue #273・#278）。保存せず、個人情報なしのログ 1 行だけを残す。
       // セッション ID・送信元（IP）・メールアドレスは行に含めない。入力は名前の許可リストと UTM の許可文字で検査済み
       logEvent(`[waitlist-event] ${JSON.stringify({ event: name, ...utm, test: input.test === true })}`);
       return { status: "recorded" };

@@ -7,6 +7,7 @@ import {
   resendAvailability,
   type SenderDisplay,
 } from "@/lib/waitlist/confirmation-mail";
+import { REWARD_DONE_LINE } from "@/lib/waitlist/reward";
 
 /** 再送の結果。ok は「受け付けた」（実際に送ったかは、アドレスの存在を推測させないため画面には出さない） */
 export type ResendOutcome = "ok" | "rate_limited" | "error";
@@ -64,9 +65,14 @@ export function SignupDone({
         <span className="signup-done-badge">あと1ステップ</span>
         <p className="signup-done-title">確認メールを送りました</p>
         <p className="signup-done-body">
+          <strong>まだ登録は完了していません。</strong>
+        </p>
+        <p className="signup-done-body">
           24時間以内に、届いたメールの<strong>「確認ページを開く」</strong>ボタン（またはリンク）から確認ページを開き、
           <strong>「登録を確認する」</strong>を押すと事前登録が完了します。
         </p>
+        <p className="signup-done-body">{REWARD_DONE_LINE}</p>
+        <p className="signup-done-body">リンクの期限が切れたら、もう一度登録してください。</p>
       </div>
 
       <dl className="signup-done-meta">
