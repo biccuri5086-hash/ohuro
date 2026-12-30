@@ -3,19 +3,33 @@
 //  - いっしょにお風呂に入る子を 1 体選ぶ（DB の set_bath_buddy）。選ばなくても、最初に来た子に入る
 //  - 段階だけをハートで出し、好感度の数値は読まない・出さない（my_pet_affection は段階だけを返す）
 //  - 好感度の量・上限・段階を決めるのは DB。アプリは送らない
+//  - 段階ごとに開いたもの（称号・名前のセリフ・ボイスとエモートの「開いた／まだ」・レベル上限）は DB の my_pet_affection_rewards が決める（Issue #346・D-339-1）。
+//    ボイスとエモートの中身（音声・絵）はまだ無いので、「開いた」とだけ出す
+//  - 呼び名（お湯わらしが呼んでくれる、利用者の名前）は任意。DB の set_call_name だけで書き、外部のサービスへは送らない。ログに出さない
 //  - 入浴の前にここを開く必要はない
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   affectionStageView,
   buddyText,
+  CALL_NAME_MAX_LENGTH,
+  callNameLength,
+  callNameLineText,
+  levelCapText,
+  parseAffectionRewards,
   parseAffectionState,
+  parseCallName,
   saveBuddy,
+  saveCallName,
   singleFlight,
+  titleText,
   TOUCH_GUIDE_TEXT,
   touchGuideText,
   touchPet,
+  unlocksText,
+  UNLOCKS_NOTE_TEXT,
+  type AffectionReward,
   type AffectionState,
   type Pet,
 } from "../shared/app";
@@ -23,20 +37,36 @@ import { petArt } from "../shared/petArt";
 
 export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pets: Pet[] }) {
   const [state, setState] = useState<AffectionState | null>(null);
+  // 段階ごとに開いたもの（読めなければ null で、その部分だけ出さない）
+  const [rewards, setRewards] = useState<Record<string, AffectionReward> | null>(null);
+  // 呼び名（入れていなければ null、読めなければ undefined）と、入力中の値
+  const [callName, setCallName] = useState<string | null | undefined>(undefined);
+  const [nameInput, setNameInput] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [exclusive] = useState(singleFlight);
   const loadRequest = useRef(0);
+  // 最後に読み込んだ呼び名（保存の後に、読み直した実際の値で結果を決めるため）
+  const latestName = useRef<string | null | undefined>(undefined);
 
   const load = useCallback(async (): Promise<AffectionState | null> => {
     const request = ++loadRequest.current;
-    const [stages, status] = await Promise.all([supabase.rpc("my_pet_affection"), supabase.rpc("my_affection_status")]);
+    const [stages, status, unlocked, name] = await Promise.all([
+      supabase.rpc("my_pet_affection"),
+      supabase.rpc("my_affection_status"),
+      supabase.rpc("my_pet_affection_rewards"),
+      supabase.rpc("my_call_name"),
+    ]);
     const next = stages.error || status.error ? null : parseAffectionState(stages.data, status.data);
+    const nextName = name.error ? undefined : parseCallName(name.data);
     // 後から始めた読み込みを、遅い応答で上書きしない（利用者が変わると、お湯わらしの画面ごと作り直される）
     if (request === loadRequest.current) {
       setLoadFailed(next === null);
       if (next) setState(next);
+      setRewards(unlocked.error ? null : parseAffectionRewards(unlocked.data));
+      setCallName(nextName);
+      latestName.current = nextName;
     }
     return next;
   }, [supabase]);
@@ -65,6 +95,16 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
   const touch = (pet: Pet) => run(() => touchPet(pet.name, state?.stages[pet.item_id], () => supabase.rpc("touch_pet", { p_item_id: pet.item_id }), load));
   const choose = (pet: Pet) => run(() => saveBuddy(pet.item_id, pet.name, () => supabase.rpc("set_bath_buddy", { p_item_id: pet.item_id }), load));
   const reload = () => run(async () => ((await load()) ? "いまの状態を読み込みました。" : null));
+  const reloadName = async () => {
+    await load();
+    return latestName.current;
+  };
+  const saveName = () =>
+    run(async () => {
+      const result = await saveCallName(nameInput, (name) => supabase.rpc("set_call_name", { p_name: name }), reloadName);
+      setNameInput("");
+      return result;
+    });
 
   const disabled = busy || loadFailed;
   const buddyName = pets.find((p) => p.item_id === state?.buddy)?.name ?? null;
@@ -90,6 +130,38 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
           <Text style={styles.text}>{buddyText(state, buddyName)}</Text>
           <Text style={styles.note}>{TOUCH_GUIDE_TEXT}</Text>
           <Text style={styles.note}>なかよし度は下がりません。入浴できない日があっても、そのままです。</Text>
+          <View style={styles.card}>
+            <Text style={[styles.text, styles.bold]}>呼び名（なくてもかまいません）</Text>
+            <Text style={styles.note}>
+              {callName === undefined
+                ? "呼び名を読み込めませんでした。"
+                : callName
+                  ? `いまの呼び名: ${callName}`
+                  : "呼び名は、まだありません。なかよくなると、お湯わらしが名前で呼んでくれます。"}
+            </Text>
+            <Text style={styles.note}>
+              {CALL_NAME_MAX_LENGTH} 文字まで。この端末とおふろクエストのサーバーにだけ置き、ほかのサービスへは送りません。空にして保存すると消せます。
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={nameInput}
+              onChangeText={setNameInput}
+              placeholder="呼び名"
+              maxLength={CALL_NAME_MAX_LENGTH * 2}
+              autoCorrect={false}
+              autoComplete="off"
+              accessibilityLabel={`呼び名（${CALL_NAME_MAX_LENGTH} 文字まで）`}
+              editable={!disabled}
+            />
+            <Text style={styles.note}>
+              {callNameLength(nameInput)} / {CALL_NAME_MAX_LENGTH} 文字
+            </Text>
+            <Button
+              label={callNameLength(nameInput) > 0 ? "呼び名を保存する" : "呼び名を消す"}
+              onPress={saveName}
+              disabled={disabled || (callNameLength(nameInput) === 0 && !callName)}
+            />
+          </View>
           {pets.map((pet) => {
             const stage = affectionStageView(state.stages[pet.item_id]);
             const isBuddy = state.buddy === pet.item_id;
@@ -113,6 +185,7 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
                     <Text style={styles.note}>{touchGuideText(state.touchesLeft[pet.item_id])}</Text>
                   </View>
                 </Pressable>
+                {rewards?.[pet.item_id] && <Rewards reward={rewards[pet.item_id]!} callName={callName ?? null} />}
                 {isBuddy ? (
                   <Text style={styles.text}>✓ いっしょにお風呂に入る子</Text>
                 ) : (
@@ -124,6 +197,25 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
         </>
       )}
     </>
+  );
+}
+
+/** その子の段階で開いたもの。段階だけを見せ、好感度の数値は出さない */
+function Rewards({ reward, callName }: { reward: AffectionReward; callName: string | null }) {
+  const title = titleText(reward.title);
+  const line = callNameLineText(reward, callName);
+  return (
+    <View style={styles.rewards}>
+      {title && <Text style={[styles.text, styles.bold]}>{title}</Text>}
+      {line && <Text style={styles.text}>{line}</Text>}
+      <Text style={styles.text}>{levelCapText(reward)}</Text>
+      {unlocksText(reward).map((text) => (
+        <Text key={text} style={styles.note}>
+          {text}
+        </Text>
+      ))}
+      {(reward.voices > 0 || reward.emotes > 0) && <Text style={styles.note}>{UNLOCKS_NOTE_TEXT}</Text>}
+    </View>
   );
 }
 
@@ -153,6 +245,8 @@ const styles = StyleSheet.create({
   art: { width: 72, height: 72 },
   name: { fontSize: 18, fontWeight: "bold", color: "#222" },
   hearts: { fontSize: 20, color: "#c0392b" },
+  rewards: { gap: 4 },
+  input: { minHeight: 48, padding: 12, fontSize: 16, color: "#222", borderWidth: 1, borderColor: "#999", borderRadius: 8 },
   button: { alignItems: "center", justifyContent: "center", minHeight: 48, padding: 12, borderWidth: 1, borderColor: "#222", borderRadius: 8 },
   dim: { opacity: 0.6 },
 });

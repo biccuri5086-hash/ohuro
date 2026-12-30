@@ -15,9 +15,9 @@ const app = read("mobile/App.tsx");
 const lib = read("src/lib/app/pets.ts");
 
 describe("DB の使い方", () => {
-  it("呼ぶ関数は 4 つだけで、表には直接書き込まない", () => {
+  it("呼ぶ関数は 5 つだけで、表には直接書き込まない（レベル上限を読む my_pet_affection_rewards は Issue #346）", () => {
     const rpcs = [...pets.matchAll(/\.rpc\("([a-z_]+)"/g)].map((m) => m[1]);
-    expect(new Set(rpcs)).toEqual(new Set(["my_pet_party", "my_coin_balance", "break_pet_milestone", "set_pet_party"]));
+    expect(new Set(rpcs)).toEqual(new Set(["my_pet_party", "my_coin_balance", "break_pet_milestone", "set_pet_party", "my_pet_affection_rewards"]));
     expect(pets).not.toMatch(/\.(insert|update|upsert|delete)\(/);
   });
 
