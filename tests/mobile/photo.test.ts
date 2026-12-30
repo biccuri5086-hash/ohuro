@@ -102,7 +102,7 @@ describe("モデルの読み込み", () => {
 
 describe("画面", () => {
   it("開始ボタンが先で、撮影の状態で止まらない。入浴中・今日の入浴の後は入口を出さない", () => {
-    expect(bath.indexOf('label="いまからおふろに入る"')).toBeLessThan(bath.indexOf("<TowelPhotoEntry"));
+    expect(bath.indexOf('label="入浴を始める"')).toBeLessThan(bath.indexOf("<TowelPhotoEntry"));
     expect(bath).toMatch(/const disabled = !loaded \|\| busy;/);
     expect(bath).toMatch(/const canTakePhoto = loaded && !openRecord && !records\.some\(/);
     expect(bath).toContain("{canTakePhoto && <TowelPhotoEntry");

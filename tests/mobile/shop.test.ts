@@ -20,10 +20,10 @@ const materialLib = read("src/lib/app/materials.ts");
 const code = (shop + ui + materials + lib + materialLib).replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
 
 describe("行き方（受け入れ条件 1）", () => {
-  it("ログイン後の「お店」タブから開く。最初に出すのは「おふろ」のまま", () => {
-    expect(app).toContain('label="お店"');
+  it("ログイン後の「お店」を画面一覧から開く。最初に出すのはホーム", () => {
+    expect(app).toContain('tab === "お店" ? (');
     expect(app.indexOf("<ShopScreen")).toBeGreaterThan(app.indexOf("} else if (!session) {"));
-    expect(app).toMatch(/useState<Tab>\("bath"\)/);
+    expect(app).toMatch(/useState<Tab>\("ホーム"\)/);
   });
 
   it("入浴の画面から買い物へ誘わない", () => {

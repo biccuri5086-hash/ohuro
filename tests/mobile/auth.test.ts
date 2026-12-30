@@ -72,7 +72,7 @@ describe("ログインしていないとゲームの画面に入れない", () =
   it("App はセッションがなければログインの画面だけを出す", () => {
     const app = read("App.tsx");
     expect(app).toMatch(/!session\)\s*\{\s*body = <LoginScreen/);
-    expect(app.indexOf("<ProfileScreen")).toBeGreaterThan(app.indexOf("<LoginScreen"));
+    expect(app).toMatch(/!session\)\s*\{\s*body = <LoginScreen[^>]+\/>;\s*\} else \{\s*body = <SignedInScreens[^>]+\/>;/);
   });
 });
 
@@ -106,8 +106,9 @@ describe("Supabase のメールの設定手順（Codex の指摘 #142）", () =>
 describe("通しの確認で見つけた不具合（#285）", () => {
   const app = read("App.tsx");
   const profile = read("src/screens/ProfileScreen.tsx");
-  it("ログアウトしたら「おふろ」に戻す（次のログインでも入浴の画面を最初に出す）", () => {
-    expect(app).toMatch(/if \(!next\) setTab\("bath"\)/);
+  it("ログアウトしたら「ホーム」に戻す（次のログインでも入浴の画面を最初に出す）", () => {
+    expect(app).toContain("<SignedInScreens key={session.user.id}");
+    expect(app).toMatch(/useState<Tab>\("ホーム"\)/);
   });
   it("Android では、時計の表示の分だけ上を空ける（SafeAreaView は iPhone だけで効く）", () => {
     expect(app).toMatch(/paddingTop: Platform\.OS === "android" \? \(NativeStatusBar\.currentHeight/);

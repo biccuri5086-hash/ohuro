@@ -91,10 +91,10 @@ describe("押しやすさ・文字の拡大", () => {
 });
 
 describe("行き方", () => {
-  it("ログイン後の「お湯わらし」タブから開く。最初に出すのは「おふろ」のまま", () => {
-    expect(app).toContain('label="お湯わらし"');
+  it("ログイン後の「お湯わらし」を画面一覧から開く。最初に出すのはホーム", () => {
+    expect(app).toContain('tab === "お湯わらし" ? (');
     expect(app.indexOf("<PetsScreen")).toBeGreaterThan(app.indexOf("} else if (!session) {"));
-    expect(app).toMatch(/useState<Tab>\("bath"\)/);
+    expect(app).toMatch(/useState<Tab>\("ホーム"\)/);
   });
 
   it("入浴の開始の前に、育成・編成の選択を求めない", () => {
@@ -121,7 +121,7 @@ describe("入浴の完了でもらった経験値（BathScreen）", () => {
   });
 
   it("開始・完了のボタンより下に置き、次の入浴を始めたら消す", () => {
-    expect(bath.indexOf("{expMessage && (")).toBeGreaterThan(bath.indexOf('label="いまからおふろに入る"'));
+    expect(bath.indexOf("{expMessage && (")).toBeGreaterThan(bath.indexOf('label="入浴を始める"'));
     expect(bath).toMatch(/finishedRecordId\.current = null;\s*setEarnedMessage\(null\);\s*setExpMessage\(null\);/);
   });
 

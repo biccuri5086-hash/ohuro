@@ -28,6 +28,7 @@ import {
 import { cleanUpLeftovers } from "../photo/leftovers";
 import { TowelPhotoEntry } from "../photo/TowelPhotoEntry";
 import { usePhotoDay } from "../photo/usePhotoDay";
+import { HomePet } from "./HomePet";
 import { Button } from "./LoginScreen";
 import { usePhotoBonus } from "./usePhotoBonus";
 
@@ -49,7 +50,7 @@ function deviceTimeZone(): string {
   }
 }
 
-export function BathScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
+export function BathScreen({ supabase, session, home }: { home: boolean; supabase: SupabaseClient; session: Session }) {
   const userId = session.user.id;
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -276,12 +277,17 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>おふろ</Text>
+      {home ? (
+        <View style={styles.section}>
+          <Text style={styles.title}>今日の入浴予定</Text>
+          <Text>{loadFailed ? "読み込めませんでした" : !loaded ? "読み込み中…" : plannedTime ?? "未設定"}</Text>
+        </View>
+      ) : <Text style={styles.title}>おふろ</Text>}
 
       {openRecord ? (
         <Button label="おふろから出た" onPress={() => finishBath(openRecord.id)} disabled={disabled} />
       ) : (
-        <Button label="いまからおふろに入る" onPress={startBath} disabled={disabled} />
+        <Button label="入浴を始める" onPress={startBath} disabled={disabled} />
       )}
 
       {message && (
@@ -309,39 +315,44 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       {balance !== null && <Text style={styles.message}>持っているコイン: {formatCoins(balance)}</Text>}
       {coinsFailed && <Text style={styles.note}>コインの表示を更新できませんでした。入浴の記録はそのまま使えます。</Text>}
       {coinsFailed && !loadFailed && <Button label="コインを読み直す" onPress={() => void loadCoins()} disabled={busy} />}
+      {home && <HomePet supabase={supabase} userId={userId} />}
       {/* key: 日付が変わったら作り直し、前の日の回数・結果・メッセージを残さない */}
       {canTakePhoto && <TowelPhotoEntry key={today} passedBefore={photo.passedToday} onResult={photo.onResult} />}
 
-      <View style={styles.section}>
-        <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>
-        <TextInput
-          style={styles.input}
-          value={timeInput}
-          onChangeText={setTimeInput}
-          placeholder="21:30"
-          keyboardType="numbers-and-punctuation"
-          maxLength={5}
-          accessibilityLabel="入浴の予定時刻"
-          editable={!disabled}
-        />
-        <Button label="予定を保存する" onPress={savePlan} disabled={disabled} />
-        {plannedTime && <Button label="予定を消す" onPress={clearPlan} disabled={disabled} />}
-      </View>
+      {!home && (
+        <>
+          <View style={styles.section}>
+            <Text style={styles.label}>入浴の予定時刻（例: 21:30）</Text>
+            <TextInput
+              style={styles.input}
+              value={timeInput}
+              onChangeText={setTimeInput}
+              placeholder="21:30"
+              keyboardType="numbers-and-punctuation"
+              maxLength={5}
+              accessibilityLabel="入浴の予定時刻"
+              editable={!disabled}
+            />
+            <Button label="予定を保存する" onPress={savePlan} disabled={disabled} />
+            {plannedTime && <Button label="予定を消す" onPress={clearPlan} disabled={disabled} />}
+          </View>
 
-      <View style={styles.section}>
-        <Text style={styles.subtitle}>入浴の記録</Text>
-        {records.length === 0 ? (
-          <Text style={styles.note}>{loaded ? "まだ記録はありません。" : "読み込み中…"}</Text>
-        ) : (
-          records.map((r) => (
-            <Text key={String(r.id)} style={styles.row}>
-              {formatRecordTime(r.started_at, r.time_zone)} 開始（{formatDelay(computeDelayMinutes(r.planned_at, r.started_at))}）
-              {r.finished_at ? ` ・ ${formatRecordTime(r.finished_at, r.time_zone)} 完了` : ""}
-            </Text>
-          ))
-        )}
-        <Text style={styles.note}>記録は自己申告です。</Text>
-      </View>
+          <View style={styles.section}>
+            <Text style={styles.subtitle}>入浴の記録</Text>
+            {records.length === 0 ? (
+              <Text style={styles.note}>{loaded ? "まだ記録はありません。" : "読み込み中…"}</Text>
+            ) : (
+              records.map((r) => (
+                <Text key={String(r.id)} style={styles.row}>
+                  {formatRecordTime(r.started_at, r.time_zone)} 開始（{formatDelay(computeDelayMinutes(r.planned_at, r.started_at))}）
+                  {r.finished_at ? ` ・ ${formatRecordTime(r.finished_at, r.time_zone)} 完了` : ""}
+                </Text>
+              ))
+            )}
+            <Text style={styles.note}>記録は自己申告です。</Text>
+          </View>
+        </>
+      )}
     </ScrollView>
   );
 }
