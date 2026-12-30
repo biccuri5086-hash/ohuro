@@ -21,3 +21,14 @@ export function affectionStage(points: number): number {
   const value = Number.isFinite(points) ? Math.max(0, points) : 0;
   return AFFECTION_STAGE_THRESHOLDS.filter((threshold) => threshold <= value).length;
 }
+
+// なでるのコイン（Issue #347。DECISIONS.md D-337-3）。数値はすべて【仮】。
+// 付けて確定するのは DB の touch_pet（public.pet_touch_coin_settings）で、ここは表示用の写し。一致は tests/db/touch-coins.test.ts で確かめる。
+// 好感度の量・回数（上の値）は変えない。コインは、なでるが受け付けられたとき（好感度が上がったとき）だけ付く
+
+/** なでる 1 回で付くコイン【仮】 */
+export const TOUCH_COIN_REWARD = 10;
+/** 1 日にコインが付くなでるの回数の上限【仮】（全部のお湯わらしの合計）。4 回目からは好感度だけ上がる */
+export const TOUCH_COIN_DAILY_LIMIT = 3;
+/** 1 日のなでるのコインの最大（入浴のコイン 1,000 よりずっと少なくする。D-337-3 の 3） */
+export const TOUCH_COIN_DAILY_MAX = TOUCH_COIN_REWARD * TOUCH_COIN_DAILY_LIMIT;

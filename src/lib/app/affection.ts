@@ -3,7 +3,9 @@
 //  - 画面には段階だけを出し、好感度の数値（累計の値）は出さない（相談役の回答 2026-12-29「段階だけ」）
 //  - なでるの上限に届いても責めない。「下がる」「減る」とは言わない（好感度は下がらない）
 //  - バトルとは結びつけない（凍結。D-323-2）。段階ごとの効果（ボイス・エモートなど）の中身はまだ無いので、効果を約束しない
-import { AFFECTION_MAX_STAGE } from "../game/affection";
+//  - なでるのコイン（Issue #347・D-337-3）: 付けるのは DB の touch_pet。ここは DB が返した「付いたコイン」と「今日あと何回」を文にするだけ。
+//    もらい終わっても責めない・焦らせない（「今のうち」「急いで」と言わない）
+import { AFFECTION_MAX_STAGE, TOUCH_COIN_REWARD } from "../game/affection";
 
 /** 画面が DB から読んだ好感度の状態 */
 export type AffectionState = {
@@ -15,10 +17,26 @@ export type AffectionState = {
   buddyChosen: boolean;
   /** お湯わらしごとの、今日あと何回なでて好感度が上がるか（上限は 1 体ごと）。public.my_pet_affection の行 */
   touchesLeft: Record<string, number>;
+  /** 今日あと何回なでるとコインが付くか（全部のお湯わらしの合計）。public.my_touch_coins_left。読まなかったときは無い */
+  touchCoinsLeft?: number;
 };
 
 type CallResult = { error: { message?: string } | null };
-type TouchResult = { accepted: boolean; reason: string | null; stage: number; touches_left: number };
+type TouchResult = {
+  accepted: boolean;
+  reason: string | null;
+  stage: number;
+  touches_left: number;
+  /** 今回付いたコイン（付かなければ 0） */
+  coins?: number;
+  /** 今日あと何回なでるとコインが付くか */
+  coin_touches_left?: number;
+};
+
+/** 0 以上の整数か */
+function isCount(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0;
+}
 
 /** 段階として読める値か（1〜最大の整数） */
 function parseStage(value: unknown): number | null {
@@ -26,8 +44,11 @@ function parseStage(value: unknown): number | null {
   return Number.isInteger(n) && n >= 1 && n <= AFFECTION_MAX_STAGE ? n : null;
 }
 
-/** my_pet_affection と my_affection_status の結果から状態を作る。読めない値があれば null */
-export function parseAffectionState(rows: unknown, status: unknown): AffectionState | null {
+/**
+ * my_pet_affection と my_affection_status の結果から状態を作る。読めない値があれば null。
+ * coinsLeft（my_touch_coins_left の結果）を渡したときは、今日あと何回なでるとコインが付くかも入れる
+ */
+export function parseAffectionState(rows: unknown, status: unknown, coinsLeft?: unknown): AffectionState | null {
   if (!Array.isArray(rows)) return null;
   const stages: Record<string, number> = {};
   const touchesLeft: Record<string, number> = {};
@@ -41,7 +62,12 @@ export function parseAffectionState(rows: unknown, status: unknown): AffectionSt
   const s = (Array.isArray(status) ? status[0] : status) as { bath_buddy?: unknown; buddy_chosen?: unknown } | null | undefined;
   if (!s || typeof s.buddy_chosen !== "boolean") return null;
   if (s.bath_buddy !== null && typeof s.bath_buddy !== "string") return null;
-  return { stages, buddy: s.bath_buddy ?? null, buddyChosen: s.buddy_chosen, touchesLeft };
+  const state: AffectionState = { stages, buddy: s.bath_buddy ?? null, buddyChosen: s.buddy_chosen, touchesLeft };
+  if (coinsLeft !== undefined) {
+    if (!isCount(coinsLeft)) return null;
+    state.touchCoinsLeft = coinsLeft;
+  }
+  return state;
 }
 
 /** 段階をハートで出す（数値は出さない）。読み上げ用の文も返す */
@@ -62,6 +88,24 @@ export function touchGuideText(touchesLeft: number | undefined): string {
   return touchesLeft === undefined || touchesLeft > 0
     ? "今日は、まだなでてあげられます。"
     : "今日は、たくさんなでてもらいました。また明日も、なでてあげてください。";
+}
+
+/**
+ * 今日のなでるのコインの案内（画面の上に 1 つ。全部のお湯わらしの合計で数える）。読めていなければ null。
+ * もらい終わっても責めない・焦らせない。なでる・なかよし度はコインと関係なく続けられる
+ */
+export function touchCoinGuideText(coinsLeft: number | undefined): string | null {
+  if (coinsLeft === undefined) return null;
+  return coinsLeft > 0
+    ? `なでると、コインも少しもらえます（1 回 ${TOUCH_COIN_REWARD}。今日はあと ${coinsLeft} 回。全部の子を合わせて数えます）。`
+    : "今日のなでるのコインは、もうもらいました。また明日もらえます。";
+}
+
+/** なでた後の、コインの反応（付いたときだけ）。付かなかったときは空の文字列 */
+export function touchCoinText(coins: number | undefined, coinsLeft: number | undefined): string {
+  if (!isCount(coins) || coins <= 0) return "";
+  if (!isCount(coinsLeft)) return `コイン +${coins}。`;
+  return coinsLeft > 0 ? `コイン +${coins}（今日はあと ${coinsLeft} 回もらえます）。` : `コイン +${coins}（今日のなでるのコインは、これでおしまいです）。`;
 }
 
 /** いっしょにお風呂に入る子の案内 */
@@ -115,7 +159,8 @@ export async function touchPet(
       : before !== undefined && result.stage > before
         ? `${name}をなでました。なかよし度のハートが 1 つ増えました。`
         : `${name}をなでました。うれしそうです。`;
-    return state ? message : `${message}${STALE}`;
+    const withCoins = result.accepted ? `${message}${touchCoinText(result.coins, result.coin_touches_left)}` : message;
+    return state ? withCoins : `${withCoins}${STALE}`;
   }
   const known = error && affectionErrorMessage(error.message);
   if (known) return state ? known : `${known}${STALE}`;
