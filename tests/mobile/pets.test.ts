@@ -147,4 +147,10 @@ describe("お湯わらしの絵", () => {
       expect(art).toContain(`${entry.itemId}: require("../../${entry.asset.replace("mobile/", "")}")`);
     }
   });
+
+  it("「なかよし」から育成・編成に戻るときに、レベル上限と育成の状態を読み直す（Codex の指摘 PR #352）", () => {
+    expect(pets).toMatch(/if \(view === "affection" && next !== "affection"\)\s+void run\(async \(\) => \{\s+await load\(\);/);
+    for (const v of ["growth", "party", "affection"]) expect(pets).toContain(`onPress={() => switchView("${v}")}`);
+    expect(pets).not.toMatch(/onPress=\{\(\) => setView\(/);
+  });
 });
