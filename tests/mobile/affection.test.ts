@@ -15,9 +15,9 @@ const lib = read("src/lib/app/affection.ts");
 const code = (src: string) => src.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
 
 describe("DB の使い方", () => {
-  it("呼ぶ関数は 4 つだけで、表には直接書き込まない。好感度の量は送らない", () => {
+  it("呼ぶ関数は 5 つだけ（なでるのコインの残りを読む my_touch_coins_left は Issue #347）で、表には直接書き込まない。好感度・コインの量は送らない", () => {
     const rpcs = [...view.matchAll(/\.rpc\("([a-z_]+)"/g)].map((m) => m[1]);
-    expect(new Set(rpcs)).toEqual(new Set(["my_pet_affection", "my_affection_status", "touch_pet", "set_bath_buddy"]));
+    expect(new Set(rpcs)).toEqual(new Set(["my_pet_affection", "my_affection_status", "my_touch_coins_left", "touch_pet", "set_bath_buddy"]));
     expect(view).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     expect(view).not.toMatch(/\.from\(/);
     const args = [...view.matchAll(/\.rpc\("[a-z_]+", \{([^}]*)\}\)/g)].map((m) => m[1]!.trim());
@@ -40,6 +40,13 @@ describe("画面", () => {
   it("なでるの案内は 1 体ごと（上限はお湯わらし 1 体ごとに数える）", () => {
     expect(view).toContain("{TOUCH_GUIDE_TEXT}");
     expect(view).toContain("{touchGuideText(state.touchesLeft[pet.item_id])}");
+  });
+
+  it("なでるのコイン（Issue #347）: 今日あと何回かを上に 1 つ出し、量や回数はアプリで決めない（DB が返した値を出すだけ）", () => {
+    expect(view).toContain("touchCoinGuideText(state?.touchCoinsLeft)");
+    expect(view).toContain("{coinGuide && <Text style={styles.note}>{coinGuide}</Text>}");
+    expect(view).toContain("parseAffectionState(stages.data, status.data, coins.data)");
+    expect(code(view)).not.toMatch(/TOUCH_COIN_|award_coins|coin_ledger/);
   });
 
   it("段階だけをハートで出し、読み上げも段階だけ", () => {

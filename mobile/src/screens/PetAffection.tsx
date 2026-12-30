@@ -3,6 +3,8 @@
 //  - いっしょにお風呂に入る子を 1 体選ぶ（DB の set_bath_buddy）。選ばなくても、最初に来た子に入る
 //  - 段階だけをハートで出し、好感度の数値は読まない・出さない（my_pet_affection は段階だけを返す）
 //  - 好感度の量・上限・段階を決めるのは DB。アプリは送らない
+//  - なでるが受け付けられると、全部の子を合わせて 1 日 3 回まで少しのコインも付く（Issue #347・D-337-3。数は【仮】）。
+//    付けるのは DB の touch_pet で、アプリは量も回数も送らない。画面は DB が返した「コイン +10」と今日あと何回を出すだけ
 //  - 入浴の前にここを開く必要はない
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,6 +16,7 @@ import {
   saveBuddy,
   singleFlight,
   TOUCH_GUIDE_TEXT,
+  touchCoinGuideText,
   touchGuideText,
   touchPet,
   type AffectionState,
@@ -31,8 +34,12 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
 
   const load = useCallback(async (): Promise<AffectionState | null> => {
     const request = ++loadRequest.current;
-    const [stages, status] = await Promise.all([supabase.rpc("my_pet_affection"), supabase.rpc("my_affection_status")]);
-    const next = stages.error || status.error ? null : parseAffectionState(stages.data, status.data);
+    const [stages, status, coins] = await Promise.all([
+      supabase.rpc("my_pet_affection"),
+      supabase.rpc("my_affection_status"),
+      supabase.rpc("my_touch_coins_left"),
+    ]);
+    const next = stages.error || status.error || coins.error ? null : parseAffectionState(stages.data, status.data, coins.data);
     // 後から始めた読み込みを、遅い応答で上書きしない（利用者が変わると、お湯わらしの画面ごと作り直される）
     if (request === loadRequest.current) {
       setLoadFailed(next === null);
@@ -68,6 +75,7 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
 
   const disabled = busy || loadFailed;
   const buddyName = pets.find((p) => p.item_id === state?.buddy)?.name ?? null;
+  const coinGuide = touchCoinGuideText(state?.touchCoinsLeft);
 
   return (
     <>
@@ -89,6 +97,7 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
         <>
           <Text style={styles.text}>{buddyText(state, buddyName)}</Text>
           <Text style={styles.note}>{TOUCH_GUIDE_TEXT}</Text>
+          {coinGuide && <Text style={styles.note}>{coinGuide}</Text>}
           <Text style={styles.note}>なかよし度は下がりません。入浴できない日があっても、そのままです。</Text>
           {pets.map((pet) => {
             const stage = affectionStageView(state.stages[pet.item_id]);
