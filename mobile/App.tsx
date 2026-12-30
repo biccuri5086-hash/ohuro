@@ -1,7 +1,8 @@
 import type { Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, BackHandler, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
+import { useRoomOrientation } from "./src/shared/useRoomOrientation";
 import { supabase } from "./src/auth/client";
 import { cleanUpLeftovers } from "./src/photo/leftovers";
 import { BathScreen } from "./src/screens/BathScreen";
@@ -18,6 +19,19 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
   const [tab, setTab] = useState<Tab>("bath");
+  const previousTab = useRef<Exclude<Tab, "home">>("bath");
+  const inRoom = !loading && !!session && tab === "home";
+  useRoomOrientation(inRoom);
+
+  useEffect(() => {
+    if (tab !== "home") previousTab.current = tab;
+    if (!inRoom || Platform.OS !== "android") return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      setTab(previousTab.current);
+      return true;
+    });
+    return () => back.remove();
+  }, [inRoom, tab]);
 
   useEffect(() => {
     if (!supabase) return;
