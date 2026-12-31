@@ -1,5 +1,5 @@
 {
-  "note": "新LP（/yado）用に所有者が ChatGPT で生成した背景・小物の台帳（DECISIONS.md D-015・D-018 と同じ扱い。Gate 0 の LP・広告のコンセプト画像に限る）。生成物の権利の扱いは未記録。",
+  "note": "新LP（/yado）用に所有者が ChatGPT で生成した背景・小物の台帳（DECISIONS.md D-015・D-018 と同じ扱い。Gate 0 の LP・広告のコンセプト画像に限る。SNS の投稿に使うことは D-280-1）。生成物の権利の扱いは未記録。",
   "termsCheck": {
     "status": "キャラクター・家具と同じ ChatGPT で生成。規約の確認は未実施（所有者の申告のみ：商用利用は可能。規約の版・確認日・出力の権利の帰属は未記録）"
   },
@@ -188,41 +188,41 @@
       "id": "enemy-kage-a",
       "nameJa": "影のモンスター・角の雲",
       "file": "src/assets/lp2/enemy-kage-a.webp",
-      "sha256": "639493ad9d89f05f9c94d26dfd6cc6b06acc036a05db9d1f0826f67bdd9fe871",
+      "sha256": "69de6dc084f77c2ae6ae9b5bce420b169fc117bd23cd5c1b5844f8ca73f28746",
       "source": {
         "service": "ChatGPT（画像生成）",
         "generatedAt": "未記録",
         "generatedBy": "所有者",
-        "receivedAt": "2026-12-18",
-        "originalFile": "チャットに添付（ファイル名なし）",
-        "originalSha256": "7a9679b593ba99f4ef108bbdb852024c77c8f1a4d205a437fba955e0d81e4af1",
+        "receivedAt": "2026-12-23",
+        "originalFile": "47.webp（チャットに添付）",
+        "originalSha256": "1be8c5745b599a7234f506f9ac969ead4a5dd22a7727ad06fbb1eecd38263102",
         "originalSize": "1254x1254",
         "promptTemplate": "art/prompts/lp-yado-scenes.md",
         "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
       },
-      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
-      "size": "640x515",
-      "bytes": 65130
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、透明部分の余白を切り詰めて、これまでと同じ大きさの WebP（品質 88）に変換",
+      "size": "640x501",
+      "bytes": 59160
     },
     {
       "id": "enemy-kage-b",
       "nameJa": "影のモンスター・ねむそうなまる",
       "file": "src/assets/lp2/enemy-kage-b.webp",
-      "sha256": "6b265a33e30a8213a342692cb8dfbc284055256f6a68ac61f11cafeb9ab4f64e",
+      "sha256": "6cda14f7609797fb6c3a856665b2d10005a6678e1fcf89914aed6214ab34cd7c",
       "source": {
         "service": "ChatGPT（画像生成）",
         "generatedAt": "未記録",
         "generatedBy": "所有者",
-        "receivedAt": "2026-12-18",
-        "originalFile": "チャットに添付（ファイル名なし）",
-        "originalSha256": "5d52c87fcc09b3aa61e387bdbde622bbcd1748d9b493ff767bf79e6d358f604f",
+        "receivedAt": "2026-12-23",
+        "originalFile": "46.webp（チャットに添付）",
+        "originalSha256": "85c10cc8d4b43ad784507507519706108328d1ef2f18a0fb875fcdb4a2e52bc3",
         "originalSize": "1254x1254",
         "promptTemplate": "art/prompts/lp-yado-scenes.md",
         "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
       },
-      "processing": "透明部分の余白を切り詰め、長辺 640px 以下の WebP（品質 88）に変換",
-      "size": "544x640",
-      "bytes": 53776
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、透明部分の余白を切り詰めて、これまでと同じ大きさの WebP（品質 88）に変換",
+      "size": "525x640",
+      "bytes": 53928
     },
     {
       "id": "bg-dressing",
@@ -286,83 +286,80 @@
     },
     {
       "id": "ogp-yado",
-      "nameJa": "共有用の画像（SNS・LINEで貼ったときの表示）",
+      "nameJa": "共有用の画像（SNS・LINEで貼ったときの表示）。渡されたロゴ・夜の門の背景・ゆのすけを組み合わせたもの",
       "file": "src/app/yado/opengraph-image.jpg",
-      "sha256": "cb19f61803c809596143cd34f72bea96cb6293178104696bb9d30c27a68dc1fd",
+      "sha256": "da4c44815f096253dcabe1e0e8050c196029a90c8c242f765d36430544fff381",
       "source": {
-        "service": "ChatGPT（画像生成）",
-        "generatedAt": "未記録",
-        "generatedBy": "所有者",
-        "receivedAt": "2026-12-18",
-        "originalFile": "14.webp（チャットに添付）",
-        "originalSha256": "b840823e7f97bb3b2a56154821e1ca9032a90b6c13f690fc997a67bd8316fcb8",
-        "originalSize": "1731x909",
-        "promptTemplate": "art/prompts/lp-yado-scenes.md",
-        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
+        "service": "ChatGPT（画像生成）で作られた素材を、このリポジトリで組み立てたもの",
+        "generatedAt": "2026-12-23",
+        "generatedBy": "Claude Code",
+        "receivedAt": "2026-12-23",
+        "originalFile": "src/assets/lp2/logo-wordmark.webp、bg-gate-night.webp、char-yuno.webp（いずれも台帳の別項目）",
+        "note": "個々の素材の由来と商用の条件は、各項目の記録に従う。ロゴの商標は、所有者が J-PlatPat で確認済み（2026-12-23・所有者の報告）"
       },
-      "processing": "1200x630 に縮小し JPEG（品質 86）に変換。画像内の文言「お風呂が、ちょっと楽しみになる。」は生成物に含まれる",
+      "processing": "1200x630 の HTML を撮影し JPEG（品質 88）に変換。画像内の文言は「おふろを冒険にするアプリ」「開発中のアプリ」（デザインとして描画）",
       "size": "1200x630",
-      "bytes": 173905
+      "bytes": 167526
     },
     {
       "id": "char-yuno",
       "nameJa": "ゆのすけ（旧称ゆげきつね。タオルをのせた狐）",
       "file": "src/assets/lp2/char-yuno.webp",
-      "sha256": "ebb9bf7565094d28a7b2737f040172ca3ad4aa0edb2dcf0414150971077f9f37",
+      "sha256": "090add9804e5b4e10c6b0d3310f0cdb1702880a80b7245e51d757c50cda1f025",
       "source": {
         "service": "ChatGPT（画像生成）",
         "generatedAt": "未記録",
         "generatedBy": "所有者",
-        "receivedAt": "2026-12-19",
-        "originalFile": "20.webp（チャットに添付）",
-        "originalSha256": "d2a7f98ca6cfed2f9d0053ce7095087970b8ecd9462739d416478197c0579fab",
-        "originalSize": "1199x1312",
+        "receivedAt": "2026-12-23",
+        "originalFile": "48.webp（チャットに添付。ゆのすけの再提出）",
+        "originalSha256": "0a3c4f97e1beabce200a31dbab9dfc62dd7771cd8fdc66c062a643191dad6db4",
+        "originalSize": "1254x1254",
         "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
         "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
       },
-      "processing": "透明な余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換",
-      "size": "455x560",
-      "bytes": 56586
+      "processing": "画風をそろえて描き直した絵（再提出）に差し替え。周りの薄い白いにじみを透明にし、透明部分の余白を切り詰めて、高さ 560px の WebP（品質 88）に変換",
+      "size": "454x560",
+      "bytes": 46550
     },
     {
       "id": "enemy-boss",
       "nameJa": "洞窟の番人",
       "file": "src/assets/lp2/enemy-boss.webp",
-      "sha256": "3163480c31d7ce0d4d3ea78795019d70d526281388624f157da35f659b767360",
+      "sha256": "571c58332aa5ffc08ff250b998ae7c854a39e62ca64d5f1c0ef6f98050a264ae",
       "source": {
         "service": "ChatGPT（画像生成）",
         "generatedAt": "未記録",
         "generatedBy": "所有者",
-        "receivedAt": "2026-12-19",
-        "originalFile": "21.webp（チャットに添付）",
-        "originalSha256": "7a9679b593ba99f4ef108bbdb852024c77c8f1a4d205a437fba955e0d81e4af1",
+        "receivedAt": "2026-12-23",
+        "originalFile": "47.webp（チャットに添付）",
+        "originalSha256": "1be8c5745b599a7234f506f9ac969ead4a5dd22a7727ad06fbb1eecd38263102",
         "originalSize": "1254x1254",
         "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
         "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
       },
-      "processing": "透明な余白を切り詰め、長辺 560px 以下の WebP（品質 88）に変換",
-      "size": "560x433",
-      "bytes": 56422
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、透明部分の余白を切り詰めて、これまでと同じ大きさの WebP（品質 88）に変換。洞窟の番人は、かげの精（大）と同じ絵を使う",
+      "size": "560x438",
+      "bytes": 49710
     },
     {
       "id": "char-awamoko",
       "nameJa": "あわもこ",
       "file": "src/assets/lp2/char-awamoko.webp",
-      "sha256": "9448e41cd29037d6675aaca032d565f301305b392c011201d86d469fe9fbb818",
+      "sha256": "b1732ee642c30b94ad8f0aa5022967abbfe876411b309f28e8505ef5ff023d32",
       "source": {
         "service": "ChatGPT（画像生成）",
         "generatedAt": "未記録",
         "generatedBy": "所有者",
-        "receivedAt": "2026-12-19",
-        "originalFile": "22.webp（チャットに添付）",
-        "originalSha256": "c9a065b866072c9c27fd22ee7d167ff0919400e8c8eb955d3aa2ec0b66ed935d",
+        "receivedAt": "2026-12-23",
+        "originalFile": "32.webp（チャットに添付）",
+        "originalSha256": "bb67d0adcee449c825e025984084dbe47ea0ba034165be5e9b9ab814e8987a82",
         "originalSize": "1254x1254",
         "promptTemplate": "所有者の「LPおためしバトル仕様書」の素材（プロンプトは未提供）",
         "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）"
       },
-      "processing": "白い背景（外側だけ）を透明にし、余白を切り詰めて、長辺 560px 以下の WebP（品質 88）に変換",
-      "size": "507x560",
-      "bytes": 68008
+      "processing": "画風をそろえて描き直した絵に差し替え。周りの薄い白いにじみを透明にし、透明部分の余白を切り詰めて、これまでと同じ大きさの WebP（品質 88）に変換",
+      "size": "506x560",
+      "bytes": 70592
     },
     {
       "id": "char-yuno-cape",
@@ -403,6 +400,246 @@
       "processing": "透明な余白を切り詰め、幅 720px の WebP（品質 88）に変換",
       "size": "720x579",
       "bytes": 92290
+    },
+    {
+      "id": "bg-hero-key",
+      "nameJa": "最初の画面の1枚絵（カギをかかげるゆのすけ。右奥に洞窟、左にかげの精）",
+      "file": "src/assets/lp2/bg-hero-key.webp",
+      "sha256": "4b220b209e7fdbfc01e99421cedb761e67fa705463acff4fc87741f0528572be",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（3a271bc3-image.png）",
+        "originalSha256": "491d618099acfe29128932b29f393a2c9180bfafbc4e1821b71867bd49879ab0",
+        "originalSize": "1024x1536",
+        "promptTemplate": "チャットで渡した、最初の画面の絵の指示文（第5弾の1）",
+        "promptNote": "実際に使ったプロンプトは未記録。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。"
+      },
+      "processing": "余った夜空と下端を切り抜き（0,345-1024,1330）、WebP（品質 84）に変換。前の絵（座るゆのすけ）と差し替え",
+      "size": "1024x985",
+      "bytes": 125324
+    },
+    {
+      "id": "divider-roof-steam",
+      "nameJa": "節の境目の絵（紺→クリーム。瓦屋根と湯けむり）",
+      "file": "src/assets/lp2/divider-roof-steam.webp",
+      "sha256": "60864d313c3221845ee4b178572aa2658b45e1da2c20cff08d107744fb093554",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（e9b2b651-image.png）",
+        "originalSha256": "df8dbf8905f1d83c88961459c6fe755a9d677f690efbfdac88b166dc18f4c2f3",
+        "originalSize": "2172x724",
+        "promptTemplate": "art-requests-lp2-c.md の指示文（私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。"
+      },
+      "processing": "透明の縁の細かいゴミ（小さな点・にじみ）を取り除き、透明な余白を切り詰めて WebP（品質 88）に変換",
+      "size": "1170x219",
+      "bytes": 77296
+    },
+    {
+      "id": "flow-platform",
+      "nameJa": "流れの絵の足元の木の台座",
+      "file": "src/assets/lp2/flow-platform.webp",
+      "sha256": "211e481a5bdbe7db9679b98ab3b0633709a3f2c7f2343c50660fe386ef75738c",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（c32c4e99-image.png）",
+        "originalSha256": "57bfb5e82c44525ab19356f0146b9f853030672442e68243804237916256015a",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art-requests-lp2-c.md の指示文（私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。"
+      },
+      "processing": "透明の縁の細かいゴミ（小さな点・にじみ）を取り除き、透明な余白を切り詰めて WebP（品質 88）に変換",
+      "size": "480x157",
+      "bytes": 14058
+    },
+    {
+      "id": "divider-mist",
+      "nameJa": "節の境目の絵（クリーム→紺。湯けむりの帯）",
+      "file": "src/assets/lp2/divider-mist.webp",
+      "sha256": "012140e7fc3059ef12a5e68abc9a1cc8fec3c521d960ad03ca84fc4e44466ea6",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（6ef2142a-image.png）",
+        "originalSha256": "9e2efcb0dc48cf035aaa0dab674c1294b9be3942ce35a2f5eb4ed0a60ca50546",
+        "originalSize": "2172x724",
+        "promptTemplate": "art-requests-lp2-c.md の指示文（私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。"
+      },
+      "processing": "透明の縁の細かいゴミ（小さな点・にじみ）を取り除き、透明な余白を切り詰めて WebP（品質 88）に変換",
+      "size": "1170x210",
+      "bytes": 64026
+    },
+    {
+      "id": "towel-art",
+      "nameJa": "パシャリボーナスの水彩調タオル",
+      "file": "src/assets/lp2/towel-art.webp",
+      "sha256": "1c909845279037faa453af671d698d9727a97bca9052581b8a5b8adf7e7e5d6c",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（f28bdeb1-image.png）",
+        "originalSha256": "ff2ec47c41144ff1e08a8ebb45f47296ff302d89d0bcb9e0d640ebe10f457a5d",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art-requests-lp2-c.md の指示文（私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録（所有者に確認中）。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。"
+      },
+      "processing": "透明の縁の細かいゴミ（小さな点・にじみ）を取り除き、透明な余白を切り詰めて WebP（品質 88）に変換",
+      "size": "640x640",
+      "bytes": 63582
+    },
+    {
+      "id": "bg-dressing-art",
+      "nameJa": "パシャリボーナスの脱衣所（濃い陰影のイラスト）",
+      "file": "src/assets/lp2/bg-dressing-art.webp",
+      "sha256": "7f23c046c65e95365af3dd4372df33d9a57d480c8ee7c9ef9e15ff61b764a470",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（6192781c-image.png）",
+        "originalSha256": "644a32034afa8e2a46866c6a3d8185bae5499abccff5d038dff85458e0f3c914",
+        "originalSize": "1122x1402",
+        "promptTemplate": "art-requests-lp2-d.md の指示文（私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。flow-1〜4 は、同じ名前の第1版（2026-12-23 受領）を置き換えたもの。"
+      },
+      "processing": "縮小して WebP（品質 84）に変換",
+      "size": "1024x1280",
+      "bytes": 183068
+    },
+    {
+      "id": "flow-4-use",
+      "nameJa": "流れ④つかう（ガチャ・椅子・若葉。第2版）",
+      "file": "src/assets/lp2/flow-4-use.webp",
+      "sha256": "4b9f17dc7ce293ef0c4a5073648f8fc6299772df22a1ca5732346e1b25db4d87",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（face327b-image.png）",
+        "originalSha256": "0e10c03689dcc23845fc0d257b957a7bd0f943fc5ea4c708f9e9cabc568b2a8b",
+        "originalSize": "1312x1199",
+        "promptTemplate": "art-requests-lp2-d.md の指示文（私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。flow-1〜4 は、同じ名前の第1版（2026-12-23 受領）を置き換えたもの。"
+      },
+      "processing": "透明の縁のゴミ・にじみを取り除き、透明な余白を切り詰め、正方形に収めて WebP（品質 88）に変換",
+      "size": "640x640",
+      "bytes": 81436
+    },
+    {
+      "id": "flow-3-coin",
+      "nameJa": "流れ③コイン（第2版）",
+      "file": "src/assets/lp2/flow-3-coin.webp",
+      "sha256": "935fb4c4330b0d1b45154cd3d0d94fb0db26c5275a2ddce7382975cf4f0316cb",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（8e76d66f-image.png）",
+        "originalSha256": "91015de88bdf487389c8c6719c51bd50cf7af157deffd6f82fb40ca9c1a8d82f",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art-requests-lp2-d.md の指示文（私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。flow-1〜4 は、同じ名前の第1版（2026-12-23 受領）を置き換えたもの。"
+      },
+      "processing": "透明の縁のゴミ・にじみを取り除き、透明な余白を切り詰め、正方形に収めて WebP（品質 88）に変換",
+      "size": "640x640",
+      "bytes": 75550
+    },
+    {
+      "id": "flow-1-bath",
+      "nameJa": "流れ①おふろ（湯船のゆのすけ。第2版）",
+      "file": "src/assets/lp2/flow-1-bath.webp",
+      "sha256": "958471a54295a00045b9d37d21469499ea5424108ec70d5820d693710d001598",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（51cc2d1b-image.png）",
+        "originalSha256": "e624482ef5242e05ce7f1dd4d8eb9aa4bffeec578c8cbc8f6fb2f0848cce843e",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art-requests-lp2-d.md の指示文（私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。flow-1〜4 は、同じ名前の第1版（2026-12-23 受領）を置き換えたもの。"
+      },
+      "processing": "透明の縁のゴミ・にじみを取り除き、透明な余白を切り詰め、正方形に収めて WebP（品質 88）に変換",
+      "size": "640x640",
+      "bytes": 71166
+    },
+    {
+      "id": "flow-2-adventure",
+      "nameJa": "流れ②冒険（洞窟の扉・カギ・かげの精。第2版）",
+      "file": "src/assets/lp2/flow-2-adventure.webp",
+      "sha256": "cf5fdf534b4df9ce525c74b9e2bfe2e86b72f8751b4750537b51c8d15eb7ba79",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（01a62626-image.png）",
+        "originalSha256": "1e27908a988e4ec27f1b7a72c79fda4a509920e766c96e1f77b4ca882f60099c",
+        "originalSize": "1254x1254",
+        "promptTemplate": "art-requests-lp2-d.md の指示文（私が下書きして渡したもの）",
+        "promptNote": "実際に使ったプロンプトは未記録。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。flow-1〜4 は、同じ名前の第1版（2026-12-23 受領）を置き換えたもの。"
+      },
+      "processing": "透明の縁のゴミ・にじみを取り除き、透明な余白を切り詰め、正方形に収めて WebP（品質 88）に変換",
+      "size": "640x640",
+      "bytes": 136136
+    },
+    {
+      "id": "battle-key",
+      "nameJa": "おためしバトルの入口の絵（洞窟の前のゆのすけ・あわもこ・洞窟の番人）",
+      "file": "src/assets/lp2/battle-key.webp",
+      "sha256": "e5970da787f10e8208551061fc71b70852aec81c0b922cee3e8fc86d257b61d9",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（9267aa7f-image.png）",
+        "originalSha256": "1a87e864193f7f668756e8d1266b900cb5e41d8139335d8f73d02f0de00a0971",
+        "originalSize": "1448x1086",
+        "promptTemplate": "チャットで渡した、バトル場面の指示文（私が下書きしたもの）",
+        "promptNote": "実際に使ったプロンプトは未記録。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。"
+      },
+      "processing": "所有者の絵から、かげの精を消して周りの色で埋め、既存の enemy-boss.webp（おためしバトルの番人）を重ねて、入口の絵と実際の敵をそろえた。縮小して WebP（品質 84）に変換",
+      "size": "960x720",
+      "bytes": 89182
+    },
+    {
+      "id": "story-town",
+      "nameJa": "物語の1枚絵（洞窟の番人のもやに包まれた温泉の町と、見つめるゆのすけの後ろ姿）",
+      "file": "src/assets/lp2/story-town.webp",
+      "sha256": "7c227027efebb35c7fc7185f80db90c68ae8d0bd9a63ce3b90294d4b0ca2526b",
+      "source": {
+        "service": "ChatGPT（画像生成）",
+        "generatedAt": "未記録",
+        "generatedBy": "所有者",
+        "receivedAt": "2026-12-24",
+        "originalFile": "チャットに添付（e5a5b1cd-image.png）",
+        "originalSha256": "bbe939e08fda63682469d516620a9d5765196253efaa92cab193812cd977b48f",
+        "originalSize": "1536x1024",
+        "promptTemplate": "チャットで渡した、物語の絵の指示文（第5弾の2）",
+        "promptNote": "実際に使ったプロンプトは未記録。規約・商標の確認は、これまでの絵と同じく所有者の確認待ち。"
+      },
+      "processing": "縮小して WebP（品質 84）に変換。かげの精が描かれた前の絵と差し替え",
+      "size": "1152x768",
+      "bytes": 179414
     }
   ]
 }

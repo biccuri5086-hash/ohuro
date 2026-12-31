@@ -12,8 +12,8 @@ description: 【運営・自動化部/事業の見直し】Gate の順番と作�
 - 順番の確認: いま進んでいる作業が、まだ結果の出ていない Gate の前提に依存していないか
   （例: Gate 0 で写真 2 回撮影の受け入れが未確認なのに、写真チェックの精度を作り込む）
 - 撤退基準の下書き: Gate ごとに「続ける／方向を変える（何を変えるか）／やめる」の条件を、測れる指標で書く
-- 定期の見直し: 最近の PR・決定（DECISIONS.md）・Issue を見て、需要の確認に使った作業と、それ以外の作業の割合を示す
-- 結果は DECISIONS.md の追記の下書き（`ops-decision-recorder` に渡す）か、所有者への報告にする
+- 定期の見直し: 最近の PR・決定（`docs/decisions/`・DECISIONS.md）・Issue を見て、需要の確認に使った作業と、それ以外の作業の割合を示す
+- 結果は `docs/decisions/` の記録の下書き（`ops-decision-recorder` に渡す）か、所有者への報告にする
 
 ## やらないこと
 - Gate の通過・撤退の判断（所有者だけが行う）
@@ -35,5 +35,5 @@ description: 【運営・自動化部/事業の見直し】Gate の順番と作�
 
 ## 参照文書
 - EXPERIMENT_PLAN.md
-- DECISIONS.md（直近の 10 件程度）
+- `docs/decisions/` と DECISIONS.md（直近の 10 件程度）
 - `docs/gates/`

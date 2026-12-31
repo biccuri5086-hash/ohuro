@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics/track";
 import { hasReachedHalf } from "@/lib/analytics/scroll";
+import { LineAddFriend } from "./LineAddFriend";
 import { SignupForm, type SignupFormEvent } from "./SignupForm";
+import { XFollow } from "./XFollow";
 
 /** LP 表示を1回記録する */
 export function PageViewTracker() {
@@ -110,7 +112,7 @@ export function StickyCta() {
   return (
     <div className={`sticky-cta${visible ? " is-visible" : ""}`} aria-hidden={!visible}>
       <div className="sticky-cta-inner">
-        <span className="sticky-cta-caption">限定特典：無料10連＋あさひぎつね</span>
+        <span className="sticky-cta-caption">特典予定：無料10連＋あさひぎつね</span>
         <a
           href="#signup"
           className="button-primary button-block sticky-cta-btn"
@@ -124,9 +126,19 @@ export function StickyCta() {
   );
 }
 
-/** 計測付きの事前登録フォーム（フォーム表示・入力開始は1回、送信は送信のたび） */
+/**
+ * 計測付きの事前登録フォーム（フォーム表示・入力開始は1回、送信は送信のたび）。
+ * 友だち追加 URL が設定されているときだけ、フォームの下に「LINE で友だち追加」を並べる（Issue #273。メール登録とは独立）。
+ * X の URL が設定されているときだけ、その下に「X でフォローする」を並べる（Issue #278。メール登録・LINE とは独立）
+ */
 export function TrackedSignupForm() {
-  return <SignupForm onEvent={onEvent} />;
+  return (
+    <>
+      <SignupForm onEvent={onEvent} />
+      <LineAddFriend />
+      <XFollow />
+    </>
+  );
 }
 
 function onEvent(name: SignupFormEvent) {

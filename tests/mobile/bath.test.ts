@@ -14,7 +14,10 @@ const bath = read("src/screens/BathScreen.tsx");
 describe("入浴の記録の画面（#138）", () => {
   it("書き込みは DB の関数（set_bath_plan・record_bath_start・record_bath_finish）と予定の削除だけ", () => {
     const rpcs = [...bath.matchAll(/\.rpc\("([a-z_]+)"/g)].map((m) => m[1]);
-    expect(new Set(rpcs)).toEqual(new Set(["set_bath_plan", "record_bath_start", "record_bath_finish"]));
+    // my_coin_balance は本人の残高を読むだけ（#271）。my_monthly_stamp_card は本人の今月のスタンプカードを読むだけ（#344）
+    expect(new Set(rpcs)).toEqual(
+      new Set(["set_bath_plan", "record_bath_start", "record_bath_finish", "my_coin_balance", "my_monthly_stamp_card"]),
+    );
     expect(bath).not.toMatch(/\.(insert|update|upsert)\(/);
     const deletes = [...bath.matchAll(/\.from\("([a-z_]+)"\)\.delete\(\)/g)].map((m) => m[1]);
     expect(deletes).toEqual(["bath_plans"]);
@@ -51,6 +54,16 @@ describe("入浴の記録の画面（#138）", () => {
     expect(bath).toMatch(/if \(!already\) setRecords\(\(prev\) => \[row, \.\.\.prev\]\)/);
   });
 
+  it("アプリに戻ったときに読み直す（開いたままの古い「入浴中」で、次の入浴を始められなくならない。#285）", () => {
+    expect(bath).toMatch(/AppState\.addEventListener\("change"[\s\S]{0,160}state === "active" && !writing\.current\) void load\(\)/);
+  });
+
+  it("書き込みの前に始めた読み込みが遅れて届いても、記録を古い状態に戻さない（#292 の指摘）", () => {
+    expect(bath).toMatch(/const current = \+\+generation\.current;/);
+    expect(bath).toMatch(/writing\.current = true;\s*generation\.current\+\+;/);
+    expect(bath).toMatch(/if \(latest\) \{\s*setLoadFailed\(false\);\s*setPlannedTime\(planned\);\s*setRecords\(rows\);/);
+  });
+
   it("責める言い方・効果の断定をしない", () => {
     for (const word of ["遅刻", "サボ", "怠け", "科学的", "必ず"]) expect(bath).not.toContain(word);
     expect(bath).toContain("formatDelay(");
@@ -62,6 +75,65 @@ describe("入浴の記録の画面（#138）", () => {
     for (const fn of ["computeDelayMinutes", "formatDelay", "parsePlannedTime", "findOpenRecord"]) {
       expect(bath).not.toMatch(new RegExp(`function ${fn}\\b`));
     }
+  });
+});
+
+describe("コインの表示（#271）", () => {
+  const loadCoins = bath.slice(bath.indexOf("const loadCoins ="), bath.indexOf("const load ="));
+
+  it("残高は本人の残高の関数、もらったコインは完了した記録の台帳の行から読む", () => {
+    expect(loadCoins).toContain('.rpc("my_coin_balance")');
+    expect(loadCoins).toMatch(/\.from\("coin_ledger"\)\.select\("amount, reason"\)\.eq\("user_id", userId\)\.eq\("bath_record_id", recordId\)/);
+    expect(loadCoins).toContain("earnedCoinsMessageFromLedger(earned.data ?? [])");
+    expect(bath).toContain("finishedRecordId.current = String(row.id);");
+  });
+
+  it("報酬の量をアプリに書かない・設定値を読み込まない", () => {
+    const coins = readFileSync(join(process.cwd(), "src/lib/app/coins.ts"), "utf8");
+    for (const code of [bath, coins, read("src/shared/app.ts")]) {
+      expect(code).not.toMatch(/COIN_REWARD|lib\/game\/coins/);
+      expect(code.replace(/\/\/[^\n]*|\/\*\*[^\n]*/g, "")).not.toMatch(/\b1,?000\b/);
+    }
+  });
+
+  it("コインの読み込みを待たず、失敗しても入浴の操作と「再読み込み」の流れを変えない", () => {
+    expect(bath).toMatch(/const load = useCallback\(async \(\) => \{\s*void loadCoins\(\);/);
+    expect(bath).not.toMatch(/await loadCoins/);
+    expect(loadCoins).not.toMatch(/setLoadFailed|setLoaded|setBusy/);
+    expect(bath).toMatch(/if \(plan\.error \|\| recs\.error\) \{/);
+    expect(bath).toMatch(/const disabled = !loaded \|\| busy;/);
+  });
+
+  it("残高が読めないときは 0 と出さず、読み直せる", () => {
+    expect(bath).toMatch(/\{balance !== null && <Text/);
+    expect(bath).toContain("コインの表示を更新できませんでした。入浴の記録はそのまま使えます。");
+    expect(bath).toMatch(/\{coinsFailed && !loadFailed && <Button label="コインを読み直す"/);
+  });
+
+  it("コインの表示は開始・完了のボタンより下に置く（ボタンの位置を変えない）", () => {
+    const start = bath.indexOf('label="いまからおふろに入る"');
+    expect(start).toBeGreaterThan(0);
+    for (const part of ["{earnedMessage && (", "{balance !== null &&", "{coinsFailed &&"]) expect(bath.indexOf(part)).toBeGreaterThan(start);
+  });
+});
+
+describe("レベルのごほうびの表示（#318）", () => {
+  const loadReward = bath.slice(bath.indexOf("const loadReward ="), bath.indexOf("const generation ="));
+
+  it("この画面で完了した記録で渡った分だけを、本人の台帳から読む。量はアプリに書かない", () => {
+    expect(loadReward).toMatch(/if \(recordId === null\) return setRewardMessage\(null\);/);
+    expect(loadReward).toMatch(
+      /\.from\("player_level_rewards"\)\s*\.select\("level, coins, yunohana"\)\s*\.eq\("user_id", userId\)\s*\.eq\("bath_record_id", recordId\)/,
+    );
+    expect(bath).not.toMatch(/playerLevelReward|lib\/game\/player/);
+  });
+
+  it("待たずに読み、次の入浴を始めたら消す。開始・完了のボタンより下に置く", () => {
+    expect(bath).toContain("void loadReward();");
+    expect(bath).not.toMatch(/await loadReward/);
+    expect(loadReward).not.toMatch(/setLoadFailed|setLoaded|setBusy/);
+    expect(bath).toContain("setRewardMessage(null);\n      return reloadAfterWrite(already");
+    expect(bath.indexOf("{rewardMessage && (")).toBeGreaterThan(bath.indexOf('label="いまからおふろに入る"'));
   });
 });
 

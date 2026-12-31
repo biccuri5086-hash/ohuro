@@ -34,6 +34,7 @@
       "size": 5434517,
       "sha256": "bc2ffe19c1118de0c0c2a9088992da5589722656e0fba81421385300a4a34b16",
       "labels": "ImageNet の 1000 種類（ファイルに埋め込み）。434 番が bath towel",
+      "usedFor": "Web の試作（/lab/photo-check。Issue #38）と、アプリの写真チェック（mobile/。Issue #136。同じファイルを複製せずに同梱する）。ラベルは scripts/lab/generate-photo-labels.mjs で取り出して src/lib/photo-check/labels.generated.ts に置く",
       "trainingData": "ImageNet（学習データの利用条件とモデルの利用条件の関係は未確認）",
       "checkedAt": "2026-12-03"
     },
