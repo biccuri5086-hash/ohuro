@@ -2671,6 +2671,34 @@ AI（Claude Code / Codex）は「提案」までしか記録できない。状�
   - 上の画像を SNS の投稿に使うか（D-280-1 が挙げる絵に含まれるかは、この記録では決めない）
   - 5 着の衣装（D-286-2）と町の素材（D-204-1）は、それぞれの決定のまま
 
+## D-344-1: 月のスタンプカードに、届いた節目でもらったコインの量を出す（D-337-2 の一部変更。Issue #344）
+- 日付: 2026-12-30
+- 状態: 承認（相談役が PR #367 のコメントで承認）
+- 種別: 仕様変更（ミッション・GAME-8 の画面の表示）
+- 提案者: Claude Code（自己レビューで、節目のコインが残高に入るのに画面のどこにも出ないことを報告）
+- 承認者: 相談役
+- 承認の証跡: 承認コメント（相談役・2026-12-30 20:19 UTC）: https://github.com/biccuri5086-hash/ohuro/pull/367#issuecomment-8233493423 （「D-344-1を承認する」）。相談役の回答（2026-12-30・セッション内の質問への回答）:「スタンプのコインも画面に出して」
+- 一部変更対象: D-337-2
+- 変える箇所: D-337-2 の 6（「画面には『今月 N 回』とスタンプだけを出す」）
+- 変更内容:
+  1. 届いた節目（サーバーが付けた節目）のスタンプに、その節目でもらったコインの量を添える（例: 「3 回 ✓ 500 コイン」。読み上げは「3 回のスタンプで 500 コイン」）
+  2. 量はサーバー（`my_monthly_stamp_card()` の `amount`）の値をそのまま出す。アプリで量を決めない
+  3. まだ届いていない節目の量、次の節目、残りの回数・日数は出さない（D-337-2 の 6 の「急がせる・あきらめさせる表示は出さない」はそのまま）
+- 変更理由: 節目に届いた入浴では、残高が「この入浴で X コイン」より多く増えるのに、その理由が画面に無かったため（自己レビューの指摘）。もらった分だけを示し、次の目標で急がせない
+- 影響する文書・コード: `src/lib/app/rewards.ts`（文言と読み方）、`mobile/src/screens/BathScreen.tsx`（スタンプカード）、`tests/unit/app-rewards.test.ts`・`tests/mobile/rewards.test.ts`。DB は変えない
+- 倫理チェック: 届いた分だけを出し、届いていない節目の量・残りの回数は出さない（beh-ethics-checker の基準 3。急がせる表示なし）
+- 保留: `my_monthly_stamp_card()` の `amount` は今の設定値（`monthly_stamp_settings()`）で、台帳に実際に付いた量ではない。月の途中で量の設定を変えると、表示と付いた量がずれうる。量の設定を変えるときに、表示を台帳の値に合わせるかを決める
+
+## D-365-1: PR #368 の監査上書きラベル付与の記録（Codex の利用上限のため Antigravity が監査）
+- 日付: 2026-12-30
+- 状態: 記録（相談役による `audit:human-override` の付与と、マージを確認）
+- 種別: 監査の例外承認の実行記録
+- 承認の証跡: [PR #368 の Antigravity の監査結果（相談役のアカウントで投稿）](https://github.com/biccuri5086-hash/ohuro/pull/368#issuecomment-8233275587)。PR #368 のラベル（`status:approved`・`audit:human-override`）とマージ（main の 2507f9a）を確認した。Codex の利用上限の表示: https://github.com/biccuri5086-hash/ohuro/pull/368#issuecomment-8232118417
+- 内容: PR #368（Issue #365。`20261230100000_affection_rewards.sql` を `20261230095000_affection_rewards.sql` に名前だけ変え、main のマイグレーションの時刻の重複を直す）は、Codex の利用上限のため Codex の監査を受けられなかった。AGENTS.md「実装の担当」の手順で、Antigravity（使用モデル: Gemini 4 Carbon）が head `fa4f530` を監査し、Critical・High・Medium・Low すべて 0 件、`verdict: pass` と報告した。CI（quality・db-test・e2e・mobile・dependency-audit・guard）は同じ head で成功。監査した head とマージした head は一致する（`fa4f530`）。Audit Gate は `claude/` の PR で Antigravity の結果を信頼しないため、相談役が `audit:human-override` で通した
+- 変更理由: 監査上書きの実行と、その根拠を残すため（D-123-2 と同じ扱い）
+- 影響する文書・コード: DECISIONS.md、docs/state/DECISIONS_INDEX.md、PR #368
+- 関連: 同じ問題を直す PR #369（Issue #366）は重複として相談役が閉じた
+
 ## D-313-1: トークン消費を減らす運用ルールと道具の追加（提案）
 - 日付: 2026-12-16
 - 状態: 提案
