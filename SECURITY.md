@@ -73,7 +73,7 @@
 ### 3.4 コイン台帳（Issue #162 の承認）
 
 - テーブル `public.coin_ledger` は RLS を有効にして強制する。利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
-- 台帳への消費の行は、ガチャ（`draw_gacha`。3.5）・節目（`break_pet_milestone`。3.6）・家具の購入（`purchase_furniture`。3.7）・素材の購入（`purchase_material`。3.8）の関数だけが作る。
+- 台帳への消費の行は、ガチャ（`pull_gacha`。3.5）・節目（`break_pet_milestone`。3.6）・家具の購入（`purchase_furniture`。3.7）・素材の購入（`purchase_material`。3.8）の関数だけが作る。
 - 台帳への付与の行は、サーバー専用の関数 `award_coins`（`SECURITY DEFINER`・`search_path` 固定）だけが作る。実行権限は `service_role` だけで、利用者・anon は呼べない（禁止事項 9）。
 - 入浴のコインは、サーバー専用の関数 `award_bath_finish_coins` が `award_coins` を呼んで付ける（Issue #271）。実行権限は `service_role` だけ。
   利用者が呼べる `record_bath_finish` は、本人の記録を完了にしたときだけ、この関数を中で呼ぶ。サーバーからの付与（`src/server/game/coins.ts`。`import "server-only"`）も同じ関数を通る。
@@ -85,13 +85,14 @@
   量は DB の関数 `bath_photo_bonus_coin_reward` で決め、冪等キーは日付ごと（`photo_bonus:<日付>`）で、入浴のコインと同じく 1 日 1 回まで。
 - `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。入浴の完了での付与は DB の中で行うので、このキーを使わない。
 
-### 3.5 無料ガチャ（Issue #164 の承認）
+### 3.5 無料ガチャ（Issue #164・#382 の承認）
 
-- テーブル `public.gacha_pool`（排出の表）と `public.gacha_draws`（履歴）は RLS を有効にして強制する。利用者に与える権限は読み取りだけ。履歴は本人の行だけが読める。排出の表はログインした全員が読める（排出率を隠さない）。anon には何も与えない。
-- 抽選はサーバー専用の関数 `draw_gacha`（`SECURITY DEFINER`・`search_path` 固定）だけで行い、実行権限は `service_role` だけ。利用者・anon は呼べない（禁止事項 10）。乱数も DB の中（`gen_random_uuid`）で作り、クライアントからは何も受け取らない。消費量は呼び出す側（`src/server/game/gacha.ts`。`import "server-only"`）が設定値【仮】から決める。
-- コインの消費・所持品の付与・履歴の記録は 1 つのトランザクションで行い、途中で失敗したらすべて巻き戻る。残高の確認は台帳と同じ advisory lock の中で行うので、同時に何度引いても残高は負にならない。同じ冪等キーの再送は二重に消費せず、最初の結果を返す。
-- 排出の表の書き換えは、利用者・サーバーのアプリのどちらからもできない（マイグレーションだけ）。本番の排出率はまだ入れていない（Gate 3 で設計し承認を得る）。
-- 有料ガチャは実装しない（PAY-4 未承認）。重複アイテムの扱い（OPEN-4）は未確定なので、何も救済せず、所持品の行が増えるだけにしている。
+- テーブル `public.gacha_pool`（排出の表）・`gacha_pulls`（操作）・`gacha_pull_items`（出た品目）・`gacha_exchanges`（交換）・`gacha_pity_claims`（天井の受け取り）と、以前の `gacha_draws`（今後は書かない）は RLS を有効にして強制する。利用者に与える権限は読み取りだけ。記録は本人の行だけが読める。排出の表はログインした全員が読める（排出率を隠さない）。anon には何も与えない。
+- 抽選（`pull_gacha`）・交換（`exchange_gacha_item`）・天井（`claim_gacha_pity`）・状態（`gacha_status`）はサーバー専用の関数（`SECURITY DEFINER`・`search_path` 固定）で、実行権限は `service_role` だけ。利用者・anon は呼べない（禁止事項 10）。乱数も DB の中（`gen_random_uuid`）で作る。クライアントから受け取るのは、回数（1 か 10）・選んだ品目・冪等キーだけで、費用・率・結果は DB が決める（費用は `gacha_settings`）。利用者の ID は、サーバー（`src/server/game/gacha.ts`。`import "server-only"`）が認証から決めて渡す。
+- コインの消費・所持品の付与・かけら・記録は 1 つのトランザクションで行い、途中で失敗したらすべて巻き戻る。台帳と同じ advisory lock の中で残高・かけら・天井の回数を確かめるので、同時に呼んでも負にならず、二重に受け取れない。同じ冪等キーの再送は何も変えず、最初の結果を返す。
+- かけらの残高と天井の回数は列に持たず、記録の合計・件数から求める。
+- 排出の表の書き換えは、利用者・サーバーのアプリのどちらからもできない（マイグレーションだけ）。率は D-380-1・D-384-1（仮）。
+- 有料ガチャは実装しない（PAY-4 未承認）。
 - `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出し口（画面・API）は別 Issue。
 
 ### 3.6 お湯わらしの育成・編成（Issue #288・D-286-1・D-286-3）
