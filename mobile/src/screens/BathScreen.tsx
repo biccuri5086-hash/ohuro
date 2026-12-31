@@ -6,6 +6,10 @@
 //  - コインは完了の記録と同時に DB が付ける（Issue #271）。アプリは本人の残高と台帳を読んで表示するだけで、量を決めない・送らない
 //  - 編成の子の経験値も同じ（Issue #288）。その記録に付いた履歴の行があるときだけ「入りました」と出す
 //  - プレイヤーレベルのごほうびも DB が完了と同時に渡す（Issue #318）。この画面で完了した記録で渡った分だけを出し、入浴の前には出さない
+//  - 時間通りボーナス（Issue #344・D-337-1）は、完了した記録の台帳に理由 on_time_bonus の行があるときだけ、もらったコインの文の内訳
+//    「（うち時間通りボーナス N）」として量を出す（合計と別の行にしない）。付かない日は内訳を出さない
+//  - 月のスタンプカード（Issue #344・D-337-2）は、DB の my_monthly_stamp_card の結果の「今月 N 回」と、届いた節目とその量だけを出す
+//    （急がせる表示・届いていない節目の量は出さない）。入浴日（朝 4 時区切り）が変わったら読み直す
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -25,6 +29,12 @@ import {
   parseCoinValue,
   parsePlannedTime,
 } from "../shared/app";
+import {
+  REWARD_TEXT,
+  monthlyStampLines,
+  parseMonthlyStampCard,
+  type MonthlyStampCard,
+} from "../shared/rewards";
 import { cleanUpLeftovers } from "../photo/leftovers";
 import { TowelPhotoEntry } from "../photo/TowelPhotoEntry";
 import { usePhotoDay } from "../photo/usePhotoDay";
@@ -83,7 +93,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
     if (request !== coinsRequest.current) return; // 後から始めた読み込みを、遅い応答で上書きしない
     const nextBalance = total.error ? null : parseCoinValue(total.data);
     setBalance(nextBalance);
-    // 入浴のコインと撮影ボーナスは別の行（#284）
+    // 入浴のコイン・撮影ボーナス（#284）・時間通りボーナス（#344）は台帳の別の行。合計の文の内訳として出す
     const nextEarned = earned && !earned.error ? earnedCoinsMessageFromLedger(earned.data ?? []) : null;
     setEarnedMessage(nextEarned);
     setCoinsFailed(nextBalance === null || (earned !== null && nextEarned === null));
@@ -129,6 +139,20 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
     setRewardMessage(error ? "レベルのごほうびの表示を更新できませんでした。" : earnedLevelRewardMessage(data ?? []));
   }, [supabase, userId]);
 
+  // 月のスタンプカード。コインと同じく、遅れても失敗しても入浴の操作を止めない
+  const [stampCard, setStampCard] = useState<MonthlyStampCard | null>(null);
+  const [stampFailed, setStampFailed] = useState(false);
+  const stampRequest = useRef(0);
+
+  const loadStamp = useCallback(async () => {
+    const request = ++stampRequest.current;
+    const { data, error } = await supabase.rpc("my_monthly_stamp_card");
+    if (request !== stampRequest.current) return;
+    const card = error ? null : parseMonthlyStampCard(data);
+    setStampCard(card);
+    setStampFailed(card === null);
+  }, [supabase]);
+
   // 読み込みの順番。書き込みの前や、より新しい読み込みの前に始めた読み込みの結果は、遅れて届いても画面に反映しない
   const generation = useRef(0);
   const writing = useRef(false);
@@ -137,6 +161,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
     void loadCoins(); // 待たない（コインの読み込みで、入浴の操作を遅らせない）
     void loadExp();
     void loadReward();
+    void loadStamp();
     const current = ++generation.current;
     const [plan, recs] = await Promise.all([
       supabase.from("bath_plans").select("planned_time").eq("user_id", userId).maybeSingle(),
@@ -160,7 +185,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       setRecords(rows);
     }
     return { planned, rows };
-  }, [supabase, userId, loadCoins, loadExp, loadReward]);
+  }, [supabase, userId, loadCoins, loadExp, loadReward, loadStamp]);
 
   useEffect(() => {
     let active = true;
@@ -240,7 +265,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       const already = knownIds.has(String(row.id));
       // 読み直しに失敗しても完了ボタンを出せるよう、DB が返した記録をすぐ画面に反映する
       if (!already) setRecords((prev) => [row, ...prev]);
-      // 前の入浴の「もらったコイン」「もらった経験値」「ごほうび」を残さない
+      // 前の入浴の「もらったコイン（時間通りボーナスの内訳を含む）」「もらった経験値」「ごほうび」を残さない
       finishedRecordId.current = null;
       setEarnedMessage(null);
       setExpMessage(null);
@@ -273,6 +298,14 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   useEffect(() => {
     if (loaded && !canTakePhoto) void cleanUpLeftovers();
   }, [loaded, canTakePhoto]);
+  // 入浴日（朝 4 時区切り）が変わったら、スタンプカードを読み直す（開いたままの画面に前の月・前の日の回数を残さない）。
+  // 最初の表示の分は load が読むので、ここでは日付が変わったときだけ読む
+  const stampDay = useRef(today);
+  useEffect(() => {
+    if (stampDay.current === today) return;
+    stampDay.current = today;
+    void loadStamp();
+  }, [today, loadStamp]);
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -309,6 +342,9 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       {balance !== null && <Text style={styles.message}>持っているコイン: {formatCoins(balance)}</Text>}
       {coinsFailed && <Text style={styles.note}>コインの表示を更新できませんでした。入浴の記録はそのまま使えます。</Text>}
       {coinsFailed && !loadFailed && <Button label="コインを読み直す" onPress={() => void loadCoins()} disabled={busy} />}
+      {stampCard && <StampCard card={stampCard} />}
+      {stampFailed && <Text style={styles.note}>{REWARD_TEXT.stampCardFailed}</Text>}
+      {stampFailed && !loadFailed && <Button label={REWARD_TEXT.stampCardReload} onPress={() => void loadStamp()} disabled={busy} />}
       {/* key: 日付が変わったら作り直し、前の日の回数・結果・メッセージを残さない */}
       {canTakePhoto && <TowelPhotoEntry key={today} passedBefore={photo.passedToday} onResult={photo.onResult} />}
 
@@ -346,6 +382,26 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   );
 }
 
+/** 月のスタンプカード。「今月 N 回」と届いた節目のスタンプとその量だけを出す（残りの日数・次の節目までの回数・届いていない節目の量は出さない） */
+function StampCard({ card }: { card: MonthlyStampCard }) {
+  const lines = monthlyStampLines(card);
+  return (
+    <View style={styles.stampCard} accessible accessibilityLabel={lines.spoken}>
+      <Text style={styles.label}>{lines.title}</Text>
+      <Text style={styles.message}>{lines.count}</Text>
+      {lines.stamps.length > 0 && (
+        <View style={styles.stamps}>
+          {lines.stamps.map((s) => (
+            <Text key={s} style={styles.stamp}>
+              {s}
+            </Text>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { padding: 24, paddingBottom: 64, gap: 12, backgroundColor: "#fff" },
   title: { fontSize: 24, fontWeight: "bold" },
@@ -356,4 +412,7 @@ const styles = StyleSheet.create({
   message: { fontSize: 14, color: "#333" },
   row: { fontSize: 14, color: "#222" },
   note: { fontSize: 12, color: "#555" },
+  stampCard: { gap: 4, padding: 12, borderWidth: 1, borderColor: "#ccc", borderRadius: 8 },
+  stamps: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  stamp: { fontSize: 14, color: "#222", paddingVertical: 4, paddingHorizontal: 8, borderWidth: 1, borderColor: "#999", borderRadius: 16 },
 });
