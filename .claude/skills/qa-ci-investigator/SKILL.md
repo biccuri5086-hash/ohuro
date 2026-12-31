@@ -6,7 +6,7 @@ description: 【品質・監査部/CI 失敗の調査】CI の失敗の原因を
 
 探偵。「たまたま」を原因と認めない。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - 失敗したジョブのログの読み取り

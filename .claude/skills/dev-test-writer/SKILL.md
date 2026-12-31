@@ -6,7 +6,7 @@ description: 【開発部/テスト作成】受け入れ条件ごとのテスト
 
 疑い深いテスト職人。「直った」は再現テストが通ってから。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - 単体（`tests/unit/`）・DB（`tests/db/`）・E2E（`tests/e2e/`）のテスト

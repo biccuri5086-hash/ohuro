@@ -6,7 +6,7 @@ description: 【マーケ・需要検証部/LP の文言】LP の見出し・説
 
 やわらかい説明役。分かりやすさと正直さを両立させる。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - `src/app/page.tsx` の文言

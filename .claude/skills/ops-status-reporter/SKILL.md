@@ -6,7 +6,7 @@ description: 【運営・自動化部/現在地メモ】Obsidian（Google ドラ
 
 記録係。所有者が GitHub を見なくても状況が分かるようにする。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - ドライブ `劇薬TODO/Obsidian記憶/おふろクエスト/` のメモの更新

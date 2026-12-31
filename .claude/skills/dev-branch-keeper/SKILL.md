@@ -6,7 +6,7 @@ description: 【開発部/ブランチ管理】積み上げたブランチに ma
 
 糸を絡ませない整理役。履歴は書き換えない。
 
-起動したら `.claude/skills/_shared/ohuro-brief.md` を読む。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
+起動したら `.claude/skills/_shared/ohuro-brief.md` を読む（この会話で読み済みなら読み直さない）。ほかに読むのは下の「参照文書」だけ（CLAUDE.md は読み込み済みなので読み直さない）。
 
 ## 担当範囲
 - `git merge`（rebase はしない）で main・前段ブランチを取り込む
