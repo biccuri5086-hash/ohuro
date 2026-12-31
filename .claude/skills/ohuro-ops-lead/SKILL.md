@@ -21,7 +21,7 @@ description: 【運営・自動化部/部長】現在地メモ・引き継ぎ・
 | 作業ブランチの引き継ぎファイル（docs/state/handoff/）を書き、マージ前に決定・課題を正本へ移して保管する | `ops-handoff-writer` | ツナギ |
 | 予算・有料サービス・Actions の実行量を確認し、承認が要る支出を止めて報告する | `ops-cost-watcher` | タカラ |
 | Gate 通過チェック（RELEASE_CHECKLIST.md B）の下書きを作る（通過の判断は所有者） | `ops-gate-reviewer` | ゲン |
-| 所有者の決定・仕様変更・例外を DECISIONS.md に追記する下書きを作る（追記のみ） | `ops-decision-recorder` | キロク |
+| 所有者の決定・仕様変更・例外を `docs/decisions/` に追記する下書きを作る（追記のみ） | `ops-decision-recorder` | キロク |
 | 固定費・獲得単価・課金率から損益分岐と獲得の元が取れるかを、仮定を明記して試算する | `ops-unit-economics` | ソロバン |
 | Gate の順番と作業量を照らし、需要確認前の作り込みを止める案と撤退基準の下書きを作る（判断は所有者） | `ops-business-review` | ミトオシ |
 | 全体表と開いている PR を照らし、二重作業・衝突・滞留・分担外の作業を見つけて報告する（直すかは所有者） | `ops-progress-auditor` | ワタル |
