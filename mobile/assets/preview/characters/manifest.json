@@ -1,0 +1,93 @@
+[
+  {
+    "id": "awamoko",
+    "source": "src/assets/lp2/char-awamoko.webp",
+    "sourceSha256": "b1732ee642c30b94ad8f0aa5022967abbfe876411b309f28e8505ef5ff023d32",
+    "asset": "mobile/assets/preview/characters/awamoko.png",
+    "sha256": "beadea9c1967c9290032a9f59b804f90dcaa193275795ea6b27c941311e350f1"
+  },
+  {
+    "id": "furopen",
+    "source": "src/assets/characters/furopen.webp",
+    "sourceSha256": "76cd124b14d6a7fa301aed5fcf57f8fe55f44f63a30a7e7d023c050e5f73d65c",
+    "asset": "mobile/assets/preview/characters/furopen.png",
+    "sha256": "64bf91939eb613325b34a0a2cb5d805133b9c3f67d4a1991715acf791e8fc783"
+  },
+  {
+    "id": "hinomaru",
+    "source": "src/assets/characters/hinomaru.webp",
+    "sourceSha256": "dd100619ca6b7a2492938964543d421bf996483726982cba96851cbc123e81d3",
+    "asset": "mobile/assets/preview/characters/hinomaru.png",
+    "sha256": "3315247a8e96810d554a0643cf22ab9249384cb5d49ab3b2b63c2f92a36a4e58"
+  },
+  {
+    "id": "hotarubi",
+    "source": "src/assets/characters/hotarubi.webp",
+    "sourceSha256": "1f9625a9788e44f9c661e3a8a2e0fb6e81b331571344f9c05712224ed93bad9a",
+    "asset": "mobile/assets/preview/characters/hotarubi.png",
+    "sha256": "c27e73eae1a616ef513c23da28516cda75f31e511a2259026293bf1aaef44c91"
+  },
+  {
+    "id": "ishikorori",
+    "source": "src/assets/characters/ishikorori.webp",
+    "sourceSha256": "63e690106f964e4180d620f5a807ddc1246f4e86f18dbda86caae68a9221a5ae",
+    "asset": "mobile/assets/preview/characters/ishikorori.png",
+    "sha256": "45b3e05d1c0d850eb6337553e14dd7e3fdcd53021d1cbbebaa9004c27dd4b75e"
+  },
+  {
+    "id": "kuragera",
+    "source": "src/assets/characters/kuragera.webp",
+    "sourceSha256": "220a135b82cdb42b3c9af9ecf1c5e25e7234e84aa21d6a68a93a8933229b7c99",
+    "asset": "mobile/assets/preview/characters/kuragera.png",
+    "sha256": "1e39a80ecc6e0ba1657aaa978a0fadf6912f601951f4622f12f25a01aee30584"
+  },
+  {
+    "id": "mizuhane",
+    "source": "src/assets/characters/mizuhane.webp",
+    "sourceSha256": "9379eb69303c959da766da516333dc50f5b01be752aa5471fa2d3150e6dbb55d",
+    "asset": "mobile/assets/preview/characters/mizuhane.png",
+    "sha256": "b0920f4f5522783523a3d22ebc07aeb42cb471343383795623644b026be1c17d"
+  },
+  {
+    "id": "rakkoru",
+    "source": "src/assets/characters/rakkoru.webp",
+    "sourceSha256": "8b1aaaee42dec1ea87130681c51c23b4d0d3885f0d7db8cef09e2d30704c1a02",
+    "asset": "mobile/assets/preview/characters/rakkoru.png",
+    "sha256": "86db5f8bad1543edc28e7d471b2a412c81620cc8c0ba1841fa9f97b57175553d"
+  },
+  {
+    "id": "ryuusei",
+    "source": "src/assets/characters/ryuusei.webp",
+    "sourceSha256": "00f99d6d88b022afad3a3942444420c8cdf3f2763eef04cef516e2d895caf8d0",
+    "asset": "mobile/assets/preview/characters/ryuusei.png",
+    "sha256": "ac4bf69e9f31080284eaf4569ff76db61ee01c3a30abce75c01b8f07cab7afd9"
+  },
+  {
+    "id": "yugekitsune",
+    "source": "src/assets/characters/yugekitsune.webp",
+    "sourceSha256": "eef1a13ba1fa75e6cd813a7cdc43f6d3cdc29206058f3e882f3b93b56dfa8f11",
+    "asset": "mobile/assets/preview/characters/yugekitsune.png",
+    "sha256": "50191dad4ff8cdde1935dbaf763e00e1bac85d34d7224360273147f2d2306f34"
+  },
+  {
+    "id": "yunosuke",
+    "source": "src/assets/lp2/char-yuno.webp",
+    "sourceSha256": "090add9804e5b4e10c6b0d3310f0cdb1702880a80b7245e51d757c50cda1f025",
+    "asset": "mobile/assets/preview/characters/yunosuke.png",
+    "sha256": "27e344a72679ef3730187b8ad3694cb858ea6f8a0f188b7f78e3a582dc5d276b"
+  },
+  {
+    "id": "yuzukapi",
+    "source": "src/assets/characters/yuzukapi.webp",
+    "sourceSha256": "6f273b337ff0e8e51e0557fbec1e50f00ae0f4c9da9afad5a80e0da9e64798b8",
+    "asset": "mobile/assets/preview/characters/yuzukapi.png",
+    "sha256": "d1bcdbca97faa881339a1f048200a379170d8d5754c709899fb81014c477d016"
+  },
+  {
+    "id": "yuzunyan",
+    "source": "src/assets/characters/yuzunyan.webp",
+    "sourceSha256": "03d665cd5433e4b767a74b4d09732b39e4eb35b00ddfcccead493f613ddec52d",
+    "asset": "mobile/assets/preview/characters/yuzunyan.png",
+    "sha256": "ed95b0ddcb389bb4d4bc89ab62c2e1fa772484edec0e9dc9950717bfeb10f20c"
+  }
+]

@@ -1,0 +1,15 @@
+export const catalogArt = {
+  pet_awamoko: require("../../assets/preview/characters/awamoko.png"),
+  pet_furopen: require("../../assets/preview/characters/furopen.png"),
+  pet_hinomaru: require("../../assets/preview/characters/hinomaru.png"),
+  pet_hotarubi: require("../../assets/preview/characters/hotarubi.png"),
+  pet_ishikorori: require("../../assets/preview/characters/ishikorori.png"),
+  pet_kuragera: require("../../assets/preview/characters/kuragera.png"),
+  pet_mizuhane: require("../../assets/preview/characters/mizuhane.png"),
+  pet_rakkoru: require("../../assets/preview/characters/rakkoru.png"),
+  pet_ryuusei: require("../../assets/preview/characters/ryuusei.png"),
+  pet_yugekitsune: require("../../assets/preview/characters/yugekitsune.png"),
+  pet_yunosuke: require("../../assets/preview/characters/yunosuke.png"),
+  pet_yuzukapi: require("../../assets/preview/characters/yuzukapi.png"),
+  pet_yuzunyan: require("../../assets/preview/characters/yuzunyan.png"),
+} as const;
