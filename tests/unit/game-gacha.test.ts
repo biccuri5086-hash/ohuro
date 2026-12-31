@@ -5,7 +5,8 @@ import { GACHA_COSTUMES, GACHA_DECORATIONS, GACHA_SETTINGS, isValidGachaIdempote
 import { claimGachaPity, exchangeGachaItem, getGachaStatus, pullGacha } from "@/server/game/gacha";
 
 const migration = readFileSync(join(process.cwd(), "supabase", "migrations", "20261231090000_gacha_catalog.sql"), "utf8");
-const code = migration.replace(/--[^\n]*/g, ""); // コメントを除いた SQL だけを見る
+const backgrounds = readFileSync(join(process.cwd(), "supabase", "migrations", "20261231100000_gacha_backgrounds.sql"), "utf8");
+const code = `${migration}\n${backgrounds}`.replace(/--[^\n]*/g, ""); // コメントを除いた SQL だけを見る
 
 function fakeSql(rows: unknown[]) {
   const calls: { text: string; values: unknown[] }[] = [];
@@ -31,12 +32,15 @@ describe("無料ガチャの設定値とサーバー側の抽選（Issue #164・
     for (const bad of ["", "x".repeat(101), null, undefined, 5]) expect(isValidGachaIdempotencyKey(bad)).toBe(false);
   });
 
-  it("装飾は 6 テーマ × 8 品の 48 点（★2 と ★1 が 24 点ずつ）、衣装は 5 着。識別子は重ならない", () => {
-    expect(GACHA_DECORATIONS).toHaveLength(48);
-    expect(GACHA_DECORATIONS.filter((d) => d.stars === 2)).toHaveLength(24);
+  it("装飾は 6 テーマ × 9 品の 54 点（★2 が 30 点・★1 が 24 点。背景は 6 点で ★2）、衣装は 5 着。識別子は重ならない", () => {
+    expect(GACHA_DECORATIONS).toHaveLength(54);
+    expect(GACHA_DECORATIONS.filter((d) => d.stars === 2)).toHaveLength(30);
+    const backgroundList = GACHA_DECORATIONS.filter((d) => d.id.endsWith("_haikei"));
+    expect(backgroundList).toHaveLength(6);
+    expect(backgroundList.every((d) => d.stars === 2)).toBe(true);
     expect(GACHA_DECORATIONS.filter((d) => d.stars === 1)).toHaveLength(24);
     expect(GACHA_COSTUMES).toHaveLength(5);
-    expect(new Set([...GACHA_DECORATIONS, ...GACHA_COSTUMES].map((i) => i.id)).size).toBe(53);
+    expect(new Set([...GACHA_DECORATIONS, ...GACHA_COSTUMES].map((i) => i.id)).size).toBe(59);
   });
 
   it("抽選は DB の関数に、回数とキーだけを渡す（消費量・結果はクライアントから受け取らない）", async () => {
