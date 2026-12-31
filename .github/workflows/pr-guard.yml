@@ -41,7 +41,7 @@ jobs:
             echo "ハーネス・CI・権限に関わる変更:"
             echo "$changed"
             if [ "$APPROVED" != "true" ]; then
-              echo "::error::ハーネス変更には相談役の承認ラベル approved:harness-change が必要です（DECISIONS.md に記録）"
+              echo "::error::ハーネス変更には相談役の承認ラベル approved:harness-change が必要です（docs/decisions/ に記録）"
               exit 1
             fi
           fi

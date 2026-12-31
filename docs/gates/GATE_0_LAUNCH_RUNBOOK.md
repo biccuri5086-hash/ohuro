@@ -80,7 +80,7 @@ Claude は手順 1〜5・7 の操作（プロジェクト作成・マイグレ�
 - [ ] 保存期間（決定済み、付録 A）と問い合わせ先（決定済み）をプライバシーポリシー・同意文面に反映する（別 PR。`CONSENT_VERSION` の `-draft` を外す）
 - [ ] `docs/legal/GATE0_LEGAL_CHECKLIST.md` を所有者が確認する（特定電子メール法の表示事項、個人情報保護法の公表事項、外国の事業者への委託の扱い など。**AI は法的適合を保証しない**）
 - [ ] 実機での表示確認（`docs/gates/GATE_0_DEVICE_CHECK.md`）
-- [ ] DECISIONS.md に「公開の承認」を記録する（RELEASE_CHECKLIST.md C の 1 項目め）
+- [ ] `docs/decisions/` に「公開の承認」を記録する（RELEASE_CHECKLIST.md C の 1 項目め）
 
 ## 3. 公開後の確認（手順 5）
 
@@ -115,13 +115,13 @@ Claude は手順 1〜5・7 の操作（プロジェクト作成・マイグレ�
 1. 所有者が広告マネージャーの数字（表示回数・クリック・広告費）を `docs/gates/gate0_ad_metrics.csv` に入力する（未取得は空欄のまま。推測で埋めない）
 2. 本番データベースの接続文字列を `REPORT_DATABASE_URL` として手元の環境に設定し、`npm run report:gate0` を実行する（スクリプトは読み取り専用のトランザクションで接続する。値はコマンド履歴やチャットに残さない）
 3. 結果を `docs/gates/GATE_0_DEMAND_REPORT_TEMPLATE.md` に沿ってまとめ、Codex に監査を依頼する
-4. 所有者が Gate 0 の判定（合格・要改善・判断保留）を決め、DECISIONS.md に記録する。**AI だけで Gate 1 に進まない**
+4. 所有者が Gate 0 の判定（合格・要改善・判断保留）を決め、`docs/decisions/` に記録する。**AI だけで Gate 1 に進まない**
 
 ## 6. RELEASE_CHECKLIST.md C との対応
 
 | C の項目 | 本書の手順 |
 |---|---|
-| 公開の承認（DECISIONS.md） | 2.4 の最後 |
+| 公開の承認（`docs/decisions/`） | 2.4 の最後 |
 | 本番環境と開発環境の分離・本番キーが CI と開発環境にない | 2.1（プロジェクトを分ける）、2.3（Production にだけ登録） |
 | 全テーブルの RLS 有効化と RLS テスト成功 | 2.1 の適用後の確認。RLS テストは CI の `db-test` |
 | 写真が端末外へ送信されないことの確認記録 | Gate 0 は写真機能なし（対象外） |

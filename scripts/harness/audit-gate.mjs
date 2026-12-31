@@ -134,7 +134,7 @@ export function evaluateAuditGate({ headSha, headRef, labels, entries, config })
   if (labelSet.has("audit:human-override")) {
     return {
       state: "success",
-      description: "相談役による監査上書き。DECISIONS.md への記録が必須",
+      description: "相談役による監査上書き。docs/decisions/ への記録が必須（過去分は DECISIONS.md）",
     };
   }
 

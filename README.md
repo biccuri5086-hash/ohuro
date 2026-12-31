@@ -27,7 +27,8 @@
 | [EXPERIMENT_PLAN.md](EXPERIMENT_PLAN.md) | 需要検証・指標定義 |
 | [COST_POLICY.md](COST_POLICY.md) | 費用・実行量の上限 |
 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | 初期設定・Gate・公開のチェックリスト |
-| [DECISIONS.md](DECISIONS.md) | 決定記録 |
+| [docs/decisions/](docs/decisions/README.md) | 決定記録（1 件 1 ファイル） |
+| [DECISIONS.md](DECISIONS.md) | 過去の決定記録 |
 | [docs/gates/](docs/gates) | Gate ごとの記録 |
 
 ## ローカル実行
