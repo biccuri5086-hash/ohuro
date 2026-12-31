@@ -32,22 +32,22 @@ describe("public.items・user_items・pet_levels（Issue #163）", () => {
     ]);
   });
 
-  it("マスタは、仮の初期アイテム 12 個【仮】（ペット・衣装・家具が 4 個ずつ）と、ゆのすけ（Issue #288）と、お湯わらし 12 体【仮】（Issue #299）と、家具 12 品目【仮】（Issue #300）", async () => {
+  it("マスタは、仮の初期アイテム 12 個【仮】（ペット・衣装・家具が 4 個ずつ）と、ゆのすけ（Issue #288）と、お湯わらし 12 体【仮】（Issue #299）と、家具 12 品目【仮】（Issue #300）と、ガチャの衣装 5 着・装飾 48 点【仮】（Issue #382）", async () => {
     const rows = await sql`select kind, count(*)::int as n from public.items group by kind order by kind`;
     expect(rows).toEqual([
-      { kind: "costume", n: 4 },
-      { kind: "furniture", n: 16 },
+      { kind: "costume", n: 9 },
+      { kind: "furniture", n: 64 },
       { kind: "pet", n: 17 },
     ]);
     const named = await sql`select id from public.items where kind = ${"pet"} and id !~ ${"^pet_0[1-4]$"}`;
     expect(named.map((r) => r.id).sort()).toEqual(["pet_yunosuke", ...GACHA_PETS.map((p) => p.id)].sort());
-    const furniture = await sql`select id from public.items where kind = ${"furniture"} and id !~ ${"^furniture_0[1-4]$"}`;
+    const furniture = await sql`select id from public.items where kind = ${"furniture"} and id !~ ${"^(furniture_0[1-4]$|decor_)"}`;
     expect(furniture.map((r) => r.id).sort()).toEqual(FURNITURE_ITEMS.map((f) => f.id).sort());
   });
 
   it("ログインした利用者はマスタを読めるが、書き込めない。未ログイン（anon）は読めない", async () => {
     const rows = await asUser(sql, alice, (tx) => tx`select id from public.items`);
-    expect(rows).toHaveLength(37);
+    expect(rows).toHaveLength(90);
     await expect(asUser(sql, alice, (tx) => tx`insert into public.items (id, kind, name, rarity_tier) values (${"x_01"}, ${"pet"}, ${"x"}, 1)`)).rejects.toThrow(
       /permission denied/,
     );
@@ -142,6 +142,6 @@ describe("public.items・user_items・pet_levels（Issue #163）", () => {
     await sql`delete from auth.users where id = ${carol}`;
     expect(await sql`select 1 from public.user_items where user_id = ${carol}`).toHaveLength(0);
     expect(await sql`select 1 from public.pet_levels where user_id = ${carol}`).toHaveLength(0);
-    expect(await sql`select 1 from public.items`).toHaveLength(37);
+    expect(await sql`select 1 from public.items`).toHaveLength(90);
   });
 });
