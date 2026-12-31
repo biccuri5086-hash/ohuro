@@ -1,13 +1,18 @@
 // お湯わらしの強化 2 回目（Lv100 まで。Issue #309・D-286-3）の DB 側の検証。
 // 経験値の表・節目のコインと素材・足りないときの拒否・二度押し・適用前に育てた子。Lv5 までと入浴の経験値は tests/db/pet-growth.test.ts
+// 好感度の段階でレベル上限が決まる（Issue #346・D-339-1。最大の段階で Lv50【仮】）。ここでは利用者のゆのすけを最大の段階にしておき、
+// Lv50 より先の節目は、テスト DB の中でだけ上限を Lv100 に差し替えて（withLevelCaps）確かめる。上限そのものは tests/db/affection-rewards.test.ts
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type postgres from "postgres";
 import { PET_LEVEL_CAP, PET_MILESTONES, STARTER_PET_ID, petLevelFor, petMilestoneCost, petTotalExpFor } from "@/lib/game/growth";
+import { AFFECTION_MAX_STAGE } from "@/lib/game/affection";
 import { MATERIALS } from "@/lib/game/materials";
-import { asRole, asUser, createTestDatabase, type Sql } from "./helpers";
+import { asRole, asUser, createTestDatabase, setAffectionStage, withLevelCaps, type Sql } from "./helpers";
 
 const YUNO = STARTER_PET_ID;
+/** Lv50 より先を確かめるときの、テスト DB の中だけのレベル上限 */
+const NO_AFFECTION_CAP = Array.from({ length: AFFECTION_MAX_STAGE }, () => PET_LEVEL_CAP);
 type Amounts = Record<string, number>;
 
 let sql: Sql;
@@ -20,13 +25,21 @@ afterAll(async () => {
   await drop?.();
 });
 
-/** コイン・素材・経験値・超えた節目を決めて利用者を作る */
-async function newUser(opts: { coins?: number; materials?: Amounts; exp?: number; cleared?: number } = {}, db: Sql = sql): Promise<string> {
+/**
+ * コイン・素材・経験値・超えた節目を決めて利用者を作る。
+ * ゆのすけの好感度は、ふだんの DB では最大の段階にする（stage で変えられる）。適用前の DB（db を渡したとき）では好感度の表が無いので付けない
+ */
+async function newUser(
+  opts: { coins?: number; materials?: Amounts; exp?: number; cleared?: number; stage?: number } = {},
+  db: Sql = sql,
+): Promise<string> {
   const id = randomUUID();
   await db`insert into auth.users (id) values (${id})`;
   if (opts.coins) await db`select public.award_coins(${id}, ${opts.coins}, 'test', 'fund')`;
   for (const [material, amount] of Object.entries(opts.materials ?? {})) await give(id, material, amount);
   await setPet(id, opts.exp ?? 0, opts.cleared ?? 0, YUNO, db);
+  const stage = opts.stage ?? (db === sql ? AFFECTION_MAX_STAGE : 0);
+  if (stage > 1) await setAffectionStage(db, id, YUNO, stage);
   return id;
 }
 const give = (userId: string, material: string, amount: number) =>
@@ -89,13 +102,21 @@ describe("節目", () => {
   it("合計ちょうどのコインと素材で、Lv5 から Lv95 まで順に超えて Lv100 になり、残りは 0。その先は無い", async () => {
     const user = await newUser({ coins: 95_000, materials: { yunohana: 2610, yudama: 675, yunokessho: 120 }, exp: 18_180 });
     let before = await state(user);
-    for (const { level, coins, materials } of PET_MILESTONES) {
+    const crossAndCheck = async ({ level, coins, materials }: (typeof PET_MILESTONES)[number]) => {
       expect(await cross(user, level)).toEqual({ exp: 18_180, level: level + 5, milestone_cleared: level });
       const now = await state(user);
       expect(before.coins - now.coins).toBe(coins);
       for (const { id } of MATERIALS) expect(before.materials[id]! - now.materials[id]!).toBe(materials[id] ?? 0);
       before = now;
-    }
+    };
+    // いまの上限（最大の段階で Lv50【仮】）では Lv45 の節目まで超えられ、Lv50 の節目はコインも素材も使わずに拒否する
+    for (const milestone of PET_MILESTONES.filter((m) => m.level < 50)) await crossAndCheck(milestone);
+    await expect(cross(user, 50)).rejects.toThrow(/^level cap reached$/);
+    expect(await state(user)).toEqual(before);
+    // その先の節目の費用は、テスト DB の中でだけ上限を Lv100 にして確かめる
+    await withLevelCaps(sql, NO_AFFECTION_CAP, async () => {
+      for (const milestone of PET_MILESTONES.filter((m) => m.level >= 50)) await crossAndCheck(milestone);
+    });
     expect(before).toMatchObject({ level: 100, coins: 0, materials: { yunohana: 0, yudama: 0, yunokessho: 0 } });
     await expect(cross(user, 100)).rejects.toThrow(/^milestone not found$/);
     expect(await sql`select amount, idempotency_key from public.material_ledger where user_id = ${user} and amount < 0 order by id limit 1`).toEqual([
@@ -111,13 +132,16 @@ describe("節目", () => {
     ["湯の結晶", 7000, { yunokessho: 17 }, "insufficient materials"],
   ])("%s が 1 つ足りなければ拒否し、コインも素材もレベルも変わらない。足せば超えられる", async (_name, coins, less, message) => {
     const user = await newUser({ coins, materials: { ...lv70.materials, ...less }, exp: 18_180, cleared: 65 });
-    const before = await state(user);
-    await expect(cross(user, 70)).rejects.toThrow(new RegExp(`^${message}$`));
-    expect(await state(user)).toEqual(before);
-    if (coins < 7000) await sql`select public.award_coins(${user}, 1, 'test', 'more')`;
-    for (const id of Object.keys(less)) await give(user, id, 1);
-    expect(await cross(user, 70)).toMatchObject({ level: 75, milestone_cleared: 70 });
-    expect(await state(user)).toMatchObject({ coins: 0, materials: { yunohana: 0, yudama: 0, yunokessho: 0 } });
+    // Lv70 はいまの上限（Lv50【仮】）の先なので、テスト DB の中でだけ上限を Lv100 にする
+    await withLevelCaps(sql, NO_AFFECTION_CAP, async () => {
+      const before = await state(user);
+      await expect(cross(user, 70)).rejects.toThrow(new RegExp(`^${message}$`));
+      expect(await state(user)).toEqual(before);
+      if (coins < 7000) await sql`select public.award_coins(${user}, 1, 'test', 'more')`;
+      for (const id of Object.keys(less)) await give(user, id, 1);
+      expect(await cross(user, 70)).toMatchObject({ level: 75, milestone_cleared: 70 });
+      expect(await state(user)).toMatchObject({ coins: 0, materials: { yunohana: 0, yudama: 0, yunokessho: 0 } });
+    });
   });
 
   it("経験値がたまっていても、同じ節目の二度押し・再送で次の節目まで払わない", async () => {
@@ -143,6 +167,7 @@ describe("節目", () => {
     const user = await newUser({ coins: 50_000, materials: { yunohana: 5 }, exp: 1000, cleared: 5 });
     await sql`select public.grant_item(${user}, 'pet_01', 'grant')`;
     await setPet(user, 1000, 5, "pet_01");
+    await setAffectionStage(sql, user, "pet_01", AFFECTION_MAX_STAGE);
     const results = await Promise.allSettled([cross(user, 10), cross(user, 10, "pet_01")]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(await state(user)).toMatchObject({ coins: 49_000, materials: { yunohana: 0 } });
@@ -191,6 +216,8 @@ describe("適用前に育てた子", () => {
       expect(await db.sql`select 1 from public.user_pets where level <> public.pet_level_for(exp, milestone_cleared)`).toHaveLength(0);
 
       const user = users.at(-1)!;
+      // Lv10 の先へ進むには好感度の段階 2 が要る（Issue #346・D-339-1）。適用の後に付ける（適用前の DB には好感度の表が無い）
+      await setAffectionStage(db.sql, user, YUNO, 2);
       await db.sql`insert into public.material_ledger (user_id, material_id, amount, reason, idempotency_key) values (${user}, 'yunohana', 5, 'test', 'x')`;
       await db.sql.begin(async (tx) => {
         await tx.unsafe("set local role authenticated");
