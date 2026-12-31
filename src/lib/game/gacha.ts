@@ -1,4 +1,4 @@
-// 無料ガチャの品目と設定値（Issue #382。DECISIONS.md D-380-1・D-384-1。画面・環境に依存しない）。
+// 無料ガチャの品目と設定値（Issue #382。DECISIONS.md D-380-1・D-384-1・D-392-1。画面・環境に依存しない）。
 // 数値はすべて【仮】。費用・率・かけら・天井を決めるのは DB（public.gacha_settings と public.gacha_pool と抽選の関数）で、
 // ここは表示用の写し。一致は tests/db/free-gacha.test.ts で確かめる。率は DB の排出の表（ログインした全員が読める）から計算する
 
@@ -29,19 +29,20 @@ export const GACHA_DECOR_THEMES = [
   { theme: "yuzu", label: "ゆず" },
 ] as const;
 
-/** テーマごとの 8 品と★（D-384-1） */
+/** テーマごとの 9 品と★（D-384-1。背景は D-392-1） */
 export const GACHA_DECOR_PARTS = [
   { part: "yubune", label: "湯船", stars: 2 },
   { part: "futon", label: "敷き布団", stars: 2 },
   { part: "senmendai", label: "洗面台", stars: 2 },
   { part: "zaisu", label: "座椅子", stars: 2 },
+  { part: "haikei", label: "背景", stars: 2 },
   { part: "chabudai", label: "ちゃぶ台", stars: 1 },
   { part: "tansu", label: "たんす", stars: 1 },
   { part: "noren", label: "のれん", stars: 1 },
   { part: "andon", label: "行灯", stars: 1 },
 ] as const;
 
-/** 装飾 48 点 */
+/** 装飾 54 点（家具 48 点と背景 6 点） */
 export const GACHA_DECORATIONS = GACHA_DECOR_THEMES.flatMap(({ theme, label }) =>
   GACHA_DECOR_PARTS.map((p) => ({ id: `decor_${theme}_${p.part}`, name: `${label}の${p.label}`, stars: p.stars })),
 );
