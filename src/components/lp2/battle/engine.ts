@@ -6,8 +6,8 @@
 export type Element = "water" | "hot" | "foam"; // 水 / お湯 / 泡
 export type AllyId = "yuno" | "awamoko" | "mizuhane";
 
-/** 属性の相性：水 → お湯 → 泡 → 水（左が右に有利） */
-const BEATS: Record<Element, Element> = { water: "hot", hot: "foam", foam: "water" };
+/** 属性の相性：水 → 泡 → お湯 → 水（左が右に有利。D-016） */
+const BEATS: Record<Element, Element> = { water: "foam", foam: "hot", hot: "water" };
 export const elementMultiplier = (atk: Element, def: Element): number =>
   BEATS[atk] === def ? 1.5 : BEATS[def] === atk ? 0.75 : 1;
 
@@ -29,7 +29,7 @@ export const ALLY_SPECS = [
   spd: number;
 }[];
 
-export const BOSS_SPEC = { name: "洞窟の番人", element: "water" as Element, maxHp: 1060, atk: 134, def: 95 };
+export const BOSS_SPEC = { name: "洞窟の番人", element: "water" as Element, maxHp: 950, atk: 160, def: 95 };
 
 export const SKILL_COST = 2;
 export const BARRIER_CAP = 125;

@@ -8,7 +8,7 @@
 
 ### A-1. ブランチ保護（Settings → Rules → Rulesets → New branch ruleset、対象: `main`）
 - [ ] Enforcement status: Active
-- [ ] Bypass list: 空（所有者自身も含めない。緊急時は一時的に変更し DECISIONS.md に記録）
+- [ ] Bypass list: 空（所有者自身も含めない。緊急時は一時的に変更し `docs/decisions/` に記録）
 - [ ] Restrict deletions
 - [ ] Block force pushes
 - [ ] Require a pull request before merging
@@ -42,16 +42,16 @@
 |---|---|---|
 | `status:approved` | 相談役 | Claude Code が着手してよい Issue |
 | `approved:harness-change` | 相談役 | ハーネス・CI・権限の変更を承認 |
-| `approved:test-removal` | 相談役 | テスト削除を承認（DECISIONS.md 記録） |
-| `audit:medium-accepted` | 相談役 | Medium 指摘への対応判断済み（DECISIONS.md 記録） |
-| `audit:human-override` | 相談役 | 監査ゲートの上書き（例外。DECISIONS.md 記録必須） |
+| `approved:test-removal` | 相談役 | テスト削除を承認（`docs/decisions/` の記録） |
+| `audit:medium-accepted` | 相談役 | Medium 指摘への対応判断済み（`docs/decisions/` の記録） |
+| `audit:human-override` | 相談役 | 監査ゲートの上書き（例外。`docs/decisions/` の記録必須） |
 | `human:continue-fix-loop` | 相談役 | 修正ループ上限後の継続を許可 |
 | `gate:0`〜`gate:5` | 相談役 / AI | 対象 Gate の分類 |
 
 ### A-5. Codex 連携（所有者の Codex 設定画面で実施）
 - [ ] Codex の GitHub 連携でこのリポジトリへのアクセスを許可し、コードレビューを有効化
 - [ ] テストPRで `@codex review` を実行し、レビューが投稿されることを確認
-- [ ] 投稿したボットのログイン名を `.github/audit-gate.json` と DECISIONS.md（D-004）に反映
+- [ ] 投稿したボットのログイン名を `.github/audit-gate.json` と `docs/decisions/`（経緯は D-004）に反映
 - [ ] 監査結果に `ohuro-audit` ブロックが含まれることを確認（含まれない場合は D-004 の代替案を選択）
 
 #### Codex が `@codex review` に反応しないとき（所有者が確認）
@@ -61,7 +61,7 @@
 2. GitHub App「ChatGPT Codex Connector」のインストール対象にこのリポジトリが含まれている（GitHub → Settings → Applications）
 3. 依頼コメントを投稿した GitHub アカウントが、Codex を使う ChatGPT アカウントと連携している
 4. PR が Draft ではない
-それでも動かない場合は D-004 の代替案から選び、DECISIONS.md に記録する。
+それでも動かない場合は D-004 の代替案から選び、`docs/decisions/` に記録する。
 
 ### A-6. 日常運用の注意
 - Dependabot など自動作成された PR は、マージ前に base が `main` であることを確認する。
@@ -76,11 +76,11 @@
 - [ ] 未解決問題が一覧化されている
 - [ ] 発生した費用が記録されている
 - [ ] 次の Gate に進む条件が満たされている
-- [ ] 相談役の承認が DECISIONS.md に記録されている（AI だけで通過を決めない）
+- [ ] 相談役の承認が `docs/decisions/` に記録されている（AI だけで通過を決めない）
 
 ## C. 本番公開チェック
 
-- [ ] 公開の承認（DECISIONS.md）
+- [ ] 公開の承認（`docs/decisions/`）
 - [ ] 本番環境と開発環境が分離され、本番キーが CI・開発環境にない
 - [ ] 全テーブルの RLS 有効化と RLS テスト成功
 - [ ] 写真が端末外へ送信されないことの確認記録（Gate 1 の検証方法による）
