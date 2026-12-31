@@ -15,10 +15,19 @@ const lib = read("src/lib/app/affection.ts");
 const code = (src: string) => src.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
 
 describe("DB の使い方", () => {
-  it("呼ぶ関数は 7 つだけで、表には直接書き込まない。好感度の量は送らない（開いたもの・呼び名の 3 つは Issue #346）", () => {
+  it("呼ぶ関数は 8 つだけで、表には直接書き込まない。好感度・コインの量は送らない（開いたもの・呼び名の 3 つは Issue #346、なでるのコインの残りを読む my_touch_coins_left は Issue #347）", () => {
     const rpcs = [...view.matchAll(/\.rpc\("([a-z_]+)"/g)].map((m) => m[1]);
     expect(new Set(rpcs)).toEqual(
-      new Set(["my_pet_affection", "my_affection_status", "touch_pet", "set_bath_buddy", "my_pet_affection_rewards", "my_call_name", "set_call_name"]),
+      new Set([
+        "my_pet_affection",
+        "my_affection_status",
+        "my_touch_coins_left",
+        "touch_pet",
+        "set_bath_buddy",
+        "my_pet_affection_rewards",
+        "my_call_name",
+        "set_call_name",
+      ]),
     );
     expect(view).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     expect(view).not.toMatch(/\.from\(/);
@@ -42,6 +51,17 @@ describe("画面", () => {
   it("なでるの案内は 1 体ごと（上限はお湯わらし 1 体ごとに数える）", () => {
     expect(view).toContain("{TOUCH_GUIDE_TEXT}");
     expect(view).toContain("{touchGuideText(state.touchesLeft[pet.item_id])}");
+  });
+
+  it("なでるのコイン（Issue #347）: 今日あと何回かを上に 1 つ出し、量や回数はアプリで決めない（DB が返した値を出すだけ）", () => {
+    expect(view).toContain("touchCoinGuideText(state?.touchCoinsLeft)");
+    expect(view).toContain("{coinGuide && <Text style={styles.note}>{coinGuide}</Text>}");
+    expect(view).toContain("parseAffectionState(stages.data, status.data, coins.data)");
+    expect(code(view)).not.toMatch(/TOUCH_COIN_|award_coins|coin_ledger/);
+  });
+
+  it("なでた後の文（最大の子でコインが付いたときの「コイン +10」も含む。D-347-1）は、共有の touchPet が DB の結果から作る", () => {
+    expect(view).toContain('touchPet(pet.name, state?.stages[pet.item_id], () => supabase.rpc("touch_pet", { p_item_id: pet.item_id }), load)');
   });
 
   it("段階だけをハートで出し、読み上げも段階だけ", () => {
@@ -86,7 +106,10 @@ describe("段階ごとに開いたもの・呼び名（Issue #346・D-339-1）",
 
   it("開いたものが読めないときは、その部分だけ出さない（なでる・選ぶは止めない）", () => {
     expect(view).toContain("setRewards(unlocked.error ? null : parseAffectionRewards(unlocked.data));");
-    expect(view).toContain("const next = stages.error || status.error ? null : parseAffectionState(stages.data, status.data);");
+    // 開いたもの（unlocked）・呼び名（name）の失敗は、段階の読み込み（next）の失敗に含めない。なでるのコインの残り（coins）は Issue #347 で含める
+    expect(view).toContain(
+      "const next = stages.error || status.error || coins.error ? null : parseAffectionState(stages.data, status.data, coins.data);",
+    );
   });
 
   it("呼び名は任意で、文字数の上限を出し、外部へ送らないことを知らせる。保存の後は読み直す", () => {

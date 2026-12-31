@@ -6,6 +6,9 @@
 //  - 段階ごとに開いたもの（称号・名前のセリフ・ボイスとエモートの「開いた／まだ」・レベル上限）は DB の my_pet_affection_rewards が決める（Issue #346・D-339-1）。
 //    ボイスとエモートの中身（音声・絵）はまだ無いので、「開いた」とだけ出す
 //  - 呼び名（お湯わらしが呼んでくれる、利用者の名前）は任意。DB の set_call_name だけで書き、外部のサービスへは送らない。ログに出さない
+//  - なでるが受け付けられると、全部の子を合わせて 1 日 3 回まで少しのコインも付く（Issue #347・D-337-3。数は【仮】）。
+//    好感度が最大の子をなでたときも、同じ 3 回の内で付く（D-347-1。「もういちばんのなかよしです」の文に「コイン +10」を足す）。
+//    付けるのは DB の touch_pet で、アプリは量も回数も送らない。画面は DB が返した「コイン +10」と今日あと何回を出すだけ（文は touchPet が作る）
 //  - 入浴の前にここを開く必要はない
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -25,6 +28,7 @@ import {
   singleFlight,
   titleText,
   TOUCH_GUIDE_TEXT,
+  touchCoinGuideText,
   touchGuideText,
   touchPet,
   unlocksText,
@@ -52,13 +56,14 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
 
   const load = useCallback(async (): Promise<AffectionState | null> => {
     const request = ++loadRequest.current;
-    const [stages, status, unlocked, name] = await Promise.all([
+    const [stages, status, coins, unlocked, name] = await Promise.all([
       supabase.rpc("my_pet_affection"),
       supabase.rpc("my_affection_status"),
+      supabase.rpc("my_touch_coins_left"),
       supabase.rpc("my_pet_affection_rewards"),
       supabase.rpc("my_call_name"),
     ]);
-    const next = stages.error || status.error ? null : parseAffectionState(stages.data, status.data);
+    const next = stages.error || status.error || coins.error ? null : parseAffectionState(stages.data, status.data, coins.data);
     const nextName = name.error ? undefined : parseCallName(name.data);
     // 後から始めた読み込みを、遅い応答で上書きしない（利用者が変わると、お湯わらしの画面ごと作り直される）
     if (request === loadRequest.current) {
@@ -108,6 +113,7 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
 
   const disabled = busy || loadFailed;
   const buddyName = pets.find((p) => p.item_id === state?.buddy)?.name ?? null;
+  const coinGuide = touchCoinGuideText(state?.touchCoinsLeft);
 
   return (
     <>
@@ -129,6 +135,7 @@ export function PetAffection({ supabase, pets }: { supabase: SupabaseClient; pet
         <>
           <Text style={styles.text}>{buddyText(state, buddyName)}</Text>
           <Text style={styles.note}>{TOUCH_GUIDE_TEXT}</Text>
+          {coinGuide && <Text style={styles.note}>{coinGuide}</Text>}
           <Text style={styles.note}>なかよし度は下がりません。入浴できない日があっても、そのままです。</Text>
           <View style={styles.card}>
             <Text style={[styles.text, styles.bold]}>呼び名（なくてもかまいません）</Text>

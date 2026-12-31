@@ -12,9 +12,13 @@ import {
   CALL_NAME_MAX_LENGTH,
   affectionLevelCap,
   affectionStage,
+  TOUCH_COIN_DAILY_LIMIT,
+  TOUCH_COIN_DAILY_MAX,
+  TOUCH_COIN_REWARD,
   affectionTitle,
   affectionUnlocks,
 } from "@/lib/game/affection";
+import { COIN_REWARD_BATH_FINISH } from "@/lib/game/coins";
 
 describe("好感度の設定【仮】", () => {
   it("入浴 +10（1 日 1 回）、なでる +1・1 体ごとに 1 日 5 回、段階は 0・15・60・180・450", () => {
@@ -68,6 +72,17 @@ describe("段階の計算", () => {
       expect(stage).toBeGreaterThanOrEqual(last);
       last = stage;
     }
+  });
+});
+
+describe("なでるのコインの設定【仮】（Issue #347・D-337-3）", () => {
+  it("1 回 10・全部の子の合計で 1 日 3 回。1 日の最大 30 は入浴のコインの 10 分の 1 以下", () => {
+    expect([TOUCH_COIN_REWARD, TOUCH_COIN_DAILY_LIMIT, TOUCH_COIN_DAILY_MAX]).toEqual([10, 3, 30]);
+    expect(TOUCH_COIN_DAILY_MAX * 10).toBeLessThanOrEqual(COIN_REWARD_BATH_FINISH);
+  });
+
+  it("コインが付く回数は、1 体の好感度の回数（5）より多くしない（好感度の回数は変えない）", () => {
+    expect(TOUCH_COIN_DAILY_LIMIT).toBeLessThanOrEqual(AFFECTION_TOUCH_DAILY_LIMIT);
   });
 });
 

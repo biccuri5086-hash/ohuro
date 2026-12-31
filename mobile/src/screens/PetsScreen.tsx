@@ -116,7 +116,7 @@ export function PetsScreen({ supabase, session }: { supabase: SupabaseClient; se
 
   // 表示が古いかもしれない間は、コインを使う操作と編成の保存を止める
   const disabled = busy || loadFailed;
-  // 「なかよし」でなでると好感度の段階とレベル上限が変わるため、ほかの表示に戻るときは上限と育成の状態を読み直す（Codex の指摘 PR #352）
+  // 「なかよし」でなでると、好感度の段階とレベル上限が変わり、コインも増えるため、ほかの表示に戻るときはレベル上限・コインの残高・育成の状態を読み直す（Codex の指摘 PR #350・PR #352）
   const switchView = (next: "growth" | "party" | "affection") => {
     if (view === "affection" && next !== "affection")
       void run(async () => {

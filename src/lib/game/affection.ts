@@ -22,6 +22,17 @@ export function affectionStage(points: number): number {
   return AFFECTION_STAGE_THRESHOLDS.filter((threshold) => threshold <= value).length;
 }
 
+// なでるのコイン（Issue #347。DECISIONS.md D-337-3）。数値はすべて【仮】。
+// 付けて確定するのは DB の touch_pet（public.pet_touch_coin_settings）で、ここは表示用の写し。一致は tests/db/touch-coins.test.ts で確かめる。
+// 好感度の量・回数（上の値）は変えない。コインは、なでるが受け付けられたとき（好感度が上がったとき）と、好感度が最大の子をなでたとき（D-347-1）に付く
+
+/** なでる 1 回で付くコイン【仮】 */
+export const TOUCH_COIN_REWARD = 10;
+/** 1 日にコインが付くなでるの回数の上限【仮】（全部のお湯わらしの合計）。4 回目からは好感度だけ上がる */
+export const TOUCH_COIN_DAILY_LIMIT = 3;
+/** 1 日のなでるのコインの最大（入浴のコイン 1,000 よりずっと少なくする。D-337-3 の 3） */
+export const TOUCH_COIN_DAILY_MAX = TOUCH_COIN_REWARD * TOUCH_COIN_DAILY_LIMIT;
+
 // ── 段階ごとのごほうびとレベル上限（Issue #346。DECISIONS.md D-339-1。GAME_DESIGN.md 3.6）。数値はすべて【仮】 ──
 // DB の public.pet_affection_reward_settings の写し。開放を判定して確定するのは DB で、ここは表示用。
 // 一致は tests/db/affection-rewards.test.ts で確かめる

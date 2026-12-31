@@ -77,6 +77,7 @@ export {
   saveCallName,
   titleText,
   TOUCH_GUIDE_TEXT,
+  touchCoinGuideText,
   touchGuideText,
   touchPet,
   unlocksText,

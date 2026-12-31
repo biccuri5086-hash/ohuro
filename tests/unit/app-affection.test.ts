@@ -7,6 +7,8 @@ import {
   parseAffectionState,
   saveBuddy,
   TOUCH_GUIDE_TEXT,
+  touchCoinGuideText,
+  touchCoinText,
   touchGuideText,
   touchPet,
   type AffectionState,
@@ -123,6 +125,87 @@ describe("なでる操作", () => {
       affectionErrorMessage("not authenticated")!,
     ];
     for (const text of texts) for (const word of ["下が", "減", "サボ", "残念", "ダメ", "今すぐ", "急い"]) expect(text).not.toContain(word);
+  });
+});
+
+describe("なでるのコイン（Issue #347・D-337-3）", () => {
+  const reloadTo = (state: AffectionState | null) => async () => state;
+  const accepted = (coins: number, left: number, stage = 1) => async () => ({
+    data: [{ accepted: true, reason: null, stage, touches_left: 4, coins, coin_touches_left: left }],
+    error: null,
+  });
+
+  it("my_touch_coins_left の結果を渡すと、今日あと何回かを状態に入れる。読めない値なら null", () => {
+    const rows = [{ item_id: YUNO, stage: 1, touches_left: 5 }];
+    const ok = { bath_buddy: YUNO, buddy_chosen: false };
+    expect(parseAffectionState(rows, ok, 3)).toEqual({ ...stateOf(), touchCoinsLeft: 3 });
+    expect(parseAffectionState(rows, ok, 0)?.touchCoinsLeft).toBe(0);
+    expect(parseAffectionState(rows, ok)?.touchCoinsLeft).toBeUndefined();
+    for (const bad of [-1, 1.5, "3", null]) expect(parseAffectionState(rows, ok, bad)).toBeNull();
+  });
+
+  it("付いたときは「コイン +10」と今日あと何回を添える。最後の 1 回はおしまいと伝える", async () => {
+    expect(await touchPet("ゆのすけ", 1, accepted(10, 2), reloadTo(stateOf()))).toBe(
+      "ゆのすけをなでました。うれしそうです。コイン +10（今日はあと 2 回もらえます）。",
+    );
+    expect(await touchPet("ゆのすけ", 1, accepted(10, 0, 2), reloadTo(stateOf()))).toBe(
+      "ゆのすけをなでました。なかよし度のハートが 1 つ増えました。コイン +10（今日のなでるのコインは、これでおしまいです）。",
+    );
+  });
+
+  it("4 回目から（コインが付かない）は、今までどおりの文だけ。コインには触れない", async () => {
+    expect(await touchPet("ゆのすけ", 1, accepted(0, 0), reloadTo(stateOf()))).toBe("ゆのすけをなでました。うれしそうです。");
+  });
+
+  it("その子の 1 日の上限（daily_limit）では、コインを出さない", async () => {
+    const limit = async () => ({ data: { accepted: false, reason: "daily_limit", stage: 1, touches_left: 0, coins: 10, coin_touches_left: 3 }, error: null });
+    expect(await touchPet("ゆのすけ", 1, limit, reloadTo(stateOf()))).not.toContain("コイン");
+  });
+
+  it("好感度が最大の子でコインが付いたときは、いちばんのなかよしの文のあとに「コイン +10」を足す（D-347-1）。付かなければ文だけ", async () => {
+    const max = (coins: number, left: number) => async () => ({
+      data: { accepted: false, reason: "max_reached", stage: 5, touches_left: 5, coins, coin_touches_left: left },
+      error: null,
+    });
+    expect(await touchPet("ゆのすけ", 5, max(10, 2), reloadTo(stateOf()))).toBe(
+      "ゆのすけとは、もういちばんのなかよしです。コイン +10（今日はあと 2 回もらえます）。",
+    );
+    expect(await touchPet("ゆのすけ", 5, max(10, 0), reloadTo(stateOf()))).toBe(
+      "ゆのすけとは、もういちばんのなかよしです。コイン +10（今日のなでるのコインは、これでおしまいです）。",
+    );
+    expect(await touchPet("ゆのすけ", 5, max(0, 0), reloadTo(stateOf()))).toBe("ゆのすけとは、もういちばんのなかよしです。");
+  });
+
+  it("コインの量が読めない・0 以下なら何も足さない。残りが読めなければ量だけ", () => {
+    expect(touchCoinText(0, 2)).toBe("");
+    expect(touchCoinText(undefined, 2)).toBe("");
+    expect(touchCoinText(-10, 2)).toBe("");
+    expect(touchCoinText(10, undefined)).toBe("コイン +10。");
+  });
+
+  it("画面の上の案内: 今日あと何回かを出す。もらい終わっても責めず、明日を案内する。読めていなければ出さない", () => {
+    expect(touchCoinGuideText(3)).toBe("なでると、コインも少しもらえます（1 回 10。今日はあと 3 回。全部の子を合わせて数えます）。");
+    expect(touchCoinGuideText(0)).toBe("今日のなでるのコインは、もうもらいました。また明日もらえます。");
+    expect(touchCoinGuideText(undefined)).toBeNull();
+  });
+
+  it("コインの文に、責める・焦らせる・効果を断定する言い方が無い", async () => {
+    const texts = [
+      touchCoinGuideText(3)!,
+      touchCoinGuideText(0)!,
+      touchCoinText(10, 2),
+      touchCoinText(10, 0),
+      await touchPet("ゆのすけ", 1, accepted(10, 0), reloadTo(stateOf())),
+      await touchPet(
+        "ゆのすけ",
+        5,
+        async () => ({ data: { accepted: false, reason: "max_reached", stage: 5, touches_left: 5, coins: 10, coin_touches_left: 1 }, error: null }),
+        reloadTo(stateOf()),
+      ),
+    ];
+    for (const text of texts)
+      for (const word of ["下が", "減", "サボ", "残念", "ダメ", "今すぐ", "急い", "今のうち", "逃す", "損", "なくなる", "科学的", "必ず"])
+        expect(text).not.toContain(word);
   });
 });
 
