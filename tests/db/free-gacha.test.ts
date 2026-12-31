@@ -374,7 +374,8 @@ describe("天井（100 回）", () => {
     const u = await userWithPulls(99);
     await expect(claim(u, STAR3_PET)).rejects.toThrow(/no pity claim/);
     await fund(u, COST);
-    await pull(u);
+    // 100 回目も抽選を固定する。本物の率だと、後で選ぶお湯わらしがたまに当たり、「持っている」で失敗する
+    await withPool([["decor_awashizuku_futon", 1]], () => pull(u));
     expect((await getGachaStatus(sql, u)).pityClaimsAvailable).toBe(1);
     expect(await claim(u, "pet_mizuhane", "p")).toEqual({ itemId: "pet_mizuhane" });
     expect(await claim(u, "pet_mizuhane", "p")).toEqual({ itemId: "pet_mizuhane" }); // 再送
