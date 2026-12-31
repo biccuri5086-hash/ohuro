@@ -10,7 +10,17 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { checkDecisionIndex, checkNewDecisionIds, INDEX_FILE, splitDecisionEntries } from "./decision-index.mjs";
+import {
+  checkDecisionFiles,
+  checkDecisionSource,
+  checkNewDecisionIds,
+  DECISION_FILE_RE,
+  DECISIONS_DIR,
+  joinDecisionSource,
+  LEGACY_FILE,
+  readDecisionFiles,
+  splitDecisionEntries,
+} from "./decision-index.mjs";
 import { fileURLToPath } from "node:url";
 import { checkHandoffChanges, checkHandoffTree, HANDOFF_DIR, parseNameStatus } from "./handoff-check.mjs";
 
@@ -105,7 +115,7 @@ function checkTestRules(text, file) {
         errors.push(`${file}:${i + 1}: .only はコミットできません`);
       }
       if (/\b(?:it|test|describe)\.(?:skip|todo)\s*\(/.test(line) && !/policy:allow-skip\s+D-(?:[1-9]\d*-[1-9]\d*|\d{3,})(?![\w-])/.test(line)) {
-        errors.push(`${file}:${i + 1}: テストの skip には DECISIONS.md の承認番号 (policy:allow-skip D-xxx) が必要です`);
+        errors.push(`${file}:${i + 1}: テストの skip には決定の記録（docs/decisions/ か DECISIONS.md）の承認番号 (policy:allow-skip D-xxx) が必要です`);
       }
     });
   }
@@ -132,7 +142,7 @@ export function checkDeletedFiles(deleted, allowTestRemoval) {
     .map((f) => `${f}: テストファイルの削除には相談役の承認（ラベル approved:test-removal）が必要です`);
 }
 
-// DECISIONS.md: AI は「提案」までしか記録できない。「承認」（または「決定」）と書くなら、
+// 決定の記録（DECISIONS.md と docs/decisions/）: AI は「提案」までしか記録できない。「承認」（または「決定」）と書くなら、
 // 承認の証跡に所有者の GitHub コメントの URL が要る（DECISIONS.md 冒頭の規則・Issue #72）
 const APPROVED_STATE_RE = /^-\s*状態:\s*(?:承認|決定)/;
 const APPROVAL_URL_RE =
@@ -147,7 +157,7 @@ function normalizeEntry(lines) {
 }
 
 /**
- * base と HEAD の DECISIONS.md を記録（## D-xxx）ごとに比べ、追加・変更された記録の ID を返す。
+ * base と HEAD の決定の記録を記録（## D-xxx）ごとに比べ、追加・変更された記録の ID を返す。
  * 行番号ではなく記録の中身で比べるので、行の削除・空行への置き換え・整形のどれでも判定がぶれない（Codex 指摘 PR #74）
  */
 export function changedDecisionIds(baseText, headText) {
@@ -167,7 +177,7 @@ export function changedDecisionIds(baseText, headText) {
 }
 
 /**
- * DECISIONS.md の本文から、承認の証跡のない「承認」の記録を見つける。
+ * 決定の記録の本文から、承認の証跡のない「承認」の記録を見つける。
  * changedIds（記録の ID の集合）を渡すと、その記録だけを検査する。省くと、すべての記録を検査する
  */
 export function checkDecisionEntries(text, changedIds) {
@@ -179,21 +189,60 @@ export function checkDecisionEntries(text, changedIds) {
     const evidence = body.find((l) => /^-\s*承認の証跡:/.test(l.trim())) ?? "";
     if (!APPROVAL_URL_RE.test(evidence)) {
       errors.push(
-        `DECISIONS.md ${e.id}: 状態を「承認」にするには、承認の証跡に所有者の GitHub コメントの URL（…#issuecomment-…）が必要です。URL が付くまでは「提案」にしてください`,
+        `決定の記録 ${e.id}: 状態を「承認」にするには、承認の証跡に所有者の GitHub コメントの URL（…#issuecomment-…）が必要です。URL が付くまでは「提案」にしてください`,
       );
     }
   }
   return errors;
 }
 
-/** base と HEAD の分岐点にあった DECISIONS.md の本文（なければ空） */
+/** base と HEAD の分岐点にあった決定の記録（DECISIONS.md と docs/decisions/。なければ空） */
 function decisionsAtMergeBase(base) {
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const show = (mb, path) => {
+    try {
+      return git("show", `${mb}:${path}`);
+    } catch {
+      return "";
+    }
+  };
   try {
-    const mb = execFileSync("git", ["merge-base", base, "HEAD"], { encoding: "utf8" }).trim();
-    return execFileSync("git", ["show", `${mb}:DECISIONS.md`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const mb = git("merge-base", base, "HEAD").trim();
+    const files = git("ls-tree", "-z", "--name-only", mb, "--", `${DECISIONS_DIR}/`)
+      .split("\0")
+      .map((path) => path.slice(DECISIONS_DIR.length + 1))
+      .filter((name) => DECISION_FILE_RE.test(name))
+      .map((name) => ({ name, text: show(mb, `${DECISIONS_DIR}/${name}`) }));
+    const legacy = show(mb, LEGACY_FILE);
+    return { legacy, source: joinDecisionSource(legacy, files) };
   } catch {
-    return "";
+    return { legacy: "", source: "" };
   }
+}
+
+/**
+ * 決定の記録の検査。base を渡すと、分岐点からの追加・変更も検査する。
+ * DECISIONS.md の過去の記録を docs/decisions/ へ移す・書き写すことは認めない
+ */
+export function checkDecisions({ base, root = "." } = {}) {
+  const legacyPath = join(root, LEGACY_FILE);
+  const legacy = existsSync(legacyPath) ? readFileSync(legacyPath, "utf8") : "";
+  const files = readDecisionFiles(root);
+  const head = joinDecisionSource(legacy, files);
+  const errors = [...checkDecisionFiles(files), ...checkDecisionSource(head)];
+  if (!base) return errors;
+  const before = decisionsAtMergeBase(base);
+  const past = new Set(splitDecisionEntries(before.legacy).map((e) => e.id));
+  for (const { name } of files) {
+    const id = name.match(DECISION_FILE_RE)?.[1];
+    if (id && past.has(id)) {
+      errors.push(`${DECISIONS_DIR}/${name}: DECISIONS.md の過去の記録は移さず、書き写さないでください`);
+    }
+  }
+  errors.push(...checkNewDecisionIds(before.source, head));
+  const changed = changedDecisionIds(before.source, head);
+  if (changed.size > 0) errors.push(...checkDecisionEntries(head, changed));
+  return errors;
 }
 
 /** skipDirs は dir の直下にだけ適用する（生成物のフォルダー名と同じ名前の深い階層は検査する） */
@@ -236,17 +285,7 @@ export function runPolicyCheck({ base, allowTestRemoval } = {}) {
     if (existsSync(pkgFile)) errors.push(...checkPackageJson(JSON.parse(readFileSync(pkgFile, "utf8")), pkgFile));
   }
   if (base) errors.push(...checkDeletedFiles(deletedSince(base), allowTestRemoval));
-  if (existsSync("DECISIONS.md")) {
-    const head = readFileSync("DECISIONS.md", "utf8");
-    if (existsSync(INDEX_FILE)) errors.push(...checkDecisionIndex(head, readFileSync(INDEX_FILE, "utf8")));
-    else errors.push(`${INDEX_FILE} がありません。npm run decisions:index で生成してください`);
-    if (base) {
-      const baseText = decisionsAtMergeBase(base);
-      errors.push(...checkNewDecisionIds(baseText, head));
-      const changed = changedDecisionIds(baseText, head);
-      if (changed.size > 0) errors.push(...checkDecisionEntries(head, changed));
-    }
-  }
+  errors.push(...checkDecisions({ base }));
   // 引き継ぎファイル（Issue #122）
   errors.push(...checkHandoffTree());
   if (base) errors.push(...checkHandoffChanges(handoffChangesSince(base), currentBranch()));

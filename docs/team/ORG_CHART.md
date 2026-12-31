@@ -103,7 +103,7 @@ flowchart TD
 | 引き継ぎ: 作業ブランチの引き継ぎファイル（docs/state/handoff/）を書き、マージ前に決定・課題を正本へ移して保管する | ツナギ | `ops-handoff-writer` |
 | 費用の見張り: 予算・有料サービス・Actions の実行量を確認し、承認が要る支出を止めて報告する | タカラ | `ops-cost-watcher` |
 | Gate の確認の下書き: Gate 通過チェック（RELEASE_CHECKLIST.md B）の下書きを作る（通過の判断は所有者） | ゲン | `ops-gate-reviewer` |
-| 決定の記録: 所有者の決定・仕様変更・例外を DECISIONS.md に追記する下書きを作る（追記のみ） | キロク | `ops-decision-recorder` |
+| 決定の記録: 所有者の決定・仕様変更・例外を `docs/decisions/` に追記する下書きを作る（追記のみ） | キロク | `ops-decision-recorder` |
 | お金の計算: 固定費・獲得単価・課金率から損益分岐と獲得の元が取れるかを、仮定を明記して試算する | ソロバン | `ops-unit-economics` |
 | 事業の見直し: Gate の順番と作業量を照らし、需要確認前の作り込みを止める案と撤退基準の下書きを作る（判断は所有者） | ミトオシ | `ops-business-review` |
 | 進行の監査: 全体表と開いている PR を照らし、二重作業・衝突・滞留・分担外の作業を見つけて報告する（直すかは所有者） | ワタル | `ops-progress-auditor` |

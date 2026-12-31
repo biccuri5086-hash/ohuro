@@ -1,11 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { checkDecisionIndex, checkNewDecisionIds, nextDecisionId, renderDecisionIndex, splitDecisionEntries } from "../../scripts/harness/decision-index.mjs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { checkDecisionIndex, checkNewDecisionIds, nextDecisionId, readDecisionSource, renderDecisionIndex, splitDecisionEntries } from "../../scripts/harness/decision-index.mjs";
 import { changedDecisionIds, checkDecisionEntries } from "../../scripts/harness/policy-check.mjs";
 
 const entry = (id, title, state, extra = "", date = "2026-12-18") =>
   [`## ${id}: ${title}`, `- 日付: ${date}`, `- 状態: ${state}`, extra, ""].join("\n");
 
 describe("決定索引（Issue #123）", () => {
+  it("DECISIONS.md と docs/decisions/ の両方を読み、README.md は読まない（Issue #390）", () => {
+    const root = mkdtempSync(join(tmpdir(), "decision-source-"));
+    try {
+      mkdirSync(join(root, "docs/decisions"), { recursive: true });
+      writeFileSync(join(root, "DECISIONS.md"), entry("D-001", "旧判断", "承認"));
+      writeFileSync(join(root, "docs/decisions/D-123-1.md"), entry("D-123-1", "新判断", "提案"));
+      writeFileSync(join(root, "docs/decisions/README.md"), "## D-9-9: 例\n");
+      const source = readDecisionSource(root);
+      expect(splitDecisionEntries(source).map((record) => record.id)).toEqual(["D-001", "D-123-1"]);
+      expect(nextDecisionId(source, 123)).toBe("D-123-2");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("旧番号と Issue ごとの新番号を完全に識別する", () => {
     const source = [entry("D-123", "旧番号", "承認"), entry("D-123-1", "新番号", "提案"), entry("D-123-2", "同じ Issue", "却下")].join("\n");
     expect(splitDecisionEntries(source).map((record) => record.id)).toEqual(["D-123", "D-123-1", "D-123-2"]);

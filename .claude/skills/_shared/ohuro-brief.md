@@ -29,7 +29,7 @@
 | `GAME_DESIGN.md` | ゲームの仕組み・数値（仮） |
 | `ARCHITECTURE.md` / `SECURITY.md` / `DATA_HANDLING.md` | 技術構成 / 脅威と権限 / データと写真の扱い |
 | `TEST_PLAN.md` / `EXPERIMENT_PLAN.md` | テスト / 需要検証・指標 |
-| `COST_POLICY.md` / `RELEASE_CHECKLIST.md` / `DECISIONS.md` | 予算 / 公開・Gate の確認 / 決定の記録（追記のみ） |
+| `COST_POLICY.md` / `RELEASE_CHECKLIST.md` / `docs/decisions/` | 予算 / 公開・Gate の確認 / 決定の記録（1 件 1 ファイル。追記のみ。過去分は `DECISIONS.md`） |
 | `AGENTS.md` | Codex の監査観点 |
 | `docs/art/` | 2D アート規格（案）・基準画像 |
 | `docs/legal/` / `docs/gates/` | 法務の確認事項 / Gate の記録 |

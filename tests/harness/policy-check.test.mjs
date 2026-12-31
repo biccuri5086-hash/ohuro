@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   changedDecisionIds,
   checkDecisionEntries,
+  checkDecisions,
   checkDeletedFiles,
   checkPackageJson,
   checkSource,
@@ -175,5 +176,105 @@ describe("DECISIONS.md の承認の証跡（Issue #72）", () => {
       const after = `${entry("D-000", "提案", "未承認")}\n${base.replace("相談役が記録", "書き換え")}`;
       expect([...changedDecisionIds(base, after)].sort()).toEqual(["D-000", "D-001"]);
     });
+  });
+});
+
+describe("1 件 1 ファイルの決定の記録（docs/decisions/。Issue #390）", () => {
+  const record = (id, state = "提案", evidence = "未承認") =>
+    [`## ${id}: 例`, "- 日付: 2026-12-31", `- 状態: ${state}`, `- 承認の証跡: ${evidence}`, "- 変更内容: 例", ""].join("\n");
+  const url = "https://github.com/o/r/issues/1#issuecomment-1";
+  const legacy = record("D-001", "承認", "相談役が記録") + record("D-5-1");
+  let root;
+
+  const git = (...args) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], {
+      cwd: root,
+      encoding: "utf8",
+    });
+  const write = (name, text) => writeFileSync(join(root, name), text);
+  const add = (name, text) => write(`docs/decisions/${name}`, text);
+  /** base を main にした検査。checkDecisions は作業ツリーの git を使うため、一時リポジトリへ移って実行する */
+  const check = () => {
+    const cwd = process.cwd();
+    process.chdir(root);
+    try {
+      return checkDecisions({ base: "main" });
+    } finally {
+      process.chdir(cwd);
+    }
+  };
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "decisions-"));
+    mkdirSync(join(root, "docs/decisions"), { recursive: true });
+    git("init", "-q", "-b", "main");
+    write("DECISIONS.md", legacy);
+    add("README.md", "# 書き方\n## D-xxx: <タイトル>\n");
+    add("D-6-1.md", record("D-6-1", "承認", url));
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+    git("checkout", "-q", "-b", "work");
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it("「提案」と、URL のある「承認」の新しい記録は通す", () => {
+    add("D-7-1.md", record("D-7-1"));
+    add("D-7-2.md", record("D-7-2", "承認", url));
+    expect(check()).toEqual([]);
+  });
+
+  it("URL のない「承認」は、追加でも分岐点からの書き換えでも検出する", () => {
+    add("D-7-1.md", record("D-7-1", "承認"));
+    add("D-6-1.md", record("D-6-1", "承認", "未承認"));
+    git("add", "-A");
+    git("commit", "-q", "-m", "head");
+    const errors = check();
+    expect(errors).toHaveLength(2);
+    expect(errors.join()).toContain("D-7-1:");
+    expect(errors.join()).toContain("D-6-1:");
+  });
+
+  it("DECISIONS.md の記録は、残したままの書き写しも、移すことも検出する", () => {
+    add("D-5-1.md", record("D-5-1", "承認", url));
+    expect(check().join()).toContain("重複");
+    write("DECISIONS.md", record("D-001", "承認", "相談役が記録"));
+    expect(check()).toEqual([expect.stringContaining("移さず")]);
+  });
+
+  it("ファイル名と見出しの番号の不一致、1 ファイルに複数の記録を検出する", () => {
+    add("D-7-1.md", record("D-7-2"));
+    expect(check().join()).toContain("ファイル名と同じ番号");
+    add("D-7-1.md", record("D-7-1") + record("D-7-3"));
+    expect(check().join()).toContain("1 つだけ");
+    add("D-7-1.md", `- 状態: 承認\n${record("D-7-1")}`);
+    expect(check().join()).toContain("最初の行");
+  });
+
+  it("別のファイル同士の同じ番号は置けない（ファイル名の違いで逃げられない）", () => {
+    add("D-7-1.md", record("D-7-1"));
+    add("D-7-1-copy.md", record("D-7-1", "承認"));
+    expect(check().join()).toContain("D-<Issue番号>-<連番>.md");
+  });
+
+  it("名前や種類の違うファイル、README.md に書いた記録を検出する", () => {
+    add("D-7-1.MD", record("D-7-1", "承認"));
+    mkdirSync(join(root, "docs/decisions/sub"));
+    symlinkSync("../../DECISIONS.md", join(root, "docs/decisions/D-8-1.md"));
+    add("README.md", record("D-9-1", "承認"));
+    const errors = check().join("\n");
+    for (const name of ["D-7-1.MD", "sub", "D-8-1.md", "README.md"]) expect(errors).toContain(`docs/decisions/${name}:`);
+  });
+
+  it("検査の外になる書き方の「状態」は認めない", () => {
+    for (const line of ["- 状態：承認", "- 状態: **承認**", "* 状態: 承認", "- 状態: 提案\n  - 状態 : 承認"]) {
+      add("D-7-1.md", record("D-7-1").replace("- 状態: 提案", line));
+      expect(check().join(), line).toContain("状態");
+    }
+  });
+
+  it("DECISIONS.md が無くても docs/decisions/ は検査する", () => {
+    rmSync(join(root, "DECISIONS.md"));
+    add("D-7-1.md", record("D-7-1", "承認"));
+    expect(check().join()).toContain("D-7-1:");
   });
 });
