@@ -14,8 +14,10 @@ const bath = read("src/screens/BathScreen.tsx");
 describe("入浴の記録の画面（#138）", () => {
   it("書き込みは DB の関数（set_bath_plan・record_bath_start・record_bath_finish）と予定の削除だけ", () => {
     const rpcs = [...bath.matchAll(/\.rpc\("([a-z_]+)"/g)].map((m) => m[1]);
-    // my_coin_balance は本人の残高を読むだけ（#271）
-    expect(new Set(rpcs)).toEqual(new Set(["set_bath_plan", "record_bath_start", "record_bath_finish", "my_coin_balance"]));
+    // my_coin_balance は本人の残高を読むだけ（#271）。my_monthly_stamp_card は本人の今月のスタンプカードを読むだけ（#344）
+    expect(new Set(rpcs)).toEqual(
+      new Set(["set_bath_plan", "record_bath_start", "record_bath_finish", "my_coin_balance", "my_monthly_stamp_card"]),
+    );
     expect(bath).not.toMatch(/\.(insert|update|upsert)\(/);
     const deletes = [...bath.matchAll(/\.from\("([a-z_]+)"\)\.delete\(\)/g)].map((m) => m[1]);
     expect(deletes).toEqual(["bath_plans"]);
