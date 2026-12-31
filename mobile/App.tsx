@@ -1,22 +1,37 @@
 import type { Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, BackHandler, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
+import { useRoomOrientation } from "./src/shared/useRoomOrientation";
 import { supabase } from "./src/auth/client";
 import { cleanUpLeftovers } from "./src/photo/leftovers";
 import { BathScreen } from "./src/screens/BathScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
+import { MyHomeScreen } from "./src/screens/MyHomeScreen";
 import { PetsScreen } from "./src/screens/PetsScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { ShopScreen } from "./src/screens/ShopScreen";
 
 // アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
-// ログイン後は「おふろ」（入浴の記録。最初に出す）・「お湯わらし」（育成と編成。Issue #288）・「お店」（家具をコインで買う。Issue #300）・「プロフィール」を切り替える。任意の写真チェック（Issue #136）の入口は「おふろ」の中にある。
-type Tab = "bath" | "pets" | "shop" | "profile";
+// ログイン後は「おふろ」（入浴の記録。最初に出す）・「お湯わらし」（育成と編成。Issue #288）・「マイホーム」・「お店」（家具をコインで買う。Issue #300）・「プロフィール」を切り替える。任意の写真チェック（Issue #136）の入口は「おふろ」の中にある。
+type Tab = "bath" | "pets" | "home" | "shop" | "profile";
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
   const [tab, setTab] = useState<Tab>("bath");
+  const previousTab = useRef<Exclude<Tab, "home">>("bath");
+  const inRoom = !loading && !!session && tab === "home";
+  useRoomOrientation(inRoom);
+
+  useEffect(() => {
+    if (tab !== "home") previousTab.current = tab;
+    if (!inRoom || Platform.OS !== "android") return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      setTab(previousTab.current);
+      return true;
+    });
+    return () => back.remove();
+  }, [inRoom, tab]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -60,6 +75,7 @@ export default function App() {
         <View style={styles.tabs} accessibilityRole="tablist">
           <TabButton label="おふろ" selected={tab === "bath"} onPress={() => setTab("bath")} />
           <TabButton label="お湯わらし" selected={tab === "pets"} onPress={() => setTab("pets")} />
+          <TabButton label="マイホーム" selected={tab === "home"} onPress={() => setTab("home")} />
           <TabButton label="お店" selected={tab === "shop"} onPress={() => setTab("shop")} />
           <TabButton label="プロフィール" selected={tab === "profile"} onPress={() => setTab("profile")} />
         </View>
@@ -67,6 +83,8 @@ export default function App() {
           <BathScreen supabase={supabase} session={session} />
         ) : tab === "pets" ? (
           <PetsScreen key={session.user.id} supabase={supabase} session={session} />
+        ) : tab === "home" ? (
+          <MyHomeScreen key={session.user.id} supabase={supabase} session={session} />
         ) : tab === "shop" ? (
           <ShopScreen key={session.user.id} supabase={supabase} session={session} />
         ) : (
@@ -101,7 +119,7 @@ const styles = StyleSheet.create({
   // SafeAreaView は iPhone だけで効く。Android は画面の端まで描くため、上のタブが時計の表示に重ならないよう空ける
   fill: { flex: 1, backgroundColor: "#fff", paddingTop: Platform.OS === "android" ? (NativeStatusBar.currentHeight ?? 0) : 0 },
   tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: "#ddd" },
-  // 幅は文字の長さに合わせて分ける（4 つを同じ幅にすると「プロフィール」が入りきらない）
+  // 幅は文字の長さに合わせて分ける（すべてを同じ幅にすると「プロフィール」が入りきらない）
   tab: { flexGrow: 1, flexShrink: 1, alignItems: "center", paddingVertical: 14, paddingHorizontal: 4, minHeight: 48 },
   tabSelected: { borderBottomWidth: 3, borderColor: "#d9633b" },
   tabText: { fontSize: 16, color: "#555", textAlign: "center" },

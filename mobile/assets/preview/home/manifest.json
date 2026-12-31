@@ -1,0 +1,10 @@
+[
+  {
+    "source": "src/assets/lp2/bg-yado-room.webp",
+    "ledger": "art/lp2.json",
+    "ledgerKey": "assets",
+    "sourceSha256": "2c3d816e2215544c90275ce891cd83e2783d21ad312e7fc81397a5362ccf5ce6",
+    "asset": "mobile/assets/preview/home/bg-yado-room.png",
+    "sha256": "c740e16638b85b61ba3cf90a18846fce74c6f15aab6ebaad6185f63527514ae7"
+  }
+]
