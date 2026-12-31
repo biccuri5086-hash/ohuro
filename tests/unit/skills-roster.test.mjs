@@ -35,6 +35,24 @@ describe("社員（スキル）の形式（Issue #32）", () => {
   it("共通資料がある", () => {
     expect(existsSync(join(ROOT, "_shared", "ohuro-brief.md"))).toBe(true);
   });
+
+  it("Art-4: 2D アートディレクターはプロジェクト Skill の frontmatter と参照先を満たす", () => {
+    // https://code.claude.com/docs/en/skills#frontmatter-reference
+    // プロジェクト Skill はプラグイン manifest ではない。この Skill が使う単純な YAML 2 項目を厳密に検証する。
+    const text = read("ohuro-2d-art-director");
+    const header = text.match(/^---\r?\nname: ([a-z0-9]+(?:-[a-z0-9]+)*)\r?\ndescription: ([^:\r\n]+)\r?\n---\r?\n/);
+    expect(header).not.toBeNull();
+    expect(header[1]).toBe("ohuro-2d-art-director");
+    expect(header[2].trim().length).toBeGreaterThan(10);
+    expect(header[2].length).toBeLessThanOrEqual(160);
+    expect(text.slice(header[0].length).trim()).not.toBe("");
+    expect(rosterSkills(read("ohuro-art-lead"))).toContain(header[1]);
+    for (const path of ["docs/art/README.md", "docs/art/PIPELINE.md", "docs/art/SCREENSHOTS.md", "DECISIONS.md", "AGENTS.md"]) {
+      expect(text).toContain(path);
+      expect(existsSync(path)).toBe(true);
+    }
+    expect(existsSync(join(ROOT, "beh-ethics-checker", "SKILL.md"))).toBe(true);
+  });
 });
 
 describe("名簿の整合（Issue #32）", () => {
