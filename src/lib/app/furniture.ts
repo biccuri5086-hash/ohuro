@@ -157,7 +157,7 @@ export async function buyFurniture(
   if (!result.error) {
     // 使ったコインは、DB が記録した値段を出す（確認の後に値段が変わっていることがあるため）
     const paid = parseCoinValue((result.data as { price?: unknown } | null | undefined)?.price);
-    const done = `「${attempt.name}」を${paid === null ? "" : ` ${formatCoins(paid)} コインで`}買いました。部屋に置く画面は、まだ準備中です。`;
+    const done = `「${attempt.name}」を${paid === null ? "" : ` ${formatCoins(paid)} コインで`}買いました。部屋の画面で枠に置く操作ができます。`;
     if (!state) return { settled: true, message: `${done}ただし、${STALE}` };
     const now = [
       item ? `持っている数は ${item.owned} 個` : null,
@@ -174,7 +174,7 @@ export async function buyFurniture(
   if (item && !isUnresolved(attempt, item.owned)) {
     return {
       settled: true,
-      message: `応答は届きませんでしたが、「${attempt.name}」は買えたようです。持っている数が ${attempt.ownedBefore} 個から ${item.owned} 個に増えています。部屋に置く画面は、まだ準備中です。`,
+      message: `応答は届きませんでしたが、「${attempt.name}」は買えたようです。持っている数が ${attempt.ownedBefore} 個から ${item.owned} 個に増えています。部屋の画面で枠に置く操作ができます。`,
     };
   }
   return { settled: false, message: `${known ?? ""}${unresolvedText(attempt, state ? item?.owned : null)}` };

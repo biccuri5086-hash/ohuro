@@ -160,7 +160,7 @@ export function ShopScreen({ supabase, session }: { supabase: SupabaseClient; se
       ) : (
         <>
           <Text style={styles.text}>
-            入浴でもらったコインで、家具を買えます。部屋に置く画面は、まだ準備中です。買った家具は、持っている数に入ります。
+            入浴でもらったコインで、家具を買えます。買った家具は持っている数に入り、部屋の画面で枠に置く操作ができます。
           </Text>
           <Text style={styles.note}>値段と買える数は仮のもので、これから変わることがあります。</Text>
 
@@ -262,7 +262,7 @@ function PurchaseDialog({
           {step === "confirm" && balance !== null && (
             <>
               <Text style={styles.text}>{purchaseConfirmText(attempt, balance)}</Text>
-              <Text style={styles.note}>買った後に返品はできません。部屋に置く画面は、まだ準備中です。</Text>
+              <Text style={styles.note}>買った後に返品はできません。</Text>
               <Button label="コインを使って買う" primary onPress={() => onSend(attempt)} disabled={busy} />
             </>
           )}

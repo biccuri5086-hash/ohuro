@@ -1,4 +1,4 @@
-// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録・コインの表示・お湯わらし・家具のお店・レベルのごほうび・好感度・ガチャの処理の入口（Issue #398・#137・#138・#271・#284・#288・#300・#318・#334・#346）。
+// Web（Next.js）と共有する、ログイン・プロフィール・入浴の記録・コインの表示・お湯わらし・家具のお店・レベルのごほうび・好感度・ガチャ・部屋の処理の入口（Issue #395・#398・#137・#138・#271・#284・#288・#300・#318・#334・#346）。
 // 中身は ../../../src/lib/app にある 1 つだけを使い、アプリ側にコピーしない。
 export {
   loginErrorMessage,
@@ -107,3 +107,4 @@ export {
   type GachaResult,
   type GachaState,
 } from "../../../src/lib/app/gacha";
+export { changeRoom, parseRoom, roomChoices, type RoomState } from "../../../src/lib/app/room";

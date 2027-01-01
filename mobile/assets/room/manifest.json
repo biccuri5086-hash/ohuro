@@ -1,0 +1,50 @@
+[
+  {
+    "id": "decor_awashizuku_haikei",
+    "source": "相談役が ChatGPT で生成して送った画像（c970e8f9-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "5b82842c816b9f96a5b157f0dff260f055d98d821230c0dcd26c3ae53ee4d77d",
+    "asset": "mobile/assets/room/awashizuku.jpg",
+    "sha256": "4128d3fe2a744f2cf37ca865100a672fcf95b07ebc4c7ea0c382ae43db378f43",
+    "processing": "1536×1024 を 1152×768 に縮小し、JPEG（品質 86）にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_tsukiusagi_haikei",
+    "source": "相談役が ChatGPT で生成して送った画像（574bdbd3-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "5b0a70bcd8dd20db83e8f236f292ad5fa9b1ae9f721a9a1af401c72461050a52",
+    "asset": "mobile/assets/room/tsukiusagi.jpg",
+    "sha256": "82884af07f7e8eabda247e020c16219c344d66c76103ea48bc963426534f3dc8",
+    "processing": "1536×1024 を 1152×768 に縮小し、JPEG（品質 86）にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_sakura_haikei",
+    "source": "相談役が ChatGPT で生成して送った画像（d5be20a0-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "d3e886d8ce56138a23ea05e8646d954cc20bbb602b5a05621354fe78109a0e70",
+    "asset": "mobile/assets/room/sakura.jpg",
+    "sha256": "0575badd2b22b7b72048f68620effc6bd77d94defbbcf597d951204b718c4754",
+    "processing": "1536×1024 を 1152×768 に縮小し、JPEG（品質 86）にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yukimi_haikei",
+    "source": "相談役が ChatGPT で生成して送った画像（ecbf4520-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "afb720d03f6a9f7b47d5b6a48d5d0227c0fcdf360c990de51bc6d577edd4c45a",
+    "asset": "mobile/assets/room/yukimi.jpg",
+    "sha256": "68eefce5d718731f9759dc6d29e466c4ae974078ce2c4c463734bfcd81393319",
+    "processing": "1536×1024 を 1152×768 に縮小し、JPEG（品質 86）にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yuzu_haikei",
+    "source": "相談役が ChatGPT で生成して送った画像（cd581f8b-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "dc78bc03f563965768431077eaaa1d2e1b25948d08df0705ef2b86f41e4b3319",
+    "asset": "mobile/assets/room/yuzu.jpg",
+    "sha256": "f646a6b43907b91c755103c3ff50266873eb3730696311d0e96d160e05c47bab",
+    "processing": "1536×1024 を 1152×768 に縮小し、JPEG（品質 86）にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_kingyo_haikei",
+    "source": "相談役が ChatGPT で生成して送った画像（0bc29215-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "522e3eed5b06dc891b49012502231b20fd0ccea2249c130b8541a30dc7a29859",
+    "asset": "mobile/assets/room/kingyo.jpg",
+    "sha256": "4f5881c69476417c51da5bc48469703c184cc56a6cc683e24f5d878417adcc55",
+    "processing": "1536×1024 を 1152×768 に縮小し、JPEG（品質 86）にした。絵の内容は変えていない"
+  }
+]
