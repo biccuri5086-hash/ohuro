@@ -35,6 +35,7 @@ describe("端末内の入浴予定通知", () => {
   });
 });
 
+import { createReminderQueue, REMINDER_PLAN_TIMEOUT_MS } from "../../src/lib/app/reminder-queue";
 import { reconcileReminders, type ReminderPreferences } from "../../src/lib/app/reminder-reconcile";
 
 describe("端末通知の同期と停止", () => {
@@ -269,6 +270,89 @@ describe("端末通知の同期と停止", () => {
     it("端末の処理は bath_plans の time_zone も読む", () => {
       const source = readFileSync(new URL("../../mobile/src/shared/localReminders.ts", import.meta.url), "utf8");
       expect(source).toContain('.select("planned_time, time_zone")');
+    });
+  });
+
+  describe("予定の読み取りが返らないとき（圏外・通信の固まり）", () => {
+    type Plan = { time: string; timeZone: string } | null;
+    const tokyo = (time: string): Plan => ({ time, timeZone: "Asia/Tokyo" });
+    // 直列の待ちに詰まったら "stuck"
+    const settled = <T,>(run: Promise<T>) =>
+      Promise.race([run, new Promise<"stuck">((resolve) => setTimeout(() => resolve("stuck"), 200))]);
+
+    async function stuckDevice() {
+      const device = statefulDevice("2026-12-23T12:00:00+09:00");
+      const enqueue = createReminderQueue();
+      await enqueue(device.ops, { userId: "u1", enabled: true });
+      expect(device.pending.size).toBe(REMINDER_WINDOW_DAYS);
+      let respond!: (plan: Plan) => void;
+      device.ops.readPlan.mockClear();
+      device.ops.readPlan.mockReturnValueOnce(new Promise<Plan>((resolve) => { respond = resolve; }));
+      return { ...device, enqueue, respond: (plan: Plan) => respond(plan) };
+    }
+
+    it.each([
+      ["通知オフ", { userId: "u1", enabled: false }],
+      ["ログアウト（SIGNED_OUT）", { userId: null, signedOut: true }],
+    ])("%sは待たずに取り消して保存し、遅れて届いた予定で戻さない", async (_name, stop) => {
+      const { ops, enqueue, pending, saved, respond } = await stuckDevice();
+      const first = enqueue(ops, { userId: "u1" });
+      // 停止より前に待ち行列に入った同期（入浴の記録を含む）も、通信を待たせない
+      const second = enqueue(ops, { userId: "u1", bathDate: "2026-12-22" });
+      ops.readPlan.mockReturnValueOnce(new Promise<Plan>(() => {}));
+      expect(await settled(enqueue(ops, stop))).toBe("off");
+      expect(pending.size).toBe(0);
+      expect(saved()).toMatchObject({ userId: null, dates: [] });
+
+      respond(tokyo("21:30"));
+      expect(await settled(first)).toBe("unavailable");
+      expect(await settled(second)).toBe("unavailable");
+      expect(await enqueue(ops, { userId: "u1" })).toBe("off");
+      expect(pending.size).toBe(0);
+      expect(saved()).toMatchObject({ userId: null, dates: [] });
+    });
+
+    it.each(["u1", "u2"])("オフの後の明示のオン（%s）は、遅れて届いた以前の予定で上書きしない", async (user) => {
+      const { ops, enqueue, pending, saved, respond } = await stuckDevice();
+      const old = enqueue(ops, { userId: "u1" });
+      const off = enqueue(ops, { userId: null, signedOut: true });
+      const on = enqueue(ops, { userId: user, enabled: true, confirmedPlan: "20:15", confirmedTimeZone: "Asia/Tokyo" });
+      expect(await settled(off)).toBe("off");
+      expect(await settled(on)).toBe("scheduled");
+      const expected = reminderDates("20:15", ops.now(), null, null, "Asia/Tokyo");
+      expect([...pending]).toEqual(expected);
+      respond(tokyo("23:00"));
+      await old;
+      expect([...pending]).toEqual(expected);
+      expect(saved()).toMatchObject({ userId: user, dates: expected });
+    });
+
+    it("停止の要求が無くても時間切れで次の同期に進み、予約は保つ", async () => {
+      const { ops, enqueue, pending, respond } = await stuckDevice();
+      const before = [...pending];
+      vi.useFakeTimers();
+      try {
+        const first = enqueue(ops, { userId: "u1" });
+        const next = enqueue(ops, { userId: "u1" });
+        await vi.advanceTimersByTimeAsync(REMINDER_PLAN_TIMEOUT_MS - 1);
+        expect([...pending]).toEqual(before);
+        expect(ops.readPlan).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(await first).toBe("unavailable");
+        expect(await next).toBe("scheduled");
+        const after = [...pending];
+        respond(tokyo("23:00"));
+        await vi.advanceTimersByTimeAsync(0);
+        expect([...pending]).toEqual(after);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("端末の処理はこの待ち行列を使う", () => {
+      const source = readFileSync(new URL("../../mobile/src/shared/localReminders.ts", import.meta.url), "utf8");
+      expect(source).toContain("const enqueueReminder = createReminderQueue();");
+      expect(source).toContain("return enqueueReminder({");
     });
   });
 

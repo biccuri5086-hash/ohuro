@@ -5,7 +5,7 @@ export type ReminderStatus = "off" | "scheduled" | "no-plan" | "denied" | "unava
 // blockedDay: 予定時刻が過ぎた端末の日付。bathedDay: 入浴を始めた入浴日（bath_records.bath_date）。
 export type ReminderPreferences = { userId: string | null; dates: number[]; blockedDay: string | null; bathedDay?: string | null };
 
-type ReminderOperations = {
+export type ReminderOperations = {
   readPreferences(): Promise<ReminderPreferences>;
   storePreferences(preferences: ReminderPreferences): Promise<void>;
   cancel(): Promise<void>;
@@ -15,12 +15,14 @@ type ReminderOperations = {
   now(): Date;
 };
 
+export type ReminderRequest = {
+  userId: string | null; enabled?: boolean; confirmedPlan?: string | null; confirmedTimeZone?: string; bathDate?: string;
+  signedOut?: boolean;
+};
+
 export async function reconcileReminders(
   ops: ReminderOperations,
-  request: {
-    userId: string | null; enabled?: boolean; confirmedPlan?: string | null; confirmedTimeZone?: string; bathDate?: string;
-    signedOut?: boolean;
-  },
+  request: ReminderRequest,
 ): Promise<ReminderStatus> {
   // session が無いだけでは未確定（圏外でトークンが切れたままの起動など）。予約も通知オンの設定も変えない。
   if (!request.userId && !request.signedOut && request.enabled !== false) return "unavailable";
