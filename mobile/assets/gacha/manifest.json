@@ -1,0 +1,42 @@
+[
+  {
+    "id": "machine",
+    "source": "相談役が ChatGPT で生成して送った画像（36615934-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "877e7d8bdc4a637b8f1b4ea853befd9fe2a9c5b5b09252891c9e08cc0b48312a",
+    "asset": "mobile/assets/gacha/machine.png",
+    "sha256": "80bf65381eb40c28c84d55f0111a574a1f1198af69aeb85e8082effc2f783087",
+    "processing": "透過の部分を切り取って正方形にし、480×480 の PNG に縮小した。絵の内容は変えていない"
+  },
+  {
+    "id": "background",
+    "source": "相談役が ChatGPT で生成して送った画像（b43ff1d8-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "b9082a0a95ff936c8f1eb6c8119ff309a5f33e4f3628e39d857883052dc4b31f",
+    "asset": "mobile/assets/gacha/background.png",
+    "sha256": "be50b8b547b7a8aff12a5d40ed45ad1b7cf7e123ad85723010478d5664d5dc87",
+    "processing": "576×864 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "ball-star3",
+    "source": "相談役が ChatGPT で生成して送った画像（b7e0b9cb-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "3b7bd536419d52058d6dbc63b95f1513b2fdee96813dbfdb0dacf6754beba1b3",
+    "asset": "mobile/assets/gacha/ball-star3.png",
+    "sha256": "07a30db3dad01c8ed2cdc18223c3e709c0e3b21219a5371ebd08cc3210199954",
+    "processing": "透過の部分を切り取って正方形にし、192×192 の PNG に縮小した。絵の内容は変えていない"
+  },
+  {
+    "id": "ball-star2",
+    "source": "相談役が ChatGPT で生成して送った画像（6c04cf1a-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "545d5793ba2676ac713e620b8df133954c8aeb4b62a86949577bcffab2141da5",
+    "asset": "mobile/assets/gacha/ball-star2.png",
+    "sha256": "faafa5232f9bbb57d2bf33764199ed8606ffa34c6502ba8fc19f67e52677fdf8",
+    "processing": "透過の部分を切り取って正方形にし、192×192 の PNG に縮小した。絵の内容は変えていない"
+  },
+  {
+    "id": "ball-star1",
+    "source": "相談役が ChatGPT で生成して送った画像（4d5f4800-image.png。D-397-1。元の画像はリポジトリに置いていない）",
+    "sourceSha256": "c8589a529ad10eb76863628822214ae6a85ace829e7b8648d2c3f021b0eeae15",
+    "asset": "mobile/assets/gacha/ball-star1.png",
+    "sha256": "cc987bdee7efb83bc0d0a6b5b553ad4a6c25e831b4f8a1c371fe55ab53e7706a",
+    "processing": "透過の部分を切り取って正方形にし、192×192 の PNG に縮小した。絵の内容は変えていない"
+  }
+]
