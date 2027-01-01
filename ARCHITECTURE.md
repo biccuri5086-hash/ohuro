@@ -62,6 +62,8 @@ flowchart LR
 - iOS・Android のネイティブのフォルダー（`ios/`・`android/`）は生成物としてコミットしない（Expo の continuous native generation）。
 - 入浴予定の通知（D-323-2・Issue #186。#199 を引き継いだ実装）は、**端末内のローカル通知だけ**（`expo-notifications`。サーバーからのプッシュは無く、通知トークンは取得しない）。
   予約は `mobile/src/shared/localReminders.ts`、日付と停止の判定は `src/lib/app/reminder-plan.ts`・`reminder-reconcile.ts`。アプリは本人の `bath_plans` を読むだけで、サーバーに書かない。
+  通知の日時は `bath_plans.time_zone` で作り、DB（`record_bath_start`）の `planned_at` と同じ解釈にする（夏時間の切り替えを含む。端末と DB の時間帯データの版が違うとずれることがある）。時間帯が無い・端末で使えないときは予約しない。予定を保存した直後は、DB に渡したのと同じ端末の時間帯を使う。
+  予約を取り消すのは、通知オフ・ログアウトの操作、auth の `SIGNED_OUT`、別の利用者への切り替え、予定などの変化のとき。session が null なだけ（圏外でトークンが切れたままの起動など）では、予約も設定も変えない。
   今後 28 日分【仮】を予約し、アプリを開くたびに作り直す。入浴を始めた入浴日（日本時間の朝 4 時区切り【仮】）の分は、おふろの画面が今日の記録を読んだときに取り消す。
   実機での配信は未確認。
 

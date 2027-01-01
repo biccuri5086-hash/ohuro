@@ -15,6 +15,12 @@ import { ShopScreen } from "./src/screens/ShopScreen";
 // アプリの入口（Issue #135・#137・#138）。ログインしていなければログインの画面だけを出す（ゲームの画面に入れない）。
 // ログイン後は「おふろ」（入浴の記録。最初に出す）・「お湯わらし」（育成と編成。Issue #288）・「お店」（家具をコインで買う。Issue #300）・「プロフィール」を切り替える。任意の写真チェック（Issue #136）の入口は「おふろ」の中にある。
 type Tab = "bath" | "pets" | "shop" | "profile" | "settings";
+
+// 通知の予約を取り消すのは、明示のログアウト・通知オフと SIGNED_OUT だけ（session が null なだけでは、圏外などで未確定）。
+// 起動中の SIGNED_OUT（更新トークンの失効など）を受け取り損ねないよう、画面より先にここで購読する。
+supabase?.auth.onAuthStateChange((event) => {
+  if (event === "SIGNED_OUT") void updateReminders(supabase, null, undefined, undefined, undefined, true);
+});
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);

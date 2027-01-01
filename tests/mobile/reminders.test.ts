@@ -45,7 +45,7 @@ describe("端末通知の同期と停止", () => {
       storePreferences: vi.fn(async () => {}),
       cancel: vi.fn(async () => {}),
       permission: vi.fn(async () => true),
-      readPlan: vi.fn(async (): Promise<string | null> => "21:30"),
+      readPlan: vi.fn(async (): Promise<{ time: string; timeZone: string } | null> => ({ time: "21:30", timeZone: "Asia/Tokyo" })),
       schedule: vi.fn(async () => {}),
       now: () => now,
     };
@@ -58,7 +58,7 @@ describe("端末通知の同期と停止", () => {
     expect(ops.storePreferences).not.toHaveBeenCalled();
   });
   it("オフ・ログアウト・許可拒否は通信前に予約を止める", async () => {
-    for (const request of [{ userId: "u1", enabled: false }, { userId: null }]) {
+    for (const request of [{ userId: "u1", enabled: false }, { userId: null, signedOut: true }]) {
       const ops = operations();
       expect(await reconcileReminders(ops, request)).toBe("off");
       expect(ops.cancel).toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe("端末通知の同期と停止", () => {
     expect(pending.size).toBe(0);
     await reconcileReminders(ops, { ...user, confirmedPlan: "20:15" });
     expect([...pending]).toEqual(reminderDates("20:15", now, today, bathDate));
-    await reconcileReminders(ops, { userId: null });
+    await reconcileReminders(ops, { userId: null, signedOut: true });
     expect(pending.size).toBe(0);
     expect(await reconcileReminders(ops, user)).toBe("off");
     expect(pending.size).toBe(0);
@@ -178,6 +178,112 @@ describe("端末通知の同期と停止", () => {
       expect(read("mobile/src/screens/BathScreen.tsx")).toContain("if (bathedToday) void onBathRecorded?.(today);");
       expect(read("mobile/App.tsx")).toContain("onBathRecorded={onBathRecorded}");
     });
+  });
+
+  // 予約と保存内容を持つ端末
+  function statefulDevice(current: string) {
+    const pending = new Set<number>();
+    let saved: ReminderPreferences = { userId: null, dates: [], blockedDay: null };
+    let clock = Date.parse(current);
+    const ops = {
+      ...operations(),
+      readPreferences: async () => saved,
+      storePreferences: async (next: ReminderPreferences) => { saved = next; },
+      cancel: async () => { pending.clear(); },
+      schedule: vi.fn(async (date: number) => { pending.add(date); }),
+      now: () => new Date(clock),
+    };
+    return { ops, pending, saved: () => saved, setNow: (next: string) => { clock = Date.parse(next); } };
+  }
+  const iso = (time: number) => new Date(time).toISOString();
+
+  describe("session が未確定のとき（圏外でトークンが切れたままの起動など）", () => {
+    it("予約も通知オンの設定も変えない", async () => {
+      const { ops, pending, saved } = statefulDevice("2026-12-23T12:00:00+09:00");
+      await reconcileReminders(ops, { userId: "u1", enabled: true });
+      const before = [...pending];
+      const preferences = saved();
+      expect(await reconcileReminders(ops, { userId: null })).toBe("unavailable");
+      expect([...pending]).toEqual(before);
+      expect(saved()).toEqual(preferences);
+    });
+
+    it("その後に別の利用者がログインしたら、前の利用者の予約を取り消す", async () => {
+      const { ops, pending, saved } = statefulDevice("2026-12-23T12:00:00+09:00");
+      await reconcileReminders(ops, { userId: "u1", enabled: true });
+      await reconcileReminders(ops, { userId: null });
+      expect(await reconcileReminders(ops, { userId: "u2" })).toBe("off");
+      expect(pending.size).toBe(0);
+      expect(saved()).toMatchObject({ userId: null, dates: [] });
+    });
+
+    it("取り消しは auth の SIGNED_OUT につなぐ", () => {
+      const app = readFileSync(new URL("../../mobile/App.tsx", import.meta.url), "utf8");
+      expect(app).toMatch(/if \(event === "SIGNED_OUT"\) void updateReminders\(supabase, null, undefined, undefined, undefined, true\);/);
+    });
+  });
+
+  describe("予定は bath_plans の時間帯で予約する（DB の planned_at と同じ解釈）", () => {
+    async function first(current: string, time: string, timeZone: string) {
+      const { ops, pending } = statefulDevice(current);
+      ops.readPlan.mockResolvedValue({ time, timeZone });
+      expect(await reconcileReminders(ops, { userId: "u1", enabled: true })).toBe("scheduled");
+      return [...pending];
+    }
+
+    it("端末（日本）と予定の時間帯が違っても、予定の時間帯の時刻にする", async () => {
+      const dates = await first("2026-12-23T12:00:00+09:00", "21:30", "America/Los_Angeles");
+      // 日本の 12/23 12:00 は、ロサンゼルスでは 12/22 19:00
+      expect(iso(dates[0]!)).toBe("2026-12-23T05:30:00.000Z");
+      expect(dates).toHaveLength(REMINDER_WINDOW_DAYS);
+    });
+
+    it.each([
+      // 夏時間の開始で無い時刻と、終了で 2 回ある時刻は、PostgreSQL の at time zone と同じ側を選ぶ
+      ["2026-03-08T00:00:00Z", "02:30", "America/New_York", "2026-03-08T07:30:00.000Z"],
+      ["2026-11-01T00:00:00Z", "01:30", "America/New_York", "2026-11-01T06:30:00.000Z"],
+      ["2026-03-29T00:00:00Z", "01:30", "Europe/London", "2026-03-29T01:30:00.000Z"],
+      ["2026-10-25T00:00:00Z", "01:30", "Europe/London", "2026-10-25T01:30:00.000Z"],
+    ])("夏時間の切り替え %s %s %s", async (current, time, timeZone, expected) => {
+      expect(iso((await first(current, time, timeZone))[0]!)).toBe(expected);
+    });
+
+    it("入浴を始めた入浴日（日本時間の朝 4 時区切り）は、予定の時間帯が違っても予約しない", async () => {
+      const { ops, pending } = statefulDevice("2026-12-23T12:00:00+09:00");
+      ops.readPlan.mockResolvedValue({ time: "08:00", timeZone: "America/Los_Angeles" }); // 日本の翌 01:00
+      await reconcileReminders(ops, { userId: "u1", enabled: true });
+      expect([...pending].map(photoDay)).toContain("2026-12-23");
+      await reconcileReminders(ops, { userId: "u1", bathDate: "2026-12-23" });
+      expect([...pending].map(photoDay)).not.toContain("2026-12-23");
+      expect(pending.size).toBeGreaterThan(0);
+    });
+
+    it.each(["", "Invalid/Zone"])("時間帯が無い・使えない（%j）ときは、別の時間帯で予約せず、以前の予約も止める", async (timeZone) => {
+      const { ops, pending } = statefulDevice("2026-12-23T12:00:00+09:00");
+      await reconcileReminders(ops, { userId: "u1", enabled: true });
+      ops.readPlan.mockResolvedValue({ time: "21:30", timeZone });
+      expect(await reconcileReminders(ops, { userId: "u1" })).toBe("unavailable");
+      expect(pending.size).toBe(0);
+    });
+
+    it("端末の処理は bath_plans の time_zone も読む", () => {
+      const source = readFileSync(new URL("../../mobile/src/shared/localReminders.ts", import.meta.url), "utf8");
+      expect(source).toContain('.select("planned_time, time_zone")');
+    });
+  });
+
+  it("予約が一部失敗したら保存の日時も空にし、通知していない日をブロックしない", async () => {
+    const { ops, pending, saved, setNow } = statefulDevice("2026-12-23T12:00:00+09:00");
+    ops.schedule.mockImplementationOnce(async (date) => { pending.add(date); }).mockRejectedValueOnce(new Error("limit"));
+    expect(await reconcileReminders(ops, { userId: "u1", enabled: true })).toBe("unavailable");
+    expect(pending.size).toBe(0);
+    expect(saved()).toMatchObject({ userId: "u1", dates: [] });
+
+    // 失敗した予約の時刻を過ぎてから予定を遅くしても、今日は通知できる
+    setNow("2026-12-23T22:00:00+09:00");
+    ops.readPlan.mockResolvedValue({ time: "23:00", timeZone: "Asia/Tokyo" });
+    expect(await reconcileReminders(ops, { userId: "u1" })).toBe("scheduled");
+    expect(pending.has(Date.parse("2026-12-23T23:00:00+09:00"))).toBe(true);
   });
 
   it("設定とログアウトは端末通知の停止に接続し、文言を責めない", () => {

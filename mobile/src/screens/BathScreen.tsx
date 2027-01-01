@@ -15,7 +15,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   BATH_HISTORY_LIMIT,
-  DEFAULT_TIME_ZONE,
   computeDelayMinutes,
   earnedCoinsMessageFromLedger,
   earnedExpMessage,
@@ -25,7 +24,6 @@ import {
   formatDelay,
   formatPlannedTime,
   formatRecordTime,
-  normalizeTimeZone,
   parseCoinValue,
   parsePlannedTime,
 } from "../shared/app";
@@ -38,6 +36,7 @@ import {
 import { cleanUpLeftovers } from "../photo/leftovers";
 import { TowelPhotoEntry } from "../photo/TowelPhotoEntry";
 import { usePhotoDay } from "../photo/usePhotoDay";
+import { deviceTimeZone } from "../shared/timeZone";
 import { Button } from "./LoginScreen";
 import { usePhotoBonus } from "./usePhotoBonus";
 
@@ -49,15 +48,6 @@ type BathRecordRow = {
   started_at: string;
   finished_at: string | null;
 };
-
-/** 端末の時間帯の名前（例: Asia/Tokyo）。時刻そのものは送らない */
-function deviceTimeZone(): string {
-  try {
-    return normalizeTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  } catch {
-    return DEFAULT_TIME_ZONE;
-  }
-}
 
 export function BathScreen({ supabase, session, onPlanChanged, onBathRecorded }: { supabase: SupabaseClient; session: Session; onPlanChanged?: (plan: string | null) => Promise<void>; onBathRecorded?: (bathDate: string) => Promise<void> }) {
   const userId = session.user.id;
