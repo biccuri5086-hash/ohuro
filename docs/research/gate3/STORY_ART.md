@@ -1,7 +1,7 @@
 # Gate 3「E. 世界観・素材」の調査と提案（下書き）
 
 - 作成: 2026-12-23（Claude Code のサブエージェント）
-- 状態: **提案・調査メモ**。ストーリー・画風の基準・規格の追記はどれも未承認。確定には相談役の承認と DECISIONS.md への記録が必要
+- 状態: **提案・調査メモ**。ストーリー・画風の基準・規格の追記はどれも未承認。確定には相談役の承認と `docs/decisions/` への記録が必要
 - 読んだもの: `src/app/yado/page.tsx`、`src/components/lp2/`（battle/engine.ts を含む）、`GAME_DESIGN.md`、`DECISIONS.md`（D-012・D-015・D-016・D-018・D-191-5・D-200-1）、`docs/art/`（DESIGN_GUIDELINES・CHARACTER_SPEC・ASSET_SPEC・PIPELINE）、`art/*.json`、`art/prompts/character-template.md`、`lab/assets.json`、リポジトリ内の画像 44 枚と `mobile/assets/` の 5 枚（見比べ用の一覧画像を作って目で確認した）
 - 法的な結論は出していない。「規約にこう書かれている」「要確認」として書く
 

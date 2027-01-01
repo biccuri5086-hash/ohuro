@@ -45,5 +45,8 @@ __pycache__/
 # AI の担当の自動選定（D-040）の作業データ（残量のスナップショット・ローカルの状態・ロック）
 .agent-router/
 
+# 決定の索引（npm run decisions:index で手元に生成する。Issue #390）
+docs/state/DECISIONS_INDEX.md
+
 # SNS 投稿の画像・動画の出力（scripts/sns/render-sns.mjs）
 .sns-out/
