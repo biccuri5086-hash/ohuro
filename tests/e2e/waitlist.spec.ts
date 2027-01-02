@@ -6,7 +6,7 @@ test.describe("LP の表示（G0-4）", () => {
   test("主要な表示内容があり、横スクロールが出ない", async ({ page }) => {
     await page.goto("/?ohuro_test=1");
     await expect(page.locator("h1")).toContainText("お風呂に入るのが、ちょっと楽しみになる。");
-    await expect(page.getByText("開発中のアプリです・公開日未定")).toBeVisible();
+    await expect(page.getByText("開発中のアプリです・2027年春ごろ公開予定")).toBeVisible();
     await expect(page.getByText("画像はすべて開発中のコンセプトイメージです。")).toBeVisible();
     await expect(page.getByText("入浴したことを証明するものではありません")).toBeVisible();
     for (const q of ["無料で遊べますか？", "いつ公開されますか？", "iPhone・Androidで使えますか？", "ブラウザでも遊べますか？", "写真を送信する必要がありますか？", "事前登録すると何が届きますか？", "登録は解除できますか？"]) {
