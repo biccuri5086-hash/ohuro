@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, BackHandler, Platform, Pressable, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, Text, View } from "react-native";
+import { createLatestOnly } from "../src/lib/app/reminder-queue";
 import { supabase } from "./src/auth/client";
 import { cleanUpLeftovers } from "./src/photo/leftovers";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
@@ -66,11 +67,11 @@ export default function App() {
 
   const userId = session?.user.id ?? null;
   const [reminderStatus, setReminderStatus] = useState<ReminderStatus | null>(null);
+  const [showReminderStatus] = useState(() => createLatestOnly<ReminderStatus>(setReminderStatus));
   const refreshReminders = useCallback(async (enabled?: boolean, confirmedPlan?: string | null, bathDate?: string) => {
     if (loading) return;
-    setReminderStatus(null);
-    setReminderStatus(await updateReminders(supabase, userId, enabled, confirmedPlan, bathDate));
-  }, [loading, userId]);
+    await showReminderStatus(() => updateReminders(supabase, userId, enabled, confirmedPlan, bathDate));
+  }, [loading, userId, showReminderStatus]);
 
   // 入浴を始めた日の通知を止める（おふろの画面が今日の記録を読んだとき）
   const onBathRecorded = useCallback((bathDate: string) => refreshReminders(undefined, undefined, bathDate), [refreshReminders]);

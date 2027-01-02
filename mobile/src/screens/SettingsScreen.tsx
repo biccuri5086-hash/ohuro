@@ -37,8 +37,8 @@ export function SettingsScreen({ status, onEnable, onDisable, onLogout }: {
       <Text accessibilityLiveRegion="polite">{status ? messages[status] : "確認中…"}</Text>
       <Text style={styles.note}>1日1回まで、今後 {REMINDER_WINDOW_DAYS} 日分（仮）の通知をアプリを開くたびに更新します。必要に応じてオフにできます。</Text>
       <Button label="通知をオンにする" disabled={status === null || loggingOut} onPress={() => void onEnable()} />
-      <Button label="通知をオフにする" disabled={status === null || loggingOut} onPress={() => void onDisable()} />
-      <Button label="ログアウト" disabled={status === null || loggingOut} onPress={() => void logout()} />
+      <Button label="通知をオフにする" disabled={loggingOut} onPress={() => void onDisable()} />
+      <Button label="ログアウト" disabled={loggingOut} onPress={() => void logout()} />
     </ScrollView>
   );
 }

@@ -3,6 +3,17 @@ import { reconcileReminders, type ReminderOperations, type ReminderRequest, type
 // 予定の読み取り（通信）を待つ上限【仮】。超えたら読み取り失敗と同じ扱いにして、次の同期に進む。
 export const REMINDER_PLAN_TIMEOUT_MS = 10_000;
 
+// 画面の通知の状態は、最後の要求の結果だけを出す。停止で打ち切られた先行の同期の結果で上書きしない。
+export function createLatestOnly<T>(apply: (value: T | null) => void) {
+  let latest = 0;
+  return async function show(run: () => Promise<T>): Promise<void> {
+    const request = ++latest;
+    apply(null);
+    const value = await run();
+    if (request === latest) apply(value);
+  };
+}
+
 // 端末の通知の予約と設定を触る処理を、要求の順に 1 つずつ実行する。
 // 通知オフ・ログアウトの要求が来たら、それより前の要求の予定の読み取りは打ち切る（遅れて届いた応答は使わない）。
 export function createReminderQueue() {

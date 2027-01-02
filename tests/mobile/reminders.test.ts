@@ -35,7 +35,7 @@ describe("端末内の入浴予定通知", () => {
   });
 });
 
-import { createReminderQueue, REMINDER_PLAN_TIMEOUT_MS } from "../../src/lib/app/reminder-queue";
+import { createLatestOnly, createReminderQueue, REMINDER_PLAN_TIMEOUT_MS } from "../../src/lib/app/reminder-queue";
 import { reconcileReminders, type ReminderPreferences } from "../../src/lib/app/reminder-reconcile";
 
 describe("端末通知の同期と停止", () => {
@@ -349,6 +349,29 @@ describe("端末通知の同期と停止", () => {
       }
     });
 
+    it("停止の後に、打ち切られた同期の結果を画面の状態にしない", async () => {
+      const { ops, enqueue } = await stuckDevice();
+      const shown: (string | null)[] = [];
+      const show = createLatestOnly<string>((status) => { shown.push(status); });
+      const sync = show(() => enqueue(ops, { userId: "u1" }));
+      const off = show(() => enqueue(ops, { userId: "u1", enabled: false }));
+      await settled(Promise.all([sync, off]));
+      expect(shown).toEqual([null, null, "off"]);
+    });
+
+    it("同期中（status が null）でも、通知オフとログアウトは押せる", () => {
+      const source = readFileSync(new URL("../../mobile/src/screens/SettingsScreen.tsx", import.meta.url), "utf8");
+      expect(source).toContain('label="通知をオフにする" disabled={loggingOut}');
+      expect(source).toContain('label="ログアウト" disabled={loggingOut}');
+      expect(source).toContain('label="通知をオンにする" disabled={status === null || loggingOut}');
+    });
+
+    it("表示名の保存の通信中でも、プロフィールのログアウトは押せて、二重には実行しない", () => {
+      const source = readFileSync(new URL("../../mobile/src/screens/ProfileScreen.tsx", import.meta.url), "utf8");
+      expect(source).toContain('label="ログアウト" onPress={logout} disabled={loggingOut}');
+      expect(source).toContain("if (logoutInFlight.current) return;");
+    });
+
     it("端末の処理はこの待ち行列を使う", () => {
       const source = readFileSync(new URL("../../mobile/src/shared/localReminders.ts", import.meta.url), "utf8");
       expect(source).toContain("const enqueueReminder = createReminderQueue();");
@@ -378,9 +401,10 @@ describe("端末通知の同期と停止", () => {
     expect(settings).toContain("試作画面");
     expect(settings).toContain("通知をオンにする");
     expect(settings).toContain("通知をオフにする");
-    expect(settings).toContain('label="ログアウト" disabled={status === null || loggingOut}');
+    expect(settings).toContain('label="ログアウト" disabled={loggingOut}');
     expect(settings).toContain("if (logoutInFlight.current) return;");
     expect(app).toMatch(/await refreshReminders\(false\);\s*await supabase\?\.auth\.signOut/);
+    expect(app).toContain("createLatestOnly<ReminderStatus>(setReminderStatus)");
     expect(profile).toMatch(/await beforeLogout\?\.\(\);\s*await supabase.auth.signOut/);
     expect(reminderCopy.body).not.toMatch(/今すぐ|必ず|入らないと|罰|失う/);
     expect(JSON.parse(read("mobile/app.json")).expo.plugins).toContainEqual(["expo-notifications", { enableRemoteNotifications: false }]);
