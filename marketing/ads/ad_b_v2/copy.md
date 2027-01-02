@@ -3,7 +3,7 @@
 自動生成ファイル（編集は scripts/ads/ads.config.mjs）。
 
 - 目的: 広告 B（ad_b_v1）に事前登録特典（無料 10 連ガチャ・限定お湯わらし あさひぎつね）を加えた版。特典が登録に与える影響を v1 と分けて見る（Issue #150）
-- 遷移先 URL: `https://ohuro-quest.com/?utm_source=instagram&utm_medium=paid_social&utm_campaign=gate0&utm_content=ad_b_v2`（広告マネージャーにはこの URL をそのまま貼る。UTM を消さない・書き換えない）
+- 遷移先 URL: `https://ohuro-quest.com/?utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign=gate0&utm_content=ad_b_v2&utm_term={{placement}}`（広告マネージャーにはこの URL をそのまま貼る。UTM を消さない・書き換えない。`{{...}}` は Meta が配信時に置き換えるので、波かっこのまま貼る）
 
 ## 入稿テキスト（掲載用）
 | 項目 | 内容 |
