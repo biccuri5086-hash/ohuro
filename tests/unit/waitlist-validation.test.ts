@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTestEmail, isValidEmail, normalizeEmail, sanitizeUtm } from "@/lib/waitlist/validation";
+import { isTestEmail, isValidEmail, normalizeEmail, sanitizeLp, sanitizeUtm } from "@/lib/waitlist/validation";
 
 describe("isValidEmail", () => {
   it.each(["user@example.com", "a.b+tag@sub.example.co.jp", "x@y.io", " spaced@example.com "])("有効: %s", (e) => {
@@ -58,10 +58,13 @@ describe("sanitizeUtm", () => {
         utm_medium: "paid_social",
         utm_campaign: "gate0-2026.11",
         utm_content: "ad_a_v1",
-        utm_term: "ignored",
+        utm_term: "instagram_stories",
         other: "x",
       }),
-    ).toEqual({ utm_source: "instagram", utm_medium: "paid_social", utm_campaign: "gate0-2026.11", utm_content: "ad_a_v1" });
+    ).toEqual({ utm_source: "instagram", utm_medium: "paid_social", utm_campaign: "gate0-2026.11", utm_content: "ad_a_v1", utm_term: "instagram_stories" });
+  });
+  it("Meta が置き換えなかった動的パラメータは捨てる（Issue #282）", () => {
+    expect(sanitizeUtm({ utm_source: "{{site_source_name}}", utm_term: "{{placement}}", utm_content: "ad_a_v1" })).toEqual({ utm_content: "ad_a_v1" });
   });
   it("不正な文字・長すぎる値・文字列以外は捨てる", () => {
     expect(
@@ -69,5 +72,12 @@ describe("sanitizeUtm", () => {
     ).toEqual({});
     expect(sanitizeUtm(null)).toEqual({});
     expect(sanitizeUtm("utm_source=x")).toEqual({});
+  });
+});
+
+describe("sanitizeLp（Issue #282）", () => {
+  it("決まった一覧だけを受け付け、ほかは null", () => {
+    for (const v of ["home", "yado", "yado2"]) expect(sanitizeLp(v)).toBe(v);
+    for (const v of ["/", "/yado", "HOME", "yado3", "", null, undefined, 1, ["home"], {}]) expect(sanitizeLp(v)).toBeNull();
   });
 });

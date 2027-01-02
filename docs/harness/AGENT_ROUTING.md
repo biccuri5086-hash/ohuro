@@ -20,7 +20,7 @@ Claude Code を優先して実装担当を決め、利用枠が少ないとき�
 | 上限に達した AI | 上限に達した後に取得した残量で回復を確かめるまで、選び直さない | — |
 | 従量課金の防止 | 従量課金の鍵（`ANTHROPIC_API_KEY`・`OPENAI_API_KEY`・`CODEX_API_KEY`・`GEMINI_API_KEY`・`GOOGLE_API_KEY`）が環境にある AI は選ばない（値は読まない） | `agents.*.billingEnvVars` |
 
-しきい値を変えるときは `.github/agent-routing.json` の数値だけを直し、DECISIONS.md に記録する（ハーネスの変更のため `approved:harness-change`）。
+しきい値を変えるときは `.github/agent-routing.json` の数値だけを直し、`docs/decisions/` に記録する（ハーネスの変更のため `approved:harness-change`）。
 
 ## 2. 残量の取得元
 

@@ -24,7 +24,14 @@ function adminUrl(): URL {
 const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
 const AUTH_STUB_FILE = join(process.cwd(), "tests", "db", "auth-stub.sql");
 
-export async function createTestDatabase(): Promise<{ sql: Sql; url: string; drop: () => Promise<void> }> {
+/**
+ * stopBefore を渡すと、そのファイル名から後のマイグレーションを適用せずに止める（適用前から居る利用者の埋め戻しの確認用）。
+ * 残りは applyRest で適用する。
+ * omitMigrations は、最後まで適用しないマイグレーションのファイル名（本番への適用前の DB を再現する）
+ */
+export async function createTestDatabase(
+  opts: { stopBefore?: string; omitMigrations?: string[] } = {},
+): Promise<{ sql: Sql; url: string; drop: () => Promise<void>; applyRest: () => Promise<void> }> {
   const admin = adminUrl();
   const name = `ohuro_test_${randomBytes(6).toString("hex")}`;
   const root = postgres(admin.toString(), { max: 1, onnotice: () => {} });
@@ -45,9 +52,16 @@ export async function createTestDatabase(): Promise<{ sql: Sql; url: string; dro
   const sql = postgres(dbUrl.toString(), { max: 4, onnotice: () => {} });
   // Supabase Auth の最小限の再現（auth.users と auth.uid()）。テスト専用で、マイグレーションには含めない
   await sql.unsafe(readFileSync(AUTH_STUB_FILE, "utf8"));
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
-    await sql.unsafe(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
-  }
+  const { stopBefore, omitMigrations = [] } = opts;
+  const all = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
+  for (const f of omitMigrations) if (!all.includes(f)) throw new Error(`マイグレーション ${f} がありません`);
+  const files = all.filter((f) => !omitMigrations.includes(f));
+  if (stopBefore && !files.includes(stopBefore)) throw new Error(`マイグレーションが見つかりません: ${stopBefore}`);
+  const apply = async (targets: string[]) => {
+    for (const file of targets) await sql.unsafe(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
+  };
+  await apply(files.filter((f) => !stopBefore || f < stopBefore));
+  const applyRest = () => apply(files.filter((f) => stopBefore && f >= stopBefore));
 
   const drop = async () => {
     await sql.end();
@@ -55,7 +69,7 @@ export async function createTestDatabase(): Promise<{ sql: Sql; url: string; dro
     await r.unsafe(`drop database if exists ${name} with (force)`);
     await r.end();
   };
-  return { sql, url: dbUrl.toString(), drop };
+  return { sql, url: dbUrl.toString(), drop, applyRest };
 }
 
 /** 指定ロールに切り替えて実行し、トランザクションを必ず巻き戻す */
@@ -91,3 +105,37 @@ export async function asUser<T>(sql: Sql, userId: string | null, fn: (tx: postgr
 }
 
 class RollbackSignal extends Error {}
+
+/**
+ * お湯わらしの好感度を、その段階の始まりの値にする（管理者の接続。Issue #346）。
+ * 好感度の段階でレベル上限が決まる（D-339-1）ので、Lv10 より先の節目を確かめるテストの準備に使う。
+ * 好感度は下がらないので、いまより低い段階は指定できない（トリガーが拒否する）
+ */
+export async function setAffectionStage(db: Sql, userId: string, itemId: string, stage: number): Promise<void> {
+  await db`insert into public.pet_affection (user_id, item_id, points)
+    values (${userId}, ${itemId}, (select s.stage_thresholds[${stage}::int] from public.pet_affection_settings() s))
+    on conflict (user_id, item_id) do update set points = excluded.points`;
+}
+
+/**
+ * 使い捨てのテスト DB の中でだけ、好感度の段階ごとのレベル上限を差し替えて実行し、元に戻す（Issue #346）。
+ * いまの上限（最大 Lv50【仮】）の先にある節目（Lv50〜95）の費用と巻き戻しを、今の関数のままで確かめるために使う
+ */
+export async function withLevelCaps(db: Sql, caps: readonly number[], fn: () => Promise<void>): Promise<void> {
+  const [original] = await db`select pg_get_functiondef('public.pet_affection_reward_settings()'::regprocedure) as def`;
+  const [current] = await db`select * from public.pet_affection_reward_settings()`;
+  const literal = (values: readonly (number | string)[], quote = false) =>
+    `array[${values.map((v) => (quote ? `'${String(v).replace(/'/g, "''")}'` : String(Number(v)))).join(", ")}]`;
+  await db.unsafe(`create or replace function public.pet_affection_reward_settings(
+      out level_caps integer[], out call_name_stage integer, out voice_stages integer[], out emote_stages integer[],
+      out title_stages integer[], out title_ids text[], out call_name_max_length integer)
+    language sql immutable set search_path = '' as $$
+      select ${literal(caps)}, ${Number(current!.call_name_stage)}, ${literal(current!.voice_stages)}, ${literal(current!.emote_stages)},
+             ${literal(current!.title_stages)}, ${literal(current!.title_ids, true)}::text[], ${Number(current!.call_name_max_length)}
+    $$`);
+  try {
+    await fn();
+  } finally {
+    await db.unsafe(String(original!.def));
+  }
+}

@@ -3,14 +3,17 @@ import type { Metadata } from "next";
 import gacha from "@/assets/props/gacha.webp";
 import { CharacterImage, type CharacterId } from "@/components/lp/Characters";
 import { FurnitureImage, type FurnitureId } from "@/components/lp/Furniture";
+import { REWARD_LP_LINE } from "@/lib/waitlist/reward";
 import { CoinIcon, PhoneIcon, TowelIcon } from "@/components/lp/Illustrations";
 import { NorenIntro } from "@/components/lp/NorenIntro";
+import { isLineAddFriendEnabled } from "@/lib/line/config";
+import { BONUS_EMAIL_STOP_NOTE, BONUS_FREE_ITEM_NOTE, bonusNotifyNote } from "@/lib/lp/bonus-copy";
 import { HeroCta, PageViewTracker, ScrollTracker, StickyCta, TrackedSignupForm } from "@/components/lp/Tracking";
 
 export const metadata: Metadata = {
   title: "おふろクエスト（開発中）| お風呂に入るのが、ちょっと楽しみになる。",
   description:
-    "お風呂に入ってコインを集めよう。かわいいお湯わらしと、あなただけのお部屋を育てるゲーム（開発中）。無料事前登録で限定特典をプレゼント！",
+    "お風呂に入ってコインを集めよう。かわいいお湯わらしと、あなただけのお部屋を育てるゲーム（開発中）。事前登録の特典は、無料10連ガチャと限定お湯わらし「あさひぎつね」をプレゼント予定です。",
 };
 
 const COLLECTION_CHARACTERS: { id: CharacterId; name: string; tone: string; clip?: string }[] = [
@@ -56,11 +59,17 @@ const FAQ = [
   },
   {
     q: "登録は解除できますか？",
-    a: "はい。届いたメールのリンクから、いつでも配信停止・登録データの削除ができます。",
+    a: "はい。届いたメールのリンクから、いつでもメールの配信停止・登録データの削除ができます。メールの登録を解除すると、事前登録の特典は受け取れません。",
   },
 ];
 
 export default function Home() {
+  // 運営者と連絡先は、プライバシーポリシー・確認メールと同じ環境変数から表示する（未設定の間は出さない。/yado と同じ書き方）
+  const operator = process.env.OPERATOR_NAME?.trim() || null;
+  const contact = process.env.OPERATOR_CONTACT?.trim() || null;
+  // LINE の友だち追加を LP に出しているとき（友だち追加 URL が設定されているとき）だけ、受け取りの案内に LINE を含める（Issue #302）
+  const lineEnabled = isLineAddFriendEnabled();
+
   return (
     <main className="lp">
       <PageViewTracker />
@@ -131,8 +140,8 @@ export default function Home() {
       {/* セクション2：事前登録限定特典 */}
       <section className="lp-section rewards-section" id="rewards">
         <div className="section-head">
-          <h2 className="section-title">今だけの事前登録特典</h2>
-          <p className="rewards-catch">事前登録で両方プレゼント！</p>
+          <h2 className="section-title">事前登録の特典（予定）</h2>
+          <p className="rewards-catch">事前登録で、両方プレゼント予定！</p>
         </div>
 
         <div className="rewards-grid">
@@ -161,7 +170,11 @@ export default function Home() {
           </article>
         </div>
 
-        <p className="section-footnote">※公開時にメールでご案内予定です（追加条件なし）。</p>
+        <p className="section-footnote">
+          ※{BONUS_FREE_ITEM_NOTE}
+          {bonusNotifyNote(lineEnabled)}
+          {BONUS_EMAIL_STOP_NOTE}再登場は未定です。
+        </p>
       </section>
 
       {/* セクション3：お風呂が楽しくなる3ステップ */}
@@ -333,7 +346,7 @@ export default function Home() {
         <div className="section-head">
           <h2 className="section-title">
             <span className="nb">無料事前登録で</span>
-            <span className="nb">限定特典をGET！</span>
+            <span className="nb">特典をプレゼント予定！</span>
           </h2>
         </div>
 
@@ -343,10 +356,15 @@ export default function Home() {
             <CharacterImage id="asahigitsune" className="signup-bonus-img" sizes="44px" />
           </div>
           <p className="signup-bonus-text">
-            <strong>無料10連ガチャ</strong> ＋ <strong>限定「あさひぎつね」</strong>プレゼント！
+            <strong>無料10連ガチャ</strong> ＋ <strong>限定「あさひぎつね」</strong>プレゼント予定
           </p>
         </div>
+        <p className="section-footnote">
+          ※{BONUS_FREE_ITEM_NOTE}
+          特典の内容は変更する場合があります。{BONUS_EMAIL_STOP_NOTE}
+        </p>
 
+        <p className="signup-condition">{REWARD_LP_LINE}</p>
         <TrackedSignupForm />
       </section>
 
@@ -369,6 +387,13 @@ export default function Home() {
 
       <footer className="footer">
         <p>画像はすべて開発中のコンセプトイメージです。内容は変更になる場合があります。</p>
+        {operator && contact ? (
+          <p>
+            運営：{operator}
+            <br />
+            お問い合わせ：{contact}
+          </p>
+        ) : null}
         <p>
           <a href="/privacy">プライバシーポリシー</a>
         </p>

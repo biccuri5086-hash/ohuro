@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { captureUtm, withLpTag } from "@/lib/waitlist/attribution";
+import { captureUtm, lpIdFor, withLpTag } from "@/lib/waitlist/attribution";
+import { readSenderDisplay, type SenderDisplay } from "@/lib/waitlist/confirmation-mail";
 import { CONSENT_TEXT_MARKETING } from "@/lib/waitlist/consent";
 import { isValidEmail, type Utm } from "@/lib/waitlist/validation";
+import { SignupDone, type ResendOutcome } from "./SignupDone";
 
 type ErrorTarget = "email" | "consent" | "general";
 
 type State =
   | { kind: "idle" }
   | { kind: "sending" }
-  | { kind: "done" }
+  | { kind: "done"; sender: SenderDisplay | null }
   | { kind: "error"; message: string; target: ErrorTarget };
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -28,6 +30,8 @@ export function SignupForm({ onEvent }: { onEvent?: (name: SignupFormEvent) => v
   const formRef = useRef<HTMLFormElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const consentRef = useRef<HTMLInputElement>(null);
+  // 再送ボタンで同じ内容を送り直すために、受け付けられた送信の内容を端末内（メモリ）だけに保持する
+  const submitted = useRef<{ email: string; marketingOptIn: boolean } | null>(null);
 
   useEffect(() => {
     shownAt.current = Date.now();
@@ -51,6 +55,24 @@ export function SignupForm({ onEvent }: { onEvent?: (name: SignupFormEvent) => v
     return () => io.disconnect();
   }, [onEvent]);
 
+  function postSignup(input: { email: string; marketingOptIn: boolean; website: string; resend: boolean }) {
+    return fetch("/api/waitlist", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: input.email,
+        consent: true,
+        marketingOptIn: input.marketingOptIn,
+        utm: utm.current,
+        lp: lpIdFor(window.location.pathname),
+        website: input.website,
+        elapsedMs: Date.now() - shownAt.current,
+        // 再送ボタンからの送信は、サーバーの理由別の件数で区別するためだけに印を付ける
+        ...(input.resend ? { resend: true } : {}),
+      }),
+    });
+  }
+
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (state.kind === "sending") return; // 二重送信防止
@@ -68,21 +90,13 @@ export function SignupForm({ onEvent }: { onEvent?: (name: SignupFormEvent) => v
     }
     setState({ kind: "sending" });
     onEvent?.("form_submit");
+    const marketingOptIn = data.get("marketing") === "yes";
     try {
-      const res = await fetch("/api/waitlist", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          email,
-          consent: true,
-          marketingOptIn: data.get("marketing") === "yes",
-          utm: utm.current,
-          website: String(data.get("website") ?? ""),
-          elapsedMs: Date.now() - shownAt.current,
-        }),
-      });
+      const res = await postSignup({ email, marketingOptIn, website: String(data.get("website") ?? ""), resend: false });
       if (res.ok) {
-        setState({ kind: "done" });
+        submitted.current = { email, marketingOptIn };
+        const body = (await res.json().catch(() => ({}))) as { sender?: unknown };
+        setState({ kind: "done", sender: readSenderDisplay(body.sender) });
         return;
       }
       const body = (await res.json().catch(() => ({}))) as { error?: string };
@@ -102,17 +116,21 @@ export function SignupForm({ onEvent }: { onEvent?: (name: SignupFormEvent) => v
     }
   }
 
+  async function onResend(): Promise<ResendOutcome> {
+    const last = submitted.current;
+    if (!last) return "error";
+    try {
+      // 再送も同じ API を使う（同一オリジン検査・レート制限・最短間隔・1 日の上限は登録と同じ。上限は変えない）
+      const res = await postSignup({ ...last, website: "", resend: true });
+      if (res.ok) return "ok";
+      return res.status === 429 ? "rate_limited" : "error";
+    } catch {
+      return "error";
+    }
+  }
+
   if (state.kind === "done") {
-    return (
-      <div className="signup-done" role="status">
-        <span className="signup-done-badge">あと1ステップ</span>
-        <p className="signup-done-title">確認メールを送りました</p>
-        <p className="signup-done-body">
-          24時間以内に、届いたメール内のリンクから<strong>「登録を確認する」</strong>を押すと事前登録が完了します。
-        </p>
-        <p className="signup-done-sub">※届かない場合は、迷惑メールフォルダもご確認ください。</p>
-      </div>
-    );
+    return <SignupDone sender={state.sender} onResend={onResend} />;
   }
 
   const emailInvalid = state.kind === "error" && state.target === "email";
