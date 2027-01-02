@@ -182,6 +182,24 @@ export function stillLimited(state, assessments) {
 
 const clone = (s) => JSON.parse(JSON.stringify(s));
 
+/** 監査の指摘の件数を 0 以上の整数として読む。省略は 0。数値以外・負数・小数は拒否する（0 件と取り違えない） */
+function auditCount(v, name) {
+  if (v === undefined || v === null) return 0;
+  if (typeof v === "number" && Number.isInteger(v) && v >= 0) return v;
+  if (typeof v === "string" && /^\d+$/.test(v.trim())) return Number(v.trim());
+  throw new Error(`監査の件数 ${name} は 0 以上の整数で指定してください（指定: ${String(v).slice(0, 20)}）`);
+}
+
+/** CLI の audit-result 用。critical・high・medium の 3 つをすべて必須にし、数値以外は拒否する */
+export function parseAuditCounts(args) {
+  const out = {};
+  for (const k of ["critical", "high", "medium"]) {
+    if (args[k] === undefined) throw new Error(`audit-result には --critical・--high・--medium の 3 つの件数がすべて必要です（${k} がありません。0 件なら 0 と指定）`);
+    out[k] = auditCount(args[k], k);
+  }
+  return out;
+}
+
 function assignImplementer(s, sel, phase) {
   if (sel.agent) {
     s.implementer = sel.agent;
@@ -269,7 +287,7 @@ export function transition(state, event, { assessments, config, env = process.en
     }
     case "audit-result": {
       if (state.status !== "auditing") fail();
-      const n = (k) => Math.max(0, Number(event[k] ?? 0) || 0);
+      const n = (k) => auditCount(event[k], k);
       s.auditRounds += 1;
       s.lastAudit = { auditor: state.auditor, critical: n("critical"), high: n("high"), medium: n("medium"), at: now };
       if (n("critical") + n("high") === 0) {
@@ -510,6 +528,16 @@ async function fetchQuota(agent, args, config) {
   throw new Error(`不明な AI: ${agent}`);
 }
 
+/**
+ * `select auditor` の対象ブランチ。--branch がなければ現在のブランチ（ほかのコマンドと同じ）。
+ * どちらも決められないときは止める（ブランチが違うと Audit Gate の信頼する監査担当が変わるため、黙って既定の規則にしない）
+ */
+export function auditBranch(args, currentBranch = () => git(["rev-parse", "--abbrev-ref", "HEAD"])) {
+  const branch = typeof args.branch === "string" ? args.branch : currentBranch();
+  if (!branch || branch === "HEAD") throw new Error("監査担当の選定には対象のブランチが必要です（--branch <ブランチ>。現在のブランチを判定できませんでした）");
+  return branch;
+}
+
 function git(args) {
   try {
     // 先頭の空白は git status --porcelain の列の一部なので削らない（末尾の改行だけ除く）
@@ -519,11 +547,40 @@ function git(args) {
   }
 }
 
+/** git を実行する。失敗したら空にせずエラーにする（変更ファイルを取りこぼして引き継ぎ・重なり検査が空になるのを防ぐ） */
+function gitStrict(args) {
+  try {
+    return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024 });
+  } catch (err) {
+    throw new Error(`git ${args.join(" ")} に失敗しました: ${String(err.stderr || err.message).trim().slice(0, 200)}`);
+  }
+}
+
+/** `git diff --name-only -z` の出力から、ファイル名の一覧を作る */
+export function parseNameOnlyZ(out) {
+  return String(out ?? "").split("\0").filter(Boolean);
+}
+
+/**
+ * `git status --porcelain -z` の出力から、変更のあったファイル名（名前の変更・コピーは前後の両方）の一覧を作る。
+ * -z ではパスが引用されず、改行・空白・日本語を含む名前もそのまま読める
+ */
+export function parsePorcelainZ(out) {
+  const parts = String(out ?? "").split("\0");
+  const files = [];
+  for (let i = 0; i < parts.length; i++) {
+    const e = parts[i];
+    if (e.length < 4) continue;
+    files.push(e.slice(3));
+    if (/[RC]/.test(e.slice(0, 2)) && parts[i + 1]) files.push(parts[++i]); // R/C は次の要素が元の名前
+  }
+  return files;
+}
+
 function changedFiles(base) {
-  const committed = git(["diff", "--name-only", `${base}...HEAD`]).split(/\r?\n/);
-  const working = git(["status", "--porcelain"])
-    .split(/\r?\n/)
-    .map((l) => l.slice(3).split(" -> ").pop()); // 名前の変更（R  a -> b）は変更後の名前
+  const committed = parseNameOnlyZ(gitStrict(["-c", "core.quotepath=false", "diff", "--name-only", "-z", `${base}...HEAD`]));
+  // --untracked-files=all で、未追跡のディレクトリの中のファイルも 1 つずつ数える
+  const working = parsePorcelainZ(gitStrict(["-c", "core.quotepath=false", "status", "--porcelain", "-z", "--untracked-files=all"]));
   return [...new Set([...committed, ...working].filter((f) => f && !f.startsWith(".agent-router/")))].sort();
 }
 
@@ -545,9 +602,12 @@ function saveState(state, args, config) {
     next: args.next ?? state.handoffInfo?.next,
   };
   const text = renderHandoff(state, { ...info, files, config, now: state.updatedAt });
-  // 秘密情報の検査を先に行い、通ったときだけ状態と引き継ぎの両方を書く
-  const findings = scanText(text, "handoff");
-  if (findings.length) throw new Error(`引き継ぎに秘密情報らしき文字列（${findings.map((f) => f.rule).join(",")}）があるため書き出しを中止しました`);
+  // 秘密情報の検査を先に行い、通ったときだけ状態と引き継ぎの両方を書く。
+  // 引き継ぎ文は切り詰めた後の文字列なので、git 管理外の状態の JSON（.agent-router/tasks/*.json。引数の全文が残る）も検査する。
+  // 利用者の入力に secret-scan:allow を書いても検査を迂回できないよう、その印は取り除いて検査する
+  const scan = (t, label) => scanText(t.replaceAll("secret-scan:allow", ""), label).map((f) => `${label}:${f.rule}`);
+  const findings = [...scan(text, "handoff"), ...scan(JSON.stringify({ ...state, handoffInfo: info }, null, 2), "state")];
+  if (findings.length) throw new Error(`引き継ぎ・状態に秘密情報らしき文字列（${findings.join(",")}）があるため書き出しを中止しました`);
   state.handoffInfo = info;
   writeJson(statePath(state.branch), state);
   mkdirSync(dirname(handoffPath(state.branch)), { recursive: true });
@@ -619,7 +679,7 @@ async function main() {
     const assessments = loadAssessments(config);
     const r =
       sub === "auditor"
-        ? selectAuditor({ implementers: String(args.implementers ?? args.implementer ?? "claude").split(","), assessments, config, branch: args.branch })
+        ? selectAuditor({ implementers: String(args.implementers ?? args.implementer ?? "claude").split(","), assessments, config, branch: auditBranch(args) })
         : selectImplementer({ assessments, config });
     console.log(JSON.stringify(r, null, 2));
     return;
@@ -676,7 +736,7 @@ async function main() {
         state = loadState(branch);
         if (!state) throw new Error(`ブランチ ${branch} のタスクがありません（start で作成）`);
         if (args.pr) state.pr = args.pr;
-        event = { type: sub, critical: args.critical, high: args.high, medium: args.medium };
+        event = { type: sub, ...(sub === "audit-result" ? parseAuditCounts(args) : {}) };
       }
       const { state: next, action } = transition(state, event, { assessments: loadAssessments(config), config, now });
       const files = saveState(next, args, config);

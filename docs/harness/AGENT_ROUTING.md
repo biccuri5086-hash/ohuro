@@ -28,8 +28,8 @@ Claude Code を優先して実装担当を決め、利用枠が少ないとき�
 |---|---|---|---|
 | Claude Code（クラウド） | セッション管理ツール `list_events`（kinds: `rate_limit_event`）が返す残量のイベント | Claude が結果をファイルに保存し `quota claude --event-file <ファイル>` | **実機で確認**（5 時間枠・週間枠の使用率とリセット時刻を取得）。項目名の公開文書はなく、変わりうる |
 | Claude Code（手元の PC） | ステータスラインに渡される JSON の `rate_limits`（公式文書あり） | 任意設定: 自分の `.claude/settings.local.json` の `statusLine` に `node scripts/harness/agent-router.mjs statusline` | 未検証（版によって欠けるという報告あり。欠けたら不明扱い） |
-| Codex | Codex App Server の `account/rateLimits/read`（`codex app-server`、標準入出力の JSONL） | `quota codex`（所有者の PC で。Codex のログインは Codex 自身が使う） | 模擬サーバーでのみ確認。実機は未検証（この環境に Codex がない）。項目名は `codex app-server generate-json-schema` で確かめる |
-| Gemini（Antigravity CLI） | `agy usage`（非対話の残量表示。v1.5.22 以降とされる） | `quota gemini`（所有者の PC で） | 模擬の出力でのみ確認。実際の書式は未検証。読めない行は使わず不明扱い |
+| Codex | Codex App Server の `account/rateLimits/read`（`codex app-server`、標準入出力の JSONL） | `quota codex`（所有者の PC で。Codex のログインは Codex 自身が使う） | 模擬サーバーでのみ確認。実機は未検証（この環境に Codex がない）。項目名は `codex app-server generate-json-schema` で確かめる。Windows では `cmd.exe /d /s /c` で起動し、時間切れは `taskkill /t /f` で子ごと終える（引用と終了は模擬で確認。実機は所有者の PC で確かめる） |
+| Gemini（Antigravity CLI） | `agy usage`（非対話の残量表示。v1.5.22 以降とされる） | `quota gemini`（所有者の PC で） | 模擬の出力でのみ確認。実際の書式は未検証。読めない行は使わず不明扱い。見出しは数字のない表の見出し行だけから読み、別の行で上書きしない。リセット時刻はタイムゾーン（`Z`・`±hh:mm`）つきだけ読む。Windows の起動と終了は Codex と同じ |
 
 認証情報ファイルの読み取り・非公開 API の直接呼び出しはしない。取得は **タスク開始時と担当交代時** だけ行う（常時の監視はしない）。
 取得結果は `.agent-router/quota/<AI>.json`（コミットしない）に、取得時刻・リセット時刻・取得元と一緒に保存する。
@@ -42,7 +42,8 @@ node scripts/harness/agent-router.mjs status             # 残量・取得時刻
 node scripts/harness/agent-router.mjs start --task "<目的>" --slug issue-<番号>-<説明> --issue <番号> --repo biccuri5086-hash/ohuro
 node scripts/harness/agent-router.mjs event impl-limit --done "<完了>" --remaining "<未完了>" --tests "<結果の要約>" --next "<次>"
 node scripts/harness/agent-router.mjs event impl-done --tests "<結果の要約>"
-node scripts/harness/agent-router.mjs event audit-result --critical 0 --high 1 --medium 0
+node scripts/harness/agent-router.mjs event audit-result --critical 0 --high 1 --medium 0   # 3 つの件数は必須（0 件は 0 と書く。数値以外は拒否）
+node scripts/harness/agent-router.mjs select auditor --implementer claude [--branch <ブランチ>]  # --branch がなければ現在のブランチ。決められなければ止まる
 node scripts/harness/agent-router.mjs event fix-done
 node scripts/harness/agent-router.mjs event audit-limit
 node scripts/harness/agent-router.mjs event retry        # 待機中のタスクを、取り直した残量で再選定
@@ -72,7 +73,9 @@ node scripts/harness/agent-router.mjs overlap --repo biccuri5086-hash/ohuro   # 
 
 `start`・`event` のたびに `docs/state/handoff/<ブランチ>.md`（Issue #122 の書式・60 行以内）を書き直す。
 中身は **目的・完了した作業・未完了の作業・変更ファイル（最大 30 件）・テスト結果（最大 400 文字の要約）・次に必要な作業** と、
-機械可読の状態（`<!-- ohuro-route ... -->`）だけ。会話の履歴・ログ全文は入れない。秘密情報らしき文字列があれば書き出しを止める。
+機械可読の状態（`<!-- ohuro-route ... -->`）だけ。会話の履歴・ログ全文は入れない。秘密情報らしき文字列があれば書き出しを止める
+（引き継ぎ文に加えて、全文を保存する状態の JSON `.agent-router/tasks/*.json` も検査する。`secret-scan:allow` の印は無効にして検査する）。
+変更ファイルは `git diff --name-only -z` と `git status --porcelain -z --untracked-files=all` から読む（git が失敗したら空にせず止める）。
 新しい担当は、このファイルと `git diff` だけを読んで続ける（リポジトリ全体は読まない）。
 
 ## 5. 同時編集・二重起動の防止
