@@ -1,6 +1,6 @@
 # AGENTS.md — 独立監査（Codex）規約
 
-このリポジトリでは **Claude Code が実装、Codex が独立監査** を担当します。
+このリポジトリでは、Claude Code・Codex・Antigravity が実装を担当し（D-039。下の「実装の担当」）、**実装した側とは別の AI が独立監査** します。
 Codex はこの文書に従って Pull Request を監査してください。Codex 以外のエージェントが本リポジトリで
 作業する場合も、実装規約は `CLAUDE.md` に従います。
 
@@ -97,7 +97,7 @@ Audit Gate は次のどちらでも判定できる。
 
 ## 実装・監査の担当の自動選定（D-040・提案）
 
-- 担当は `scripts/harness/agent-router.mjs` が残量から選ぶ（`docs/harness/AGENT_ROUTING.md`）。Codex・Gemini が実装を担当するときも
+- 自動選定は確定した運用ではない。相談役が使うと指示した場合に、`scripts/harness/agent-router.mjs` が残量から担当を選ぶ（`docs/harness/AGENT_ROUTING.md`）。Codex・Gemini が実装を担当するときも
   `CLAUDE.md` の 2・3・4・5 章（承認範囲・絶対禁止事項・開発フロー・修正ループ）がすべて適用される
 - 実装を引き継いだら、まず `docs/state/handoff/<ブランチ名の / を -- にしたもの>.md` と `git diff` だけを読む。リポジトリ全体は読まない
 - 自分が実装・修正に関わったタスクは監査しない。監査担当はコードを変更・commit・push しない
@@ -124,8 +124,8 @@ Claude Code・Codex・Antigravity の 3 つが実装を担当する。どの担�
 - Claude Code は `codex/` の PR に `ohuro-audit` を投稿しない（CLAUDE.md 3 章）
 - Antigravity は、そのとき残りの利用量（トークン）が多いモデルで作業し、使ったモデルを PR または監査結果に書く
 - 共通で触るファイル（`mobile/App.tsx`・`mobile/package.json`・`package-lock.json`）は、後からマージする側が取り込んで合わせる
-- **マージ条件（D-169-1）**: 実装した AI とは別の AI による監査が 1 回通ること。上の表の担当が基本で、Audit Gate の仕組み・信頼する投稿元は変えない
-- Codex が使えないとき（利用上限など）、`claude/` の PR は Antigravity が監査してよい。上の「報告書式（必須）」で、使ったモデルを書き、相談役のアカウントで PR にコメントとして投稿する。Audit Gate は `claude/` の PR でこの投稿を信頼しないため、相談役が既存のラベル `audit:human-override` で通し、`docs/decisions/` に記録する（新しい仕組みは作らない。`.github/audit-gate.json` の `auditors` に相談役のアカウントを足さない。SECURITY.md R-1）
+- **マージ条件**: 実装した AI とは別の AI による監査が 1 回通ること（D-039・CLAUDE.md 3 章）。上の表の担当が基本で、Audit Gate の仕組み・信頼する投稿元は変えない
+- （D-169-1・提案・未承認。既定の運用ではない。使うかは相談役がその都度判断し、それまでは監査待ちで止める）Codex が使えないとき（利用上限など）、`claude/` の PR は Antigravity が監査してよい。上の「報告書式（必須）」で、使ったモデルを書き、相談役のアカウントで PR にコメントとして投稿する。Audit Gate は `claude/` の PR でこの投稿を信頼しないため、相談役が既存のラベル `audit:human-override` で通し、`docs/decisions/` に記録する（新しい仕組みは作らない。`.github/audit-gate.json` の `auditors` に相談役のアカウントを足さない。SECURITY.md R-1）
   - Antigravity は自分の PR（`antigravity/`）を監査しない。Codex が使えないときの `antigravity/` の PR は、実装者以外の AI を相談役が決める
   - override を付ける前提: 現在の head に対する `verdict: pass` の監査があること（監査した head が今の head と一致していること）。付けるのは相談役で、Claude Code は付けない
   - Medium が残る場合: Audit Gate は override ラベルがあると重大度を見ない。そのため、Medium は修正するか、相談役が `audit:medium-accepted` と `docs/decisions/` の記録（上の「重大度の定義」）で対応判断をしてから override を付ける。`verdict: pass` でも Medium が残っていれば同じ

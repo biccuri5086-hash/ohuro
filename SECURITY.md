@@ -88,12 +88,13 @@
 ### 3.5 無料ガチャ（Issue #164・#382 の承認）
 
 - テーブル `public.gacha_pool`（排出の表）・`gacha_pulls`（操作）・`gacha_pull_items`（出た品目）・`gacha_exchanges`（交換）・`gacha_pity_claims`（天井の受け取り）と、以前の `gacha_draws`（今後は書かない）は RLS を有効にして強制する。利用者に与える権限は読み取りだけ。記録は本人の行だけが読める。排出の表はログインした全員が読める（排出率を隠さない）。anon には何も与えない。
-- 抽選（`pull_gacha`）・交換（`exchange_gacha_item`）・天井（`claim_gacha_pity`）・状態（`gacha_status`）はサーバー専用の関数（`SECURITY DEFINER`・`search_path` 固定）で、実行権限は `service_role` だけ。利用者・anon は呼べない（禁止事項 10）。乱数も DB の中（`gen_random_uuid`）で作る。クライアントから受け取るのは、回数（1 か 10）・選んだ品目・冪等キーだけで、費用・率・結果は DB が決める（費用は `gacha_settings`）。利用者の ID は、サーバー（`src/server/game/gacha.ts`。`import "server-only"`）が認証から決めて渡す。
+- 抽選（`pull_gacha`）・交換（`exchange_gacha_item`）・天井（`claim_gacha_pity`）・状態（`gacha_status`）はサーバー専用の関数（`SECURITY DEFINER`・`search_path` 固定）で、実行権限は `service_role` だけ。利用者・anon は直接呼べない（禁止事項 10。アプリは下の呼び口を使う）。乱数も DB の中（`gen_random_uuid`）で作る。クライアントから受け取るのは、回数（1 か 10）・選んだ品目・冪等キーだけで、費用・率・結果は DB が決める（費用は `gacha_settings`）。利用者の ID は、サーバー（`src/server/game/gacha.ts`。`import "server-only"`）が認証から決めて渡す。
 - コインの消費・所持品の付与・かけら・記録は 1 つのトランザクションで行い、途中で失敗したらすべて巻き戻る。台帳と同じ advisory lock の中で残高・かけら・天井の回数を確かめるので、同時に呼んでも負にならず、二重に受け取れない。同じ冪等キーの再送は何も変えず、最初の結果を返す。
 - かけらの残高と天井の回数は列に持たず、記録の合計・件数から求める。
-- 排出の表の書き換えは、利用者・サーバーのアプリのどちらからもできない（マイグレーションだけ）。率は D-380-1・D-384-1（仮）。
+- 排出の表の書き換えは、利用者・サーバーのアプリのどちらからもできない（マイグレーションだけ）。率は D-380-1・D-384-1・D-392-1（仮）。
 - 有料ガチャは実装しない（PAY-4 未承認）。
-- `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出し口（画面・API）は別 Issue。
+- アプリ（Issue #398）は、ログインした利用者の JWT で、呼び口の関数 `pull_my_gacha`・`exchange_my_gacha_item`・`claim_my_gacha_pity`・`my_gacha_status`（`SECURITY DEFINER`・`search_path` 固定。実行権限は `authenticated` だけで、anon には与えない）を呼ぶ。利用者は `auth.uid()` で決め、利用者の ID・費用・結果は受け取らない。中では上の `service_role` だけの関数をそのまま呼ぶので、抽選はサーバー（DB）で行う。
+- `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。
 
 ### 3.6 お湯わらしの育成・編成（Issue #288・D-286-1・D-286-3）
 
@@ -117,6 +118,13 @@
 - 配置（`public.home_furniture`）は、これまでどおり本人が RLS の下で直接書く。枠の番号を大小で分け（小さい 1〜20、大きい 21〜26）、トリガー `check_home_furniture_slot` が、追加と、枠・家具を変える更新で対応を確かめる。
   枠は主キーで 1 回しか使えないので、同時に書き込んでも大 6 個・小 20 個を超えない。
 - グレードごとに必要なプレイヤーレベル（`furniture_grades.required_player_level`【仮】）があり、`purchase_furniture` が DB のレベル（3.8）で確かめる（Issue #309）。
+
+### 3.7.1 部屋の枠の差し替え（Issue #395・D-392-1）
+
+- 枠の一覧 `public.room_slots` と、品目と枠の種類の対応 `public.room_item_types` は、ログインした全員が読めるだけ。書き込みはマイグレーションだけ。
+- 配置 `public.room_placements` は本人の行だけが読める。直接は書き込めない。3 つの表は RLS を有効にして強制し、anon には何も与えない。
+- 利用者が呼べる関数は `place_room_item`・`remove_room_item`（`SECURITY DEFINER`・`search_path` 固定・`authenticated` だけ）。受け取るのは枠と品目だけで、利用者は `auth.uid()` で決める。枠に合わない品目、持っていない品目は拒否する。
+- 配置は所持品の行を指し、(利用者, 所持品の行) の一意制約で、持っている数より多くは置けない。同じ利用者の操作は advisory lock で直列にする。
 
 ### 3.8 プレイヤーレベル・強化素材（Issue #309・#318）
 

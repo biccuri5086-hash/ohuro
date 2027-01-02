@@ -1,4 +1,4 @@
-// 無料ガチャ（Issue #164・#382。D-380-1・D-384-1）のマスタ・RLS・権限・抽選・かぶり・交換・天井の検証
+// 無料ガチャ（Issue #164・#382。D-380-1・D-384-1・D-392-1）のマスタ・RLS・権限・抽選・かぶり・交換・天井の検証
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GACHA_COSTUMES, GACHA_DECORATIONS, GACHA_SETTINGS } from "@/lib/game/gacha";
@@ -8,6 +8,7 @@ import { getCoinBalance } from "@/server/game/coins";
 import { asRole, asUser, createTestDatabase, type Sql } from "./helpers";
 
 const MIGRATION = "20261231090000_gacha_catalog.sql";
+const BACKGROUNDS_MIGRATION = "20261231100000_gacha_backgrounds.sql";
 const NEW_TABLES = ["gacha_exchanges", "gacha_pity_claims", "gacha_pull_items", "gacha_pulls"];
 const COST = GACHA_SETTINGS.singleCost;
 const TEN = GACHA_SETTINGS.tenCost;
@@ -15,6 +16,7 @@ const STAR3_PET = "pet_ryuusei";
 const COSTUME = "costume_furopen_happi";
 const DECOR1 = "decor_yuzu_andon";
 const DECOR2 = "decor_kingyo_yubune";
+const BACKGROUND = "decor_sakura_haikei";
 
 let sql: Sql;
 let drop: () => Promise<void>;
@@ -81,11 +83,11 @@ afterAll(async () => {
   await drop?.();
 });
 
-describe("品目のマスタと率（D-380-1・D-384-1）", () => {
-  it("品目は、お湯わらし 12 体（★3）・衣装 5 着（★2）・装飾 48 点。識別子・名前・★が画面側の一覧と同じ", async () => {
+describe("品目のマスタと率（D-380-1・D-384-1・D-392-1）", () => {
+  it("品目は、お湯わらし 12 体（★3）・衣装 5 着（★2）・装飾 54 点（背景 6 点を含む）。識別子・名前・★が画面側の一覧と同じ", async () => {
     const rows = await sql`
       select i.id, i.name, i.rarity_tier as stars, i.kind from public.gacha_pool p join public.items i on i.id = p.item_id`;
-    expect(rows).toHaveLength(65);
+    expect(rows).toHaveLength(71);
     const of = (kind: string) =>
       rows.filter((r) => r.kind === kind).map((r) => ({ id: r.id as string, name: r.name as string, stars: r.stars as number }));
     const byId = (list: readonly { id: string }[]) => [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -95,7 +97,7 @@ describe("品目のマスタと率（D-380-1・D-384-1）", () => {
     expect(byId(of("furniture"))).toEqual(byId(GACHA_DECORATIONS));
   });
 
-  it("率の合計は 100%。お湯わらし各 0.5%・衣装各 4%・★2 の装飾は合計 20%・★1 の装飾は各 2.25%（合計 54%）", async () => {
+  it("率の合計は 100%。お湯わらし各 0.5%・衣装各 4%・★2 の装飾は 30 点で合計 20%（背景を含む）・★1 の装飾は各 2.25%（合計 54%）", async () => {
     const rows = await sql<{ kind: string; stars: number; weights: number[]; sum: number }[]>`
       select i.kind, i.rarity_tier as stars, array_agg(distinct p.weight) as weights, sum(p.weight)::int as sum
       from public.gacha_pool p join public.items i on i.id = p.item_id group by 1, 2`;
@@ -110,6 +112,8 @@ describe("品目のマスタと率（D-380-1・D-384-1）", () => {
     expect(percent(group("costume", 2).weights[0]!)).toBe(4);
     expect(percent(group("costume", 2).sum)).toBe(20);
     expect(percent(group("furniture", 2).sum)).toBe(20);
+    expect(group("furniture", 2).weights[0]).toBe(8); // 20% を 30 点で等分
+    expect(master.filter((m) => m.weight === 8)).toHaveLength(30);
     expect(percent(group("furniture", 1).weights[0]!)).toBe(2.25);
     expect(percent(group("furniture", 1).sum)).toBe(54);
     const stars = (n: number) => percent(rows.filter((r) => r.stars === n).reduce((a, r) => a + r.sum, 0));
@@ -188,6 +192,19 @@ describe("1 回と 10 連の抽選", () => {
       ],
       async () => {
         for (let i = 0; i < 10; i++) expect((await pull(u, `g${i}`, 10))[10]).toMatchObject({ itemId: DECOR2, stars: 2 });
+      },
+    );
+  });
+
+  it("11 回目の ★2 以上の装飾には、背景も含まれる", async () => {
+    const u = await newUser(TEN);
+    await withPool(
+      [
+        [DECOR1, 1_000_000],
+        [BACKGROUND, 1],
+      ],
+      async () => {
+        expect((await pull(u, "bg", 10))[10]).toMatchObject({ itemId: BACKGROUND, stars: 2 });
       },
     );
   });
@@ -293,6 +310,7 @@ describe("かぶりとかけら", () => {
   it.each([
     ["★1 の装飾", DECOR1, 1],
     ["★2 の装飾", DECOR2, 5],
+    ["背景", BACKGROUND, 5],
     ["衣装", COSTUME, 5],
     ["★3 のお湯わらし", STAR3_PET, 10],
   ])("2 回目は所持品を増やさず、かけらになる: %s", async (_name, item, shards) => {
@@ -320,6 +338,7 @@ describe("かけらでの交換", () => {
   it.each([
     ["★1 の装飾は 10 個", DECOR1, 10],
     ["★2 の装飾は 50 個", DECOR2, 50],
+    ["背景は 50 個", BACKGROUND, 50],
     ["衣装は 150 個", COSTUME, 150],
   ])("%s。同じキーの再送では二重に減らない", async (_name, item, cost) => {
     const u = await userWithShards(cost);
@@ -355,7 +374,8 @@ describe("天井（100 回）", () => {
     const u = await userWithPulls(99);
     await expect(claim(u, STAR3_PET)).rejects.toThrow(/no pity claim/);
     await fund(u, COST);
-    await pull(u);
+    // 100 回目も抽選を固定する。本物の率だと、後で選ぶお湯わらしがたまに当たり、「持っている」で失敗する
+    await withPool([["decor_awashizuku_futon", 1]], async () => void (await pull(u)));
     expect((await getGachaStatus(sql, u)).pityClaimsAvailable).toBe(1);
     expect(await claim(u, "pet_mizuhane", "p")).toEqual({ itemId: "pet_mizuhane" });
     expect(await claim(u, "pet_mizuhane", "p")).toEqual({ itemId: "pet_mizuhane" }); // 再送
@@ -373,6 +393,12 @@ describe("天井（100 回）", () => {
     await expect(claim(u, "decor_awashizuku_futon")).rejects.toThrow(/already owned/);
     expect((await getGachaStatus(sql, u)).pityClaimsAvailable).toBe(1);
     expect(await claim(u, DECOR2)).toEqual({ itemId: DECOR2 });
+  });
+
+  it("背景も選べる", async () => {
+    const u = await userWithPulls(100);
+    expect(await claim(u, BACKGROUND)).toEqual({ itemId: BACKGROUND });
+    expect(await owned(u)).toContain(BACKGROUND);
   });
 
   it("受け取れる回数が 1 回のとき、同時に別の品を選んでも 1 つだけ", async () => {
@@ -407,7 +433,7 @@ describe("RLS と権限", () => {
   });
 
   it("率はログインした全員が読めるが、書き換えられない。以前の履歴の表も書き込めない", async () => {
-    expect(await asUser(sql, bob, (tx) => tx`select item_id, weight from public.gacha_pool`)).toHaveLength(65);
+    expect(await asUser(sql, bob, (tx) => tx`select item_id, weight from public.gacha_pool`)).toHaveLength(71);
     await expect(asRole(sql, "anon", (tx) => tx`select 1 from public.gacha_pool`)).rejects.toThrow(/permission denied/);
     await expect(asRole(sql, "anon", (tx) => tx`select 1 from public.gacha_draws`)).rejects.toThrow(/permission denied/);
     await expect(asUser(sql, alice, (tx) => tx`insert into public.gacha_pool (item_id, weight) values (${"pet_02"}, 1000000)`)).rejects.toThrow(/permission denied/);
@@ -440,7 +466,7 @@ describe("RLS と権限", () => {
 });
 
 describe("適用前から居る利用者の持ち物と履歴", () => {
-  it("所持品・育成・コイン・以前の履歴は 1 行も変わらず、排出の表だけが 65 点に置き換わる", async () => {
+  it("所持品・育成・コイン・以前の履歴は 1 行も変わらず、排出の表だけが 71 点に置き換わる", async () => {
     const db = await createTestDatabase({ stopBefore: MIGRATION });
     try {
       const owner = randomUUID();
@@ -458,7 +484,7 @@ describe("適用前から居る利用者の持ち物と履歴", () => {
       const before = await snapshot();
       await db.applyRest();
       expect(await snapshot()).toEqual(before);
-      expect(await db.sql`select 1 from public.gacha_pool`).toHaveLength(65);
+      expect(await db.sql`select 1 from public.gacha_pool`).toHaveLength(71);
       expect(await db.sql`select 1 from public.gacha_pool where item_id = 'pet_01'`).toHaveLength(0);
       // すでに持っている★3 がもう一度出たら、かけらになる。以前の抽選は天井の回数に数えない
       await db.sql`delete from public.gacha_pool where item_id <> ${STAR3_PET}`;
@@ -466,6 +492,27 @@ describe("適用前から居る利用者の持ち物と履歴", () => {
       const [r] = await pullGacha(db.sql, { userId: owner, count: 1, idempotencyKey: "before" });
       expect(r).toMatchObject({ itemId: STAR3_PET, duplicate: true, shards: 10 });
       expect((await getGachaStatus(db.sql, owner)).totalPulls).toBe(1);
+    } finally {
+      await db.drop();
+    }
+  });
+
+  it("背景を足しても、それまでの抽選の記録・持ち物・コインは 1 行も変わらない", async () => {
+    const db = await createTestDatabase({ stopBefore: BACKGROUNDS_MIGRATION });
+    try {
+      const owner = randomUUID();
+      await db.sql`insert into auth.users (id) values (${owner})`;
+      await fund(owner, TEN, "bg-fund", db.sql);
+      await pullGacha(db.sql, { userId: owner, count: 10, idempotencyKey: "bg-before" });
+      const snapshot = async () => ({
+        userItems: await db.sql`select * from public.user_items order by id`,
+        ledger: await db.sql`select * from public.coin_ledger order by id`,
+        pulls: await db.sql`select * from public.gacha_pulls order by id`,
+        pullItems: await db.sql`select * from public.gacha_pull_items order by id`,
+      });
+      const before = await snapshot();
+      await db.applyRest();
+      expect(await snapshot()).toEqual(before);
     } finally {
       await db.drop();
     }

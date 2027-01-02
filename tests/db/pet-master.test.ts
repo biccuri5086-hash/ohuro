@@ -8,6 +8,11 @@ import { createTestDatabase, type Sql } from "./helpers";
 
 const MIGRATION = "20261227150000_pet_master.sql";
 const GACHA_MIGRATION = "20261231090000_gacha_catalog.sql";
+const BACKGROUNDS_MIGRATION = "20261231100000_gacha_backgrounds.sql";
+/** アプリの呼び口（Issue #398）。上の表に依存するので一緒に外す */
+const APP_RPC_MIGRATION = "20261231110000_gacha_app_rpc.sql";
+// 部屋の枠はガチャの品目に品目の対応を付けるので、ガチャのマイグレーションを外すときは一緒に外す
+const ROOM_MIGRATION = "20261231120000_room_slots.sql";
 /** 置き換える前の抽選の関数 draw_gacha に渡していた消費量【仮】 */
 const OLD_COST = 30;
 const NEW_IDS: string[] = GACHA_PETS.map((p) => p.id);
@@ -71,7 +76,7 @@ describe("適用前から居る利用者と、適用前からある排出の表"
 
   beforeAll(async () => {
     // 後のガチャの置き換え（Issue #382）は適用しない。お湯わらしの登録だけで何も変わらないことを見る
-    db = await createTestDatabase({ stopBefore: MIGRATION, omitMigrations: [GACHA_MIGRATION] });
+    db = await createTestDatabase({ stopBefore: MIGRATION, omitMigrations: [GACHA_MIGRATION, BACKGROUNDS_MIGRATION, APP_RPC_MIGRATION, ROOM_MIGRATION] });
     const { sql } = db;
     owner = await newUser(sql);
     await newUser(sql); // ゆのすけだけの人
