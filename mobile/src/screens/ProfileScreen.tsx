@@ -1,12 +1,12 @@
 // プロフィールの画面（Issue #137）。表示名（1〜20 文字）を変えられる。ログアウトできる。
 // 読み書きは利用者の JWT で行い、RLS で本人の行だけになる（public.profiles。表示名だけ更新できる）。
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { DISPLAY_NAME_MAX, normalizeDisplayName } from "../shared/app";
 import { Button } from "./LoginScreen";
 
-export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
+export function ProfileScreen({ supabase, session, beforeLogout }: { supabase: SupabaseClient; session: Session; beforeLogout?: () => Promise<void> }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -15,6 +15,9 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
   // 読み込みに失敗したら、今の表示名が分からないまま上書きしないよう、入力と保存を止めて「再読み込み」を出す
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // ログアウトは保存の通信中でも押せる（二重には実行しない）
+  const logoutInFlight = useRef(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -59,10 +62,17 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
   }
 
   async function logout() {
-    setBusy(true);
-    // この端末のログイン状態だけを消す（ほかの端末はログインしたまま）
-    await supabase.auth.signOut({ scope: "local" });
-    setBusy(false);
+    if (logoutInFlight.current) return;
+    logoutInFlight.current = true;
+    setLoggingOut(true);
+    try {
+      // この端末のログイン状態だけを消す（ほかの端末はログインしたまま）
+      await beforeLogout?.();
+      await supabase.auth.signOut({ scope: "local" });
+    } finally {
+      logoutInFlight.current = false;
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -77,7 +87,7 @@ export function ProfileScreen({ supabase, session }: { supabase: SupabaseClient;
         </Text>
       )}
       {loadFailed && <Button label="再読み込み" onPress={reload} />}
-      <Button label="ログアウト" onPress={logout} disabled={busy} />
+      <Button label="ログアウト" onPress={logout} disabled={loggingOut} />
     </View>
   );
 }

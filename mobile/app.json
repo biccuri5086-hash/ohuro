@@ -33,6 +33,7 @@
       ]
     },
     "plugins": [
+      ["expo-notifications", { "enableRemoteNotifications": false }],
       ["expo-screen-orientation", { "initialOrientation": "PORTRAIT_UP" }],
       [
         "expo-image-picker",

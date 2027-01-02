@@ -15,7 +15,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   BATH_HISTORY_LIMIT,
-  DEFAULT_TIME_ZONE,
   computeDelayMinutes,
   earnedCoinsMessageFromLedger,
   earnedExpMessage,
@@ -25,7 +24,6 @@ import {
   formatDelay,
   formatPlannedTime,
   formatRecordTime,
-  normalizeTimeZone,
   parseCoinValue,
   parsePlannedTime,
 } from "../shared/app";
@@ -38,6 +36,7 @@ import {
 import { cleanUpLeftovers } from "../photo/leftovers";
 import { TowelPhotoEntry } from "../photo/TowelPhotoEntry";
 import { usePhotoDay } from "../photo/usePhotoDay";
+import { deviceTimeZone } from "../shared/timeZone";
 import { Button } from "./LoginScreen";
 import { usePhotoBonus } from "./usePhotoBonus";
 
@@ -50,16 +49,7 @@ type BathRecordRow = {
   finished_at: string | null;
 };
 
-/** 端末の時間帯の名前（例: Asia/Tokyo）。時刻そのものは送らない */
-function deviceTimeZone(): string {
-  try {
-    return normalizeTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  } catch {
-    return DEFAULT_TIME_ZONE;
-  }
-}
-
-export function BathScreen({ supabase, session }: { supabase: SupabaseClient; session: Session }) {
+export function BathScreen({ supabase, session, onPlanChanged, onBathRecorded }: { supabase: SupabaseClient; session: Session; onPlanChanged?: (plan: string | null) => Promise<void>; onBathRecorded?: (bathDate: string) => Promise<void> }) {
   const userId = session.user.id;
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -240,6 +230,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       if (error) return "保存できませんでした。もう一度お試しください。";
       setPlannedTime(time);
       setTimeInput(time);
+      void onPlanChanged?.(time);
       return reloadAfterWrite("予定時刻を保存しました。");
     });
 
@@ -249,6 +240,7 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
       if (error) return "消せませんでした。もう一度お試しください。";
       setPlannedTime(null);
       setTimeInput("");
+      void onPlanChanged?.(null);
       return reloadAfterWrite("予定時刻を消しました。");
     });
 
@@ -294,6 +286,11 @@ export function BathScreen({ supabase, session }: { supabase: SupabaseClient; se
   // タオルの写真（任意）は入浴前だけ。入浴中と、今日の入浴を記録した後は入口を出さない（#136）
   const today = usePhotoDay();
   const canTakePhoto = loaded && !openRecord && !records.some((r) => r.bath_date === today);
+  // 今日の入浴を始めていたら（この画面で開始・読み込んだ記録）、今日の予定の通知を止める（#186）
+  const bathedToday = records.some((r) => r.bath_date === today);
+  useEffect(() => {
+    if (bathedToday) void onBathRecorded?.(today);
+  }, [bathedToday, today, onBathRecorded]);
   // 入口を出さないときも、前回の途中で残った写真の一時ファイルを消す（入口を出すときは、入口が消す）
   useEffect(() => {
     if (loaded && !canTakePhoto) void cleanUpLeftovers();
