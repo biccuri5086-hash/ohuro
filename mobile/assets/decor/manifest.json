@@ -1,0 +1,375 @@
+[
+  {
+    "id": "decor_yukimi_yubune",
+    "source": "相談役が ChatGPT で生成して送った画像の 22 番（22.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 22,
+    "sourceSha256": "bbc586f5582a7f8d37c40b3f533b0518e1fa60120aa647184723f8f5aa698fe3",
+    "asset": "mobile/assets/decor/decor_yukimi_yubune.png",
+    "sha256": "578e55a201fcf59697b4a70dca11b0d5cf1bfcf66b121bcc2da47f1e1323400e",
+    "processing": "余白を切り、縦横比を保って 384×298 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yukimi_futon",
+    "source": "相談役が ChatGPT で生成して送った画像の 25 番（25.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 25,
+    "sourceSha256": "3a163872287aa207de3362f2bbf832e628aa7d023258f86151126b1addade0df",
+    "asset": "mobile/assets/decor/decor_yukimi_futon.png",
+    "sha256": "9c2d464b8ace87d886e3cba3d3940addb0f29587427d6e81f66915f2f745f536",
+    "processing": "余白を切り、縦横比を保って 384×299 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yukimi_senmendai",
+    "source": "相談役が ChatGPT で生成して送った画像の 28 番（28.webp。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 28,
+    "sourceSha256": "2a04a48a5acf682dfb8e6ab50b010c0c02c46debc73a05d7e7aef0a98cc3a0d2",
+    "asset": "mobile/assets/decor/decor_yukimi_senmendai.png",
+    "sha256": "fb0f84f8a8f9a554f098186577065b24e64443a6a906aada30c929d0c6353fa8",
+    "processing": "余白を切り、縦横比を保って 287×384 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "note": "仮（作り直し待ち）。元の絵は鏡の上の飾りが切れている（D-384-1）。このまま使う"
+  },
+  {
+    "id": "decor_yukimi_zaisu",
+    "source": "相談役が ChatGPT で生成して送った画像の 24 番（24.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 24,
+    "sourceSha256": "5012de8029b75aa61f24f1a17bfe00e0ebf57215bee676890c4e8168dd884338",
+    "asset": "mobile/assets/decor/decor_yukimi_zaisu.png",
+    "sha256": "4c159e768a3a406ad6ef7ee9161bb5be6e6c2a51b52c9e7b284d7e3c1e7fb420",
+    "processing": "余白を切り、縦横比を保って 376×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yukimi_chabudai",
+    "source": "相談役が ChatGPT で生成して送った画像の 23 番（23.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 23,
+    "sourceSha256": "c411bd490497e53ffd523ae2474f8680cce11866de93e2bbcee3db23dd8c231c",
+    "asset": "mobile/assets/decor/decor_yukimi_chabudai.png",
+    "sha256": "f25df505726c6aa8109f0a65dd75b1f3c851c5f28723d93a951beb322bc0361d",
+    "processing": "余白を切り、縦横比を保って 384×285 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yukimi_tansu",
+    "source": "相談役が ChatGPT で生成して送った画像の 27 番（27.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 27,
+    "sourceSha256": "d368ab22134fa86187a7bdb013b6b127e9e8490af040a8d4f5b63a5240b113b6",
+    "asset": "mobile/assets/decor/decor_yukimi_tansu.png",
+    "sha256": "da91e289f96124a6cca3adab1838d5363efb0b5f65cb785a0f540fc7fe4cd06e",
+    "processing": "余白を切り、縦横比を保って 384×300 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yukimi_noren",
+    "source": "相談役が ChatGPT で生成して送った画像の 26 番（26.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 26,
+    "sourceSha256": "188fdc8018af85152e130bb61de4ebfbdc4ef81cf2a4bbd4c4c1b2f9a23ad38b",
+    "asset": "mobile/assets/decor/decor_yukimi_noren.png",
+    "sha256": "9b8b46fae1adc991e356900473ae7571cb36cff2e3754594889af9f0e022f452",
+    "processing": "余白を切り、縦横比を保って 384×301 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yukimi_andon",
+    "source": "相談役が ChatGPT で生成して送った画像の 21 番（21.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 21,
+    "sourceSha256": "7ee18b3672fc10c9bb86fd9d8ccccafe5010d9e4c7aef255fc39812b338ce3ee",
+    "asset": "mobile/assets/decor/decor_yukimi_andon.png",
+    "sha256": "f94f551ee2d53161a85e8efe9dc5a4a202a6d2e40f9f6adef69a930002bf2526",
+    "processing": "余白を切り、縦横比を保って 279×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_tsukiusagi_yubune",
+    "source": "相談役が ChatGPT で生成して送った画像の 30 番（30.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 30,
+    "sourceSha256": "46b28825e16f98ce830f45323ee2441b005a41688ca6be218e8cb42dabad9eaf",
+    "asset": "mobile/assets/decor/decor_tsukiusagi_yubune.png",
+    "sha256": "21f5c6318040b2963a6d4dad1ccf1445e8f217fdc9a03cc53469a5bbdc95fadd",
+    "processing": "余白を切り、縦横比を保って 384×310 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_tsukiusagi_futon",
+    "source": "相談役が ChatGPT で生成して送った画像の 33 番（33.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 33,
+    "sourceSha256": "03d7b126ad80fe2159d644173c18e6f7c3cec11d71481cc84e3643cd27ee628a",
+    "asset": "mobile/assets/decor/decor_tsukiusagi_futon.png",
+    "sha256": "5835ec709159c7120447f0479aff7dae5bb528c56d9e055aa2f1f505caa9148f",
+    "processing": "余白を切り、縦横比を保って 384×328 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_tsukiusagi_senmendai",
+    "source": "相談役が ChatGPT で生成して送った画像の 36 番（36.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 36,
+    "sourceSha256": "3c199586e5b4fb7d953610594e1f44a464bec57fc568bc7284e080aade7c4e9a",
+    "asset": "mobile/assets/decor/decor_tsukiusagi_senmendai.png",
+    "sha256": "3a59bca8fc9bbd74aa9a0fd5e95adbeec7f431c43ca53ccf75737848f2b73978",
+    "processing": "余白を切り、縦横比を保って 324×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_tsukiusagi_zaisu",
+    "source": "相談役が ChatGPT で生成して送った画像の 32 番（32.webp。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 32,
+    "sourceSha256": "a778c25119d7a352144bd05df6fba2a19a56d0745d49415dd1195b57eeace523",
+    "asset": "mobile/assets/decor/decor_tsukiusagi_zaisu.png",
+    "sha256": "a279e22303432c276b26deb5e9cd7252c42a0830f3424db34ac5f46ba2f98ab8",
+    "processing": "余白を切り、縦横比を保って 363×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_tsukiusagi_chabudai",
+    "source": "相談役が ChatGPT で生成して送った画像の 31 番（31.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 31,
+    "sourceSha256": "18f8972b23783e0ad42b3b4d3a9ee7c29f5fd9576c76238e8d2b415afd100da8",
+    "asset": "mobile/assets/decor/decor_tsukiusagi_chabudai.png",
+    "sha256": "2ed082c261d86c6dba38d4b7c02343bc8356070d47165a469a35115d354a94ae",
+    "processing": "余白を切り、縦横比を保って 384×274 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_tsukiusagi_tansu",
+    "source": "相談役が ChatGPT で生成して送った画像の 35 番（35.webp。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 35,
+    "sourceSha256": "6eb32a7efb00ae17f17e9b40fb4a8097088e01149bfde34418bef68cf930e3b8",
+    "asset": "mobile/assets/decor/decor_tsukiusagi_tansu.png",
+    "sha256": "3b7a0e4beddf0ba6a1bb6311bc35b6b1177d3b1b7efada9cd2d46c8664a09c56",
+    "processing": "余白を切り、縦横比を保って 384×307 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_tsukiusagi_noren",
+    "source": "相談役が ChatGPT で生成して送った画像の 34 番（34.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 34,
+    "sourceSha256": "37c40c8c3bd7aec2bbfc6b03b7306bc0f9d1be4c32ca6aa5f0d64c1513bd7207",
+    "asset": "mobile/assets/decor/decor_tsukiusagi_noren.png",
+    "sha256": "e7a7ef144991c383b9b2e4be164fea45bcde7ab790f2d223e5fd276bf5c3adbc",
+    "processing": "余白を切り、縦横比を保って 384×325 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_tsukiusagi_andon",
+    "source": "相談役が ChatGPT で生成して送った画像の 29 番（29.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 29,
+    "sourceSha256": "bfa5b864ae79ff7b9a706d13c4104f5bc57e3217c80b6e5ee9ee29f4f202f580",
+    "asset": "mobile/assets/decor/decor_tsukiusagi_andon.png",
+    "sha256": "bc258d1bd78e3cf06958a0e8dc8bb70c9cfdfb8531e781c17bea35c00b46dda6",
+    "processing": "余白を切り、縦横比を保って 269×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_sakura_yubune",
+    "source": "相談役が ChatGPT で生成して送った画像の 38 番（38.webp。利用と商用利用の確認は D-370-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 38,
+    "sourceSha256": "2e4f07f36a3446bf6c27dbc5f043ca5e2bb204e58d622282999b181cf19b025a",
+    "asset": "mobile/assets/decor/decor_sakura_yubune.png",
+    "sha256": "1173e5a46c693415080094228cbee94538581ba4007e23b49b18c8a3c1771170",
+    "processing": "余白を切り、縦横比を保って 384×339 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "duplicateNumbers": [
+      50
+    ]
+  },
+  {
+    "id": "decor_sakura_futon",
+    "source": "相談役が ChatGPT で生成して送った画像の 53 番（53.webp。利用と商用利用の確認は D-370-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 53,
+    "sourceSha256": "1b1a8b9af37a5e7f4c5562509ed568addaa9d78f51d596ffc08c8b4ee2c41695",
+    "asset": "mobile/assets/decor/decor_sakura_futon.png",
+    "sha256": "87a344b86de7a906f6c5c7fa2ddbcdfef4a5be84220d31bcfca4dd3be786c2ab",
+    "processing": "余白を切り、縦横比を保って 384×334 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_sakura_senmendai",
+    "source": "相談役が ChatGPT で生成して送った画像の 56 番（56.webp。利用と商用利用の確認は D-370-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 56,
+    "sourceSha256": "652f584baefb9ddb8ffe7d0926a2b4a4c24dfdc52f5c997a3ddaba0cd02835fb",
+    "asset": "mobile/assets/decor/decor_sakura_senmendai.png",
+    "sha256": "a28697b48b286c05b9e847a20ae9a7421b6778345b8069e06509a3a4002f135b",
+    "processing": "余白を切り、縦横比を保って 282×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_sakura_zaisu",
+    "source": "相談役が ChatGPT で生成して送った画像の 40 番（40.webp。利用と商用利用の確認は D-370-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 40,
+    "sourceSha256": "847f531c2841781f2da26c7e6461b6d8bf5e3583a7dc5cf562498fa905d4595a",
+    "asset": "mobile/assets/decor/decor_sakura_zaisu.png",
+    "sha256": "fda04b67624adb24f749c9eed72dc1f3c1ec5f4783bcf995826eb8edc3703c00",
+    "processing": "余白を切り、縦横比を保って 384×383 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "duplicateNumbers": [
+      52
+    ]
+  },
+  {
+    "id": "decor_sakura_chabudai",
+    "source": "相談役が ChatGPT で生成して送った画像の 39 番（39.png。利用と商用利用の確認は D-370-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 39,
+    "sourceSha256": "22927bb94ddfb210c6cc3593c728002cadcbf324e35757d9f505e06f530dd88d",
+    "asset": "mobile/assets/decor/decor_sakura_chabudai.png",
+    "sha256": "680a46d9bbee6164b89c0414aca9c389883308182b9c051383dc30524be71053",
+    "processing": "余白を切り、縦横比を保って 384×308 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "duplicateNumbers": [
+      51
+    ]
+  },
+  {
+    "id": "decor_sakura_tansu",
+    "source": "相談役が ChatGPT で生成して送った画像の 55 番（55.webp。利用と商用利用の確認は D-370-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 55,
+    "sourceSha256": "6a9841cca79bf6aa5edd680623040db13429be8de9e02d9fbfef3390eeee0e17",
+    "asset": "mobile/assets/decor/decor_sakura_tansu.png",
+    "sha256": "8bbbfa8f00e5873d6ac3cfa1314fc65b63127b5e64ed084c7e0d31eaf7797c79",
+    "processing": "余白を切り、縦横比を保って 384×357 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_sakura_noren",
+    "source": "相談役が ChatGPT で生成して送った画像の 54 番（54.webp。利用と商用利用の確認は D-370-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 54,
+    "sourceSha256": "8e869dfbb089e3be3f5be72de2d5f9ed775df0b8e8521e268cf1be113b162075",
+    "asset": "mobile/assets/decor/decor_sakura_noren.png",
+    "sha256": "c99b84b870004cd467ff71eae9ba517a27ee76e18e5c5415e4ad1c14c35aa368",
+    "processing": "余白を切り、縦横比を保って 384×351 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_sakura_andon",
+    "source": "相談役が ChatGPT で生成して送った画像の 37 番（37.png。利用と商用利用の確認は D-370-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 37,
+    "sourceSha256": "1b6ab7383e198b4d3bdcb5c80ce74942fcf482bf18155173e542fb98e9058dc4",
+    "asset": "mobile/assets/decor/decor_sakura_andon.png",
+    "sha256": "181f5bd889fe211ceda9b6310daed67fce93fed1898451c9ce60c0230aa8c817",
+    "processing": "余白を切り、縦横比を保って 290×384 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "duplicateNumbers": [
+      49
+    ]
+  },
+  {
+    "id": "decor_awashizuku_yubune",
+    "source": "相談役が ChatGPT で生成して送った画像の 42 番（42.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 42,
+    "sourceSha256": "7b0892ce6ddc0d512bf422dd05fcc15c2d631d30d31089d8d641bcf20eb47a18",
+    "asset": "mobile/assets/decor/decor_awashizuku_yubune.png",
+    "sha256": "073c355cae8dfe7be6bc38f9c56775f8449938d0e3aa117b15618f4f3d9d7ca7",
+    "processing": "余白を切り、縦横比を保って 384×295 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_awashizuku_futon",
+    "source": "相談役が ChatGPT で生成して送った画像の 45 番（45.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 45,
+    "sourceSha256": "2716d6ad53c5bdb0c4a77f88d458aeb4b76c8d4927bcf4d3c988f3be7cd3148f",
+    "asset": "mobile/assets/decor/decor_awashizuku_futon.png",
+    "sha256": "e86ab0b6b39c5534de26633ded2f01fc02827e0f655553a40dce75f65bff98e2",
+    "processing": "余白を切り、縦横比を保って 384×322 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_awashizuku_senmendai",
+    "source": "相談役が ChatGPT で生成して送った画像の 48 番（48.webp。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 48,
+    "sourceSha256": "1d4fa795db0f9599f59f81f187f94f034e8b2b2bd1fa6c36191de36f29378fc6",
+    "asset": "mobile/assets/decor/decor_awashizuku_senmendai.png",
+    "sha256": "ba14c8254fa3b805f6db17c8ac7696703f28af9f78e22d58d10b31851b425a0a",
+    "processing": "余白を切り、縦横比を保って 341×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_awashizuku_zaisu",
+    "source": "相談役が ChatGPT で生成して送った画像の 44 番（44.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 44,
+    "sourceSha256": "2ed0c29cf1db74e513ca462ee7ba028e3c99e0b36ed64ce31746b606d0f289f6",
+    "asset": "mobile/assets/decor/decor_awashizuku_zaisu.png",
+    "sha256": "ebd4fb3e5ae9e5fad137d1ae1d6c958e674a3658341b9749c6fcfa183b653eaf",
+    "processing": "余白を切り、縦横比を保って 370×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_awashizuku_chabudai",
+    "source": "相談役が ChatGPT で生成して送った画像の 43 番（43.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 43,
+    "sourceSha256": "6c469d5542fca01211bedb9a0c1e7f220b376b27f0b9c174ec7d74a93d22bf3a",
+    "asset": "mobile/assets/decor/decor_awashizuku_chabudai.png",
+    "sha256": "102b614c13d2d46509a56805d4c36704554b44ae50d39c9fd33427b1059cfc7d",
+    "processing": "余白を切り、縦横比を保って 384×318 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_awashizuku_tansu",
+    "source": "相談役が ChatGPT で生成して送った画像の 47 番（47.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 47,
+    "sourceSha256": "b0e180bdc6e3bf01a93f47f79a3b6d1467862e0171a01caaf6d91a7449f49706",
+    "asset": "mobile/assets/decor/decor_awashizuku_tansu.png",
+    "sha256": "d4c39956917480d7447c34bfb641302311fb9c0f8c57c27d31a4cc01f0b2a61a",
+    "processing": "余白を切り、縦横比を保って 384×361 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_awashizuku_noren",
+    "source": "相談役が ChatGPT で生成して送った画像の 46 番（46.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 46,
+    "sourceSha256": "7c5417bf2bff21bacc9be94449ac2f7ed49c512844d1c27826d1b69aad3b7c28",
+    "asset": "mobile/assets/decor/decor_awashizuku_noren.png",
+    "sha256": "1aad99aec1c1d95f5690b602977bb1812696511a9b753c536af321c481184e94",
+    "processing": "余白を切り、縦横比を保って 384×336 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_awashizuku_andon",
+    "source": "相談役が ChatGPT で生成して送った画像の 41 番（41.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 41,
+    "sourceSha256": "32fbc93c27a0feeb4d85894bc88050942fd5a3e2ea798f941190a84d632e12a8",
+    "asset": "mobile/assets/decor/decor_awashizuku_andon.png",
+    "sha256": "5c5df5c0d2c2ada97cc5d5da9613eb817c52f33135fc6b53368ba85b2ae6c927",
+    "processing": "余白を切り、縦横比を保って 264×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yuzu_yubune",
+    "source": "相談役が ChatGPT で生成して送った画像の 58 番（58.webp。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 58,
+    "sourceSha256": "74c3237183859dddcf84348524ef8c84d135e8a7c06146d7d32573a4cfd5b031",
+    "asset": "mobile/assets/decor/decor_yuzu_yubune.png",
+    "sha256": "b0c416c6217b70d065fd0fa09f3088b8b3414874c2d1bb0ea8fad293b77616c8",
+    "processing": "余白を切り、縦横比を保って 384×327 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yuzu_futon",
+    "source": "相談役が ChatGPT で生成して送った画像の 61 番（61.webp。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 61,
+    "sourceSha256": "b8ef33394deb15af2d2d0cb5e4d1f242bd44f78d65f5eaa23cbbb3cc27440a9d",
+    "asset": "mobile/assets/decor/decor_yuzu_futon.png",
+    "sha256": "ae01deb6ca50398c964b8089ec0db464d940e08e28c53e55e5f142b6cc138ff5",
+    "processing": "余白を切り、縦横比を保って 384×315 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yuzu_senmendai",
+    "source": "相談役が ChatGPT で生成して送った画像の 64 番（64.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 64,
+    "sourceSha256": "15c20703f7667e02b70b6c33b14b6c68b884e1efe529bf8e10b76f8cd028d001",
+    "asset": "mobile/assets/decor/decor_yuzu_senmendai.png",
+    "sha256": "3380ef6a2c92a374c4e5c5ef62fb1190ec319548648b03fad0d27d157cdd200c",
+    "processing": "余白を切り、縦横比を保って 261×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yuzu_zaisu",
+    "source": "相談役が ChatGPT で生成して送った画像の 60 番（60.webp。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 60,
+    "sourceSha256": "3f106d161a0e42da8b980dfdb4ba3a68e840c24f465f7cf844d38154534bc208",
+    "asset": "mobile/assets/decor/decor_yuzu_zaisu.png",
+    "sha256": "10c422a625a42ebc4665537504b10c816219bc00670ffddb8d48658317d9e3a3",
+    "processing": "余白を切り、縦横比を保って 367×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yuzu_chabudai",
+    "source": "相談役が ChatGPT で生成して送った画像の 59 番（59.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 59,
+    "sourceSha256": "b31d19078255076faa4f1d6b4dadce4f88a5fe54d1f3f6fa2a4ac34f63f164ce",
+    "asset": "mobile/assets/decor/decor_yuzu_chabudai.png",
+    "sha256": "df82f78ef1ebe89494a37ddc8cc01b14a01c444444b18eab926198c41b086712",
+    "processing": "余白を切り、縦横比を保って 384×271 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yuzu_tansu",
+    "source": "相談役が ChatGPT で生成して送った画像の 63 番（63.webp。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 63,
+    "sourceSha256": "beeaa447bfb9e83becf231599cf8388e0e9bf3e079b8a5cea28a557b4c1f7d20",
+    "asset": "mobile/assets/decor/decor_yuzu_tansu.png",
+    "sha256": "10dc7e135c43bfe2e10af197deae0c3831b6aa239883ff6be1db9f7725269e29",
+    "processing": "余白を切り、縦横比を保って 384×317 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yuzu_noren",
+    "source": "相談役が ChatGPT で生成して送った画像の 62 番（62.webp。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 62,
+    "sourceSha256": "12aec951e26ad59a7adcdf9b891d3968d90a89b0816bf90546db39b79fd2fe3e",
+    "asset": "mobile/assets/decor/decor_yuzu_noren.png",
+    "sha256": "1c3afacfa680949e40a5a75ce1ac8815857319009e87da4d14b9b8c8f872346c",
+    "processing": "余白を切り、縦横比を保って 384×331 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  },
+  {
+    "id": "decor_yuzu_andon",
+    "source": "相談役が ChatGPT で生成して送った画像の 57 番（57.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 57,
+    "sourceSha256": "cc363cb5440963476e33834191a2496a20fb1f3f7dd2815ce6b905f22b30c5c2",
+    "asset": "mobile/assets/decor/decor_yuzu_andon.png",
+    "sha256": "0045a26c51a092d3c424e7671fb196da0b43deb1f1a91bf4e9302766eba04495",
+    "processing": "余白を切り、縦横比を保って 287×384 に縮小し、256 色の PNG にした。絵の内容は変えていない"
+  }
+]
