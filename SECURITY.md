@@ -73,7 +73,7 @@
 ### 3.4 コイン台帳（Issue #162 の承認）
 
 - テーブル `public.coin_ledger` は RLS を有効にして強制する。利用者に与える権限は読み取りだけで、本人の行だけが読める。anon には何も与えない。
-- 台帳への消費の行は、ガチャ（`draw_gacha`。3.5）・節目（`break_pet_milestone`。3.6）・家具の購入（`purchase_furniture`。3.7）・素材の購入（`purchase_material`。3.8）の関数だけが作る。
+- 台帳への消費の行は、ガチャ（`pull_gacha`。3.5）・節目（`break_pet_milestone`。3.6）・家具の購入（`purchase_furniture`。3.7）・素材の購入（`purchase_material`。3.8）の関数だけが作る。
 - 台帳への付与の行は、サーバー専用の関数 `award_coins`（`SECURITY DEFINER`・`search_path` 固定）だけが作る。実行権限は `service_role` だけで、利用者・anon は呼べない（禁止事項 9）。
 - 入浴のコインは、サーバー専用の関数 `award_bath_finish_coins` が `award_coins` を呼んで付ける（Issue #271）。実行権限は `service_role` だけ。
   利用者が呼べる `record_bath_finish` は、本人の記録を完了にしたときだけ、この関数を中で呼ぶ。サーバーからの付与（`src/server/game/coins.ts`。`import "server-only"`）も同じ関数を通る。
@@ -85,14 +85,16 @@
   量は DB の関数 `bath_photo_bonus_coin_reward` で決め、冪等キーは日付ごと（`photo_bonus:<日付>`）で、入浴のコインと同じく 1 日 1 回まで。
 - `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。入浴の完了での付与は DB の中で行うので、このキーを使わない。
 
-### 3.5 無料ガチャ（Issue #164 の承認）
+### 3.5 無料ガチャ（Issue #164・#382 の承認）
 
-- テーブル `public.gacha_pool`（排出の表）と `public.gacha_draws`（履歴）は RLS を有効にして強制する。利用者に与える権限は読み取りだけ。履歴は本人の行だけが読める。排出の表はログインした全員が読める（排出率を隠さない）。anon には何も与えない。
-- 抽選はサーバー専用の関数 `draw_gacha`（`SECURITY DEFINER`・`search_path` 固定）だけで行い、実行権限は `service_role` だけ。利用者・anon は呼べない（禁止事項 10）。乱数も DB の中（`gen_random_uuid`）で作り、クライアントからは何も受け取らない。消費量は呼び出す側（`src/server/game/gacha.ts`。`import "server-only"`）が設定値【仮】から決める。
-- コインの消費・所持品の付与・履歴の記録は 1 つのトランザクションで行い、途中で失敗したらすべて巻き戻る。残高の確認は台帳と同じ advisory lock の中で行うので、同時に何度引いても残高は負にならない。同じ冪等キーの再送は二重に消費せず、最初の結果を返す。
-- 排出の表の書き換えは、利用者・サーバーのアプリのどちらからもできない（マイグレーションだけ）。本番の排出率はまだ入れていない（Gate 3 で設計し承認を得る）。
-- 有料ガチャは実装しない（PAY-4 未承認）。重複アイテムの扱い（OPEN-4）は未確定なので、何も救済せず、所持品の行が増えるだけにしている。
-- `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。呼び出し口（画面・API）は別 Issue。
+- テーブル `public.gacha_pool`（排出の表）・`gacha_pulls`（操作）・`gacha_pull_items`（出た品目）・`gacha_exchanges`（交換）・`gacha_pity_claims`（天井の受け取り）と、以前の `gacha_draws`（今後は書かない）は RLS を有効にして強制する。利用者に与える権限は読み取りだけ。記録は本人の行だけが読める。排出の表はログインした全員が読める（排出率を隠さない）。anon には何も与えない。
+- 抽選（`pull_gacha`）・交換（`exchange_gacha_item`）・天井（`claim_gacha_pity`）・状態（`gacha_status`）はサーバー専用の関数（`SECURITY DEFINER`・`search_path` 固定）で、実行権限は `service_role` だけ。利用者・anon は直接呼べない（禁止事項 10。アプリは下の呼び口を使う）。乱数も DB の中（`gen_random_uuid`）で作る。クライアントから受け取るのは、回数（1 か 10）・選んだ品目・冪等キーだけで、費用・率・結果は DB が決める（費用は `gacha_settings`）。利用者の ID は、サーバー（`src/server/game/gacha.ts`。`import "server-only"`）が認証から決めて渡す。
+- コインの消費・所持品の付与・かけら・記録は 1 つのトランザクションで行い、途中で失敗したらすべて巻き戻る。台帳と同じ advisory lock の中で残高・かけら・天井の回数を確かめるので、同時に呼んでも負にならず、二重に受け取れない。同じ冪等キーの再送は何も変えず、最初の結果を返す。
+- かけらの残高と天井の回数は列に持たず、記録の合計・件数から求める。
+- 排出の表の書き換えは、利用者・サーバーのアプリのどちらからもできない（マイグレーションだけ）。率は D-380-1・D-384-1・D-392-1（仮）。
+- 有料ガチャは実装しない（PAY-4 未承認）。
+- アプリ（Issue #398）は、ログインした利用者の JWT で、呼び口の関数 `pull_my_gacha`・`exchange_my_gacha_item`・`claim_my_gacha_pity`・`my_gacha_status`（`SECURITY DEFINER`・`search_path` 固定。実行権限は `authenticated` だけで、anon には与えない）を呼ぶ。利用者は `auth.uid()` で決め、利用者の ID・費用・結果は受け取らない。中では上の `service_role` だけの関数をそのまま呼ぶので、抽選はサーバー（DB）で行う。
+- `service_role` のキーは Next.js のサーバー側だけに置き、アプリ（`mobile/`）には入れない。
 
 ### 3.6 お湯わらしの育成・編成（Issue #288・D-286-1・D-286-3）
 
@@ -116,6 +118,13 @@
 - 配置（`public.home_furniture`）は、これまでどおり本人が RLS の下で直接書く。枠の番号を大小で分け（小さい 1〜20、大きい 21〜26）、トリガー `check_home_furniture_slot` が、追加と、枠・家具を変える更新で対応を確かめる。
   枠は主キーで 1 回しか使えないので、同時に書き込んでも大 6 個・小 20 個を超えない。
 - グレードごとに必要なプレイヤーレベル（`furniture_grades.required_player_level`【仮】）があり、`purchase_furniture` が DB のレベル（3.8）で確かめる（Issue #309）。
+
+### 3.7.1 部屋の枠の差し替え（Issue #395・D-392-1）
+
+- 枠の一覧 `public.room_slots` と、品目と枠の種類の対応 `public.room_item_types` は、ログインした全員が読めるだけ。書き込みはマイグレーションだけ。
+- 配置 `public.room_placements` は本人の行だけが読める。直接は書き込めない。3 つの表は RLS を有効にして強制し、anon には何も与えない。
+- 利用者が呼べる関数は `place_room_item`・`remove_room_item`（`SECURITY DEFINER`・`search_path` 固定・`authenticated` だけ）。受け取るのは枠と品目だけで、利用者は `auth.uid()` で決める。枠に合わない品目、持っていない品目は拒否する。
+- 配置は所持品の行を指し、(利用者, 所持品の行) の一意制約で、持っている数より多くは置けない。同じ利用者の操作は advisory lock で直列にする。
 
 ### 3.8 プレイヤーレベル・強化素材（Issue #309・#318）
 
@@ -175,7 +184,7 @@
   - `id-token: write` は必要なジョブだけに付ける。外部の信頼設定（受け入れるリポジトリ・ブランチ・環境の条件）は、
     `main` または保護された環境に限るなど最小限にする。
   - 相手が OIDC に対応していない場合（例: Supabase の DB 接続は接続文字列で認証する見込み。未検証）は、
-    鍵を GitHub の Environment の秘密情報に置き、使えるジョブを限定する。どちらを選んだかは DECISIONS.md に記録する。
+    鍵を GitHub の Environment の秘密情報に置き、使えるジョブを限定する。どちらを選んだかは `docs/decisions/` に記録する。
   - ワークフローの変更はハーネスの変更（`approved:harness-change`）、外部側の信頼設定は所有者が行う。
 
 ## 6. 残存リスク（ハーネス構築時点）
@@ -187,6 +196,6 @@
 | R-3 | Codex 標準形式は重大度と未検証項目を含まない（D-008） | 未解決の指摘は重大度に関係なくブロック。同一コミットでの解決済み化は相談役の確認ラベル必須。Claude のスレッド解決操作を deny | 重要な PR は相談役が Codex の監査内容を確認 |
 | R-4 | Actions をタグで参照（SHA 未固定） | 公式 Action のみ使用、Dependabot | SHA 固定 |
 | R-5 | 機械検査（policy/secret/migration）はヒューリスティック | 独立監査で補完 | 実装の進展に合わせて規則追加 |
-| R-6 | ブランチ保護の詳細設定を Claude Code から読み取れない | 所有者が設定（D-005 に記録） | 設定変更時は所有者が DECISIONS.md に記録 |
+| R-6 | ブランチ保護の詳細設定を Claude Code から読み取れない | 所有者が設定（D-005 に記録） | 設定変更時は所有者が `docs/decisions/` に記録 |
 | R-7 | 開発依存の脆弱性はマージを止めない（D-006）。2026-11-17 時点で picomatch の ReDoS（GHSA-fc5q-39xc-vjpf、修正版未公開）が開発ツール経由で存在 | 本番依存は引き続きマージ条件。CI のジョブサマリーに全体結果を表示、Dependabot alerts | 修正版の公開後に Dependabot で更新。開発依存の高リスク脆弱性は相談役が個別に判断 |
 | R-8 | 写真チェックの試作で使う MediaPipe（D-020）には、利用状況を外部（odml.pa.googleapis.com）へ送る処理が含まれる。2026-12-03 にブラウザで約 60 秒ごとの送信の試みを確認 | 試作は `/lab` だけで動き、本番では 404（`src/proxy.ts`）。`/lab` は CSP の `connect-src 'self'`・`img-src 'self' data: blob:` で外部への通信を止める（E2E で確認） | アプリ本体で使う前に、送信を止める方法（CSP の全体適用など）を決める |

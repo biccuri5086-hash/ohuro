@@ -55,7 +55,7 @@ export function checkMigrationSql(rawSql, file = "<sql>") {
   const destructive = /\bdrop\s+table\b|\btruncate\b|\bdrop\s+schema\b/.test(lower);
   if (destructive && !APPROVAL_RE.test(rawSql)) {
     errors.push(
-      `${file}: 破壊的操作には DECISIONS.md の承認番号を "-- approved-destructive: D-xxx" で記載してください`,
+      `${file}: 破壊的操作には決定の記録（docs/decisions/ か DECISIONS.md）の承認番号を "-- approved-destructive: D-xxx" で記載してください`,
     );
   }
   return errors;

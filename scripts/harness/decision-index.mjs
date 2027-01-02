@@ -1,9 +1,14 @@
 #!/usr/bin/env node
-// DECISIONS.md から検索用の索引を生成する。正本は書き換えない。
-import { readFileSync, writeFileSync } from "node:fs";
+// DECISIONS.md（過去の記録）と docs/decisions/（新しい記録。1 件 1 ファイル。Issue #390）から
+// 検索用の索引を生成する。正本は書き換えない。索引は git で管理せず、手元で生成する。
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const INDEX_FILE = "docs/state/DECISIONS_INDEX.md";
+export const LEGACY_FILE = "DECISIONS.md";
+export const DECISIONS_DIR = "docs/decisions";
+export const DECISION_FILE_RE = /^(D-[1-9]\d*-[1-9]\d*)\.md$/;
 const ID = "D-(?:[1-9]\\d*-[1-9]\\d*|\\d{3,})";
 const ID_FULL = new RegExp(`^${ID}$`);
 const HEAD = new RegExp(`^## (${ID}):\\s*(.+)$`);
@@ -21,6 +26,70 @@ export function splitDecisionEntries(text) {
     else current?.lines.push(line);
   }
   return entries;
+}
+
+/**
+ * docs/decisions/ の中身を読む。README.md 以外はすべて記録として扱い、通常のファイルでないものは
+ * text を持たない（checkDecisionFiles が違反にする）。
+ */
+export function readDecisionFiles(root = ".") {
+  const dir = join(root, DECISIONS_DIR);
+  if (!existsSync(dir)) return [];
+  if (!lstatSync(dir).isDirectory()) return [{ name: "", text: undefined }];
+  return readdirSync(dir)
+    .sort()
+    .map((name) => {
+      const path = join(dir, name);
+      return { name, text: lstatSync(path).isFile() ? readFileSync(path, "utf8") : undefined };
+    });
+}
+
+/**
+ * 1 件 1 ファイルの規則を検査する。承認の証跡の検査をすり抜ける形（別名のファイル・見出しと
+ * ファイル名の不一致・1 ファイルに複数の見出し・読めない書き方の状態）を違反にする。
+ */
+export function checkDecisionFiles(files) {
+  const errors = [];
+  for (const { name, text } of files) {
+    const path = name ? `${DECISIONS_DIR}/${name}` : DECISIONS_DIR;
+    if (text === undefined) {
+      errors.push(`${path}: 通常のファイルにしてください（フォルダー・リンクは置けません）`);
+      continue;
+    }
+    if (name === "README.md") {
+      if (/^## D-\d/m.test(text)) errors.push(`${path}: README.md に決定の記録を書いてはいけません`);
+      continue;
+    }
+    const id = name.match(DECISION_FILE_RE)?.[1];
+    if (!id) {
+      errors.push(`${path}: ファイル名は D-<Issue番号>-<連番>.md にしてください`);
+      continue;
+    }
+    const lines = text.split(/\r?\n/);
+    const first = lines.find((line) => line.trim() !== "") ?? "";
+    if (first.match(HEAD)?.[1] !== id) {
+      errors.push(`${path}: 最初の行は、ファイル名と同じ番号の見出し「## ${id}: <タイトル>」にしてください`);
+    }
+    if (lines.filter((line) => /^\s*## /.test(line)).length > 1) {
+      errors.push(`${path}: 「## 」の見出しは 1 つだけにしてください（1 件 1 ファイル）`);
+    }
+    const states = lines.filter((line) => /状態\**\s*[:：]/.test(line) && /^\s*[-*+]/.test(line));
+    if (states.length !== 1 || !/^- 状態: (?:提案|承認|決定|却下|置換)/.test(states[0])) {
+      errors.push(`${path}: 状態は「- 状態: 提案 / 承認 / 決定 / 却下 / 置換」の形で 1 行だけ書いてください`);
+    }
+  }
+  return errors;
+}
+
+/** 過去の記録（DECISIONS.md）と 1 件 1 ファイルの記録をつないだ本文 */
+export function joinDecisionSource(legacy, files) {
+  const records = files.filter((file) => file.name !== "README.md" && file.text !== undefined);
+  return [legacy, ...records.map((file) => file.text)].join("\n");
+}
+
+export function readDecisionSource(root = ".") {
+  const path = join(root, LEGACY_FILE);
+  return joinDecisionSource(existsSync(path) ? readFileSync(path, "utf8") : "", readDecisionFiles(root));
 }
 
 function field(entry, name) {
@@ -126,7 +195,7 @@ export function renderDecisionIndex(text) {
   return [
     "# 決定の索引（自動生成）",
     "",
-    "正本は [DECISIONS.md](../../DECISIONS.md)。`npm run decisions:index` で生成し、手で編集しない。状態の補足・判断の適用範囲は正本を確認する。",
+    "正本は [docs/decisions/](../decisions/) と [DECISIONS.md](../../DECISIONS.md)（過去の記録）。`npm run decisions:index` で生成し、git では管理せず、手で編集しない。状態の補足・判断の適用範囲は正本を確認する。",
     "状態が却下・置換の記録と、後続の承認・決定で全体が置き換えられた記録を「採用しない判断」に示す。一部変更は全体の却下ではない。過去の自由記述の関係は、明示された書式・文言を抽出した範囲のみ掲載する。",
     "",
     "## 採用中・提案・記録（状態別に確認）",
@@ -140,6 +209,16 @@ export function renderDecisionIndex(text) {
   ].join("\n");
 }
 
+/** 記録の形式（番号の重複・日付と状態・置換先）を検査する。索引のファイルは要らない */
+export function checkDecisionSource(source) {
+  try {
+    renderDecisionIndex(source);
+    return [];
+  } catch (error) {
+    return [`決定の記録: ${error.message}`];
+  }
+}
+
 export function checkDecisionIndex(source, index) {
   try {
     return index.replace(/\r\n/g, "\n") === renderDecisionIndex(source) ? [] : ["決定索引が正本と一致しません。npm run decisions:index で再生成してください"];
@@ -150,14 +229,19 @@ export function checkDecisionIndex(source, index) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
-    const source = readFileSync("DECISIONS.md", "utf8");
+    const fileErrors = checkDecisionFiles(readDecisionFiles());
+    if (fileErrors.length) throw new Error(fileErrors.join("\n"));
+    const source = readDecisionSource();
     const [option, issue] = process.argv.slice(2);
     if (option === "--next") console.log(nextDecisionId(source, issue));
     else if (option === "--check") {
       const errors = checkDecisionIndex(source, readFileSync(INDEX_FILE, "utf8"));
       if (errors.length) throw new Error(errors.join("\n"));
       console.log("決定索引: 一致");
-    } else if (option === undefined) writeFileSync(INDEX_FILE, renderDecisionIndex(source), "utf8");
+    } else if (option === undefined) {
+      mkdirSync(dirname(INDEX_FILE), { recursive: true });
+      writeFileSync(INDEX_FILE, renderDecisionIndex(source), "utf8");
+    }
     else throw new Error("使い方: npm run decisions:index [-- --check | -- --next <Issue番号>]");
   } catch (error) {
     console.error(error.message);

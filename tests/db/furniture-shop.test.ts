@@ -11,7 +11,8 @@ import {
   PLACEHOLDER_FURNITURE_IDS,
 } from "@/lib/game/furniture";
 import { HOME_FURNITURE_MAX } from "@/lib/game/home-layout";
-import { drawGacha } from "@/server/game/gacha";
+import { GACHA_SETTINGS } from "@/lib/game/gacha";
+import { pullGacha } from "@/server/game/gacha";
 import { asRole, asUser, createTestDatabase, type Sql } from "./helpers";
 
 const MIGRATION = "20261228090000_furniture_shop.sql";
@@ -99,7 +100,8 @@ describe("設定と src/lib/game/furniture.ts の一致", () => {
   });
 
   it("DB の家具は、12 品目と仮の家具 4 つで全部。大小の決まっていない家具はなく、仮の家具は小さい・値段なし・売らない", async () => {
-    const all = await sql`select id from public.items where kind = 'furniture'`;
+    // ガチャの装飾（Issue #382）は、部屋の枠が未定でお店の表に入れないので除く
+    const all = await sql`select id from public.items where kind = 'furniture' and id not in (select item_id from public.gacha_pool)`;
     expect(all.map((r) => r.id).sort()).toEqual([...FURNITURE_ITEMS.map((f) => f.id), ...PLACEHOLDER_FURNITURE_IDS].sort());
     expect(await sql`select 1 from public.furniture_catalog`).toHaveLength(all.length);
     const placeholders = await sql`select item_id, grade, size, price, on_sale from public.furniture_catalog where kind = 'placeholder' order by item_id`;
@@ -258,15 +260,10 @@ describe("再送・同時の購入", () => {
   it("ほかの用途（入浴・ガチャ・節目）の台帳のキーと同じ文字列でも、衝突しない", async () => {
     const user = await newUser();
     await sql`select public.award_coins(${user}, 5000, 'bath_finish', 'bath_finish:2026-12-10')`;
-    await sql`insert into public.gacha_pool (item_id, weight) values ('pet_01', 1)`;
-    try {
-      await drawGacha(sql, { userId: user, idempotencyKey: "same" });
-      await buy(user, SMALL, "same");
-      await drawGacha(sql, { userId: user, idempotencyKey: "furniture" });
-      await buy(user, SMALL, "gacha");
-    } finally {
-      await sql`delete from public.gacha_pool`;
-    }
+    await pullGacha(sql, { userId: user, count: 1, idempotencyKey: "same" });
+    await buy(user, SMALL, "same");
+    await pullGacha(sql, { userId: user, count: 1, idempotencyKey: "furniture" });
+    await buy(user, SMALL, "gacha");
     // 「:」を含むキーは受け取らないので、ほかの用途の頭（bath_finish: など）を付けたキーも作れない
     await expect(buy(user, SMALL, "pet_milestone:pet_yunosuke:5")).rejects.toThrow(/invalid idempotency key/);
     expect((await state(user)).spends).toBe(2);
@@ -298,14 +295,10 @@ describe("再送・同時の購入", () => {
   });
 
   it("購入とガチャを同時に行っても、残高は負にならない", async () => {
-    const user = await newUser(UME);
-    await sql`insert into public.gacha_pool (item_id, weight) values ('pet_01', 1)`;
-    try {
-      const results = await Promise.allSettled([buy(user, SMALL), drawGacha(sql, { userId: user, idempotencyKey: "g" })]);
-      expect(messagesOf(results)).toEqual(["insufficient coins"]);
-    } finally {
-      await sql`delete from public.gacha_pool`;
-    }
+    // ガチャ 1 回分の残高。どちらが先でも、もう一方は足りなくなる
+    const user = await newUser(GACHA_SETTINGS.singleCost);
+    const results = await Promise.allSettled([buy(user, SMALL), pullGacha(sql, { userId: user, count: 1, idempotencyKey: "g" })]);
+    expect(messagesOf(results)).toEqual(["insufficient coins"]);
     expect((await state(user)).balance).toBeGreaterThanOrEqual(0);
   });
 

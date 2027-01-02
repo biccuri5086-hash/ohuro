@@ -11,7 +11,7 @@ description: 【品質・監査部/Codex 監査の窓口】CI 成功を確かめ
 ## 担当範囲
 - CI がすべて成功してから `@codex review` を依頼する（観点を 1〜2 行添える）
 - 依頼済み・実行中でないかを先に確認し、二重に依頼しない
-- 依頼の前に、差分で追加・変更した DECISIONS.md の記録が「承認」なら、承認の証跡に所有者の GitHub コメントの URL があるかを確かめる（PR Guard の policy-check でも検出する）
+- 依頼の前に、差分で追加・変更した決定の記録（`docs/decisions/`・DECISIONS.md）が「承認」なら、承認の証跡に所有者の GitHub コメントの URL があるかを確かめる（PR Guard の policy-check でも検出する）
 - 指摘の妥当性を確かめる（再現できるか）。妥当なら修正担当に渡し、誤りなら根拠を書いて所有者に判断を求める
 - 同じ指摘への修正回数を数える（2 回まで）
 - 監査ゲート（`audit-gate / independent-audit`）の状態を読む
