@@ -19,7 +19,7 @@ description: 【品質・監査部/監査待ちの作業】Codex の監査・CI�
   6. 他の開いている PR・Dependabot・CI の読み取り確認と報告（他人の PR は変えない）
   7. ハーネスの改善案の作成（反映は `approved:harness-change` が必要）
 - **他の PR との衝突を先に見つける**
-  - DECISIONS.md の番号の重なり（開いている PR の `## D-0xx` を読み比べる）
+  - 決定番号の重なり（開いている PR の `docs/decisions/` のファイル名と、DECISIONS.md の見出しを読み比べる）
   - 同じファイルを変える PR（`git merge-tree --write-tree --name-only HEAD <他の PR の head>` で試しに合わせる）
   - 同意文面の版（`src/lib/waitlist/consent.ts`）など、1 か所しかない値を複数の PR が変えていないか
 - 監査の結果を受けたら出す修正を、**ローカルのコミットとして**用意しておく（push はしない）

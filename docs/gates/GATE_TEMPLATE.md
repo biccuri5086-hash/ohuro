@@ -26,4 +26,4 @@
 - [ ]
 
 ## 相談役の承認記録
-- DECISIONS.md: D-xxx
+- 決定の記録（`docs/decisions/`）: D-xxx

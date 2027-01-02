@@ -1,5 +1,5 @@
 {
-  "_comment": "AI の担当の自動選定（D-040・提案）。しきい値・上限はすべて仮設定で、変更はこのファイルだけで行い DECISIONS.md に記録する。remaining は残りの割合（0〜1）。",
+  "_comment": "AI の担当の自動選定（D-040・提案）。しきい値・上限はすべて仮設定で、変更はこのファイルだけで行い docs/decisions/ に記録する。remaining は残りの割合（0〜1）。",
   "implementer": {
     "order": ["claude", "codex", "gemini"],
     "minRemaining": 0.3,

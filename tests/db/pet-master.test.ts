@@ -3,11 +3,18 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FURNITURE_ITEMS } from "@/lib/game/furniture";
-import { GACHA_COST_COINS } from "@/lib/game/gacha";
 import { GACHA_PETS, PLACEHOLDER_PET_IDS, STARTER_PET } from "@/lib/game/pets";
 import { createTestDatabase, type Sql } from "./helpers";
 
 const MIGRATION = "20261227150000_pet_master.sql";
+const GACHA_MIGRATION = "20261231090000_gacha_catalog.sql";
+const BACKGROUNDS_MIGRATION = "20261231100000_gacha_backgrounds.sql";
+/** アプリの呼び口（Issue #398）。上の表に依存するので一緒に外す */
+const APP_RPC_MIGRATION = "20261231110000_gacha_app_rpc.sql";
+// 部屋の枠はガチャの品目に品目の対応を付けるので、ガチャのマイグレーションを外すときは一緒に外す
+const ROOM_MIGRATION = "20261231120000_room_slots.sql";
+/** 置き換える前の抽選の関数 draw_gacha に渡していた消費量【仮】 */
+const OLD_COST = 30;
 const NEW_IDS: string[] = GACHA_PETS.map((p) => p.id);
 /** applyRest は後のマイグレーションも適用する。その後から足した品目（Issue #300 の家具） */
 const LATER_IDS: string[] = FURNITURE_ITEMS.map((f) => f.id);
@@ -42,8 +49,8 @@ describe("マスタと src/lib/game/pets.ts の一致", () => {
     for (const id of PLACEHOLDER_PET_IDS) expect(rows.find((r) => r.id === id)?.name).toMatch(/^仮のペット/);
   });
 
-  it("排出の表は空のままで、新しく登録した人が受け取るのはゆのすけだけ", async () => {
-    expect(await db.sql`select 1 from public.gacha_pool`).toHaveLength(0);
+  it("12 体はガチャの排出の表に入っていて（Issue #382）、新しく登録した人が受け取るのはゆのすけだけ", async () => {
+    expect(await db.sql`select 1 from public.gacha_pool where item_id in ${db.sql(NEW_IDS)}`).toHaveLength(12);
     const user = await newUser(db.sql);
     expect(await db.sql`select item_id from public.user_items where user_id = ${user}`).toEqual([{ item_id: STARTER_PET.id }]);
   });
@@ -68,7 +75,8 @@ describe("適用前から居る利用者と、適用前からある排出の表"
   }
 
   beforeAll(async () => {
-    db = await createTestDatabase({ stopBefore: MIGRATION });
+    // 後のガチャの置き換え（Issue #382）は適用しない。お湯わらしの登録だけで何も変わらないことを見る
+    db = await createTestDatabase({ stopBefore: MIGRATION, omitMigrations: [GACHA_MIGRATION, BACKGROUNDS_MIGRATION, APP_RPC_MIGRATION, ROOM_MIGRATION] });
     const { sql } = db;
     owner = await newUser(sql);
     await newUser(sql); // ゆのすけだけの人
@@ -78,8 +86,8 @@ describe("適用前から居る利用者と、適用前からある排出の表"
     await sql`insert into public.user_pet_party (user_id, item_id, slot) values (${owner}, 'pet_01', 1)`;
     // テスト用の仮の重み（本番値ではない）。レア度 1〜4 の品目を 1 つずつ入れ、同じレア度の 12 体が混ざらないことを見る
     await sql`insert into public.gacha_pool (item_id, weight) values ('pet_01', 1), ('pet_02', 1), ('pet_03', 1), ('pet_04', 1)`;
-    await sql`insert into public.coin_ledger (user_id, amount, reason, idempotency_key) values (${owner}, ${GACHA_COST_COINS * 301}, 'test', 'fund')`;
-    await sql`select public.draw_gacha(${owner}, ${GACHA_COST_COINS}, 'before')`;
+    await sql`insert into public.coin_ledger (user_id, amount, reason, idempotency_key) values (${owner}, ${OLD_COST * 301}, 'test', 'fund')`;
+    await sql`select public.draw_gacha(${owner}, ${OLD_COST}, 'before')`;
     before = await snapshot(sql);
     await db.applyRest();
   });
@@ -97,7 +105,7 @@ describe("適用前から居る利用者と、適用前からある排出の表"
   it("適用後に 300 回引いても、排出の表の 4 品目だけが出て、12 体は出ない", async () => {
     const rows = await db.sql<{ item_id: string; total_weight: number }[]>`
       select (d).item_id, (d).total_weight from (
-        select public.draw_gacha(${owner}, ${GACHA_COST_COINS}, 'after-' || g) as d from generate_series(1, 300) g offset 0
+        select public.draw_gacha(${owner}, ${OLD_COST}, 'after-' || g) as d from generate_series(1, 300) g offset 0
       ) t`;
     expect(rows).toHaveLength(300);
     expect([...new Set(rows.map((r) => r.item_id))].sort()).toEqual([...PLACEHOLDER_PET_IDS]);
