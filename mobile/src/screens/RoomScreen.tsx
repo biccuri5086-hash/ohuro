@@ -7,9 +7,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ROOM_CANVAS, ROOM_SLOTS, type RoomSlotDef } from "../../../src/lib/game/room";
 import { changeRoom, parseRoom, roomChoices, singleFlight, type RoomState } from "../shared/app";
+import { decorArt } from "../shared/decorArt";
 import { furnitureArt } from "../shared/furnitureArt";
 import { roomBackgroundArt } from "../shared/roomArt";
 import { Button, styles } from "./shopUi";
+
+// お店の家具の絵と、ガチャのテーマ家具の絵。どちらにも無い品は名前で出す
+const itemArt = (id: string) => furnitureArt[id] ?? decorArt[id];
 
 const percent = (value: number, of: number): `${number}%` => `${(value / of) * 100}%`;
 // 一覧では、背景を最初に出す（部屋の上には枠が無いため）
@@ -109,7 +113,7 @@ export function RoomScreen({ supabase, session, onBack }: { supabase: SupabaseCl
               if (!slot.box) return null;
               const id = state?.placed[slot.slot];
               const name = nameOf(slot);
-              const art = id ? furnitureArt[id] : undefined;
+              const art = id ? itemArt(id) : undefined;
               const { x, y, w, h } = slot.box;
               return (
                 <Pressable
@@ -187,8 +191,8 @@ export function RoomScreen({ supabase, session, onBack }: { supabase: SupabaseCl
             {roomChoices(state, selected).length === 0 && <Text style={styles.note}>この枠に置ける物は、まだ持っていません。</Text>}
             {roomChoices(state, selected).map((choice) => (
               <View key={choice.id} style={styles.card}>
-                {furnitureArt[choice.id] && (
-                  <Image source={furnitureArt[choice.id]!} style={local.choiceArt} resizeMode="contain" accessible={false} />
+                {itemArt(choice.id) && (
+                  <Image source={itemArt(choice.id)!} style={local.choiceArt} resizeMode="contain" accessible={false} />
                 )}
                 <Text style={[styles.text, styles.bold]}>{choice.name}</Text>
                 <Text style={styles.note}>

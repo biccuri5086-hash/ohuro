@@ -31,6 +31,7 @@ import {
   type GachaResult,
   type GachaState,
 } from "../shared/app";
+import { decorArt } from "../shared/decorArt";
 import { gachaArt, gachaBallArt } from "../shared/gachaArt";
 import { petArt } from "../shared/petArt";
 import { Button, styles } from "./shopUi";
@@ -332,9 +333,9 @@ function RatesView({ items }: { items: GachaItem[] }) {
   );
 }
 
-/** 品の絵。絵が無いもの（装飾・衣装・ゆのすけ以外のお湯わらし）は、★の色の玉で出す【仮】 */
+/** 品の絵。絵が無いもの（背景・金魚の装飾・衣装・ゆのすけ以外のお湯わらし）は、★の色の玉で出す【仮】 */
 function ItemArt({ itemId, stars }: { itemId: string; stars: number }) {
-  return <Image source={petArt[itemId] ?? gachaBallArt[stars]!} style={local.itemArt} resizeMode="contain" accessible={false} />;
+  return <Image source={petArt[itemId] ?? decorArt[itemId] ?? gachaBallArt[stars]!} style={local.itemArt} resizeMode="contain" accessible={false} />;
 }
 
 function ItemCard({ item, detail, children }: { item: GachaItem; detail: string; children: React.ReactNode }) {
