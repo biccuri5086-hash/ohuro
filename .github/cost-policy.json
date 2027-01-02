@@ -8,7 +8,7 @@
     "maxJobTimeoutMinutes": 20
   },
   "ai": {
-    "maxAuditRequestsPerPR": 4,
+    "maxAuditRequestsPerPR": 3,
     "maxAuditRequestsPerMonth": 60,
     "maxFixAttemptsPerFinding": 2,
     "paidApiCallsAllowed": false
