@@ -1,8 +1,15 @@
 import type { ImageSourcePropType } from "react-native";
 
-// ガチャのテーマ家具の絵（public.items の id ごと。Issue #405）。用意できた品だけを入れる。元の絵との対応は assets/decor/manifest.json。
-// 金魚の 8 点は絵がまだ無い（画面は今までどおり名前・玉で出す）
+// ガチャのテーマ家具の絵（public.items の id ごと。Issue #405）。家具 48 点（6 テーマ × 8 品。背景は roomArt.ts）。元の絵との対応は assets/decor/manifest.json。
 export const decorArt: Readonly<Record<string, ImageSourcePropType>> = {
+  decor_kingyo_yubune: require("../../assets/decor/decor_kingyo_yubune.png"),
+  decor_kingyo_futon: require("../../assets/decor/decor_kingyo_futon.png"),
+  decor_kingyo_senmendai: require("../../assets/decor/decor_kingyo_senmendai.png"),
+  decor_kingyo_zaisu: require("../../assets/decor/decor_kingyo_zaisu.png"),
+  decor_kingyo_chabudai: require("../../assets/decor/decor_kingyo_chabudai.png"),
+  decor_kingyo_tansu: require("../../assets/decor/decor_kingyo_tansu.png"),
+  decor_kingyo_noren: require("../../assets/decor/decor_kingyo_noren.png"),
+  decor_kingyo_andon: require("../../assets/decor/decor_kingyo_andon.png"),
   decor_yukimi_yubune: require("../../assets/decor/decor_yukimi_yubune.png"),
   decor_yukimi_futon: require("../../assets/decor/decor_yukimi_futon.png"),
   decor_yukimi_senmendai: require("../../assets/decor/decor_yukimi_senmendai.png"),

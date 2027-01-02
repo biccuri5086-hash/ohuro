@@ -333,7 +333,7 @@ function RatesView({ items }: { items: GachaItem[] }) {
   );
 }
 
-/** 品の絵。絵が無いもの（背景・金魚の装飾・衣装・ゆのすけ以外のお湯わらし）は、★の色の玉で出す【仮】 */
+/** 品の絵。絵が無いもの（背景の装飾・衣装・ゆのすけ以外のお湯わらし）は、★の色の玉で出す【仮】 */
 function ItemArt({ itemId, stars }: { itemId: string; stars: number }) {
   return <Image source={petArt[itemId] ?? decorArt[itemId] ?? gachaBallArt[stars]!} style={local.itemArt} resizeMode="contain" accessible={false} />;
 }

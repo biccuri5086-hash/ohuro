@@ -1,5 +1,85 @@
 [
   {
+    "id": "decor_kingyo_yubune",
+    "source": "相談役が ChatGPT で生成して以前に送った画像を、作業の記録から取り出したもの 22 番（22.webp。D-370-1 の金魚 8。利用と商用利用の確認は D-370-1・D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 22,
+    "sourceSha256": "9983b23ddc2828178ab0b055b3adf915bbe9d16f17f2e5b3d2add71426430ce6",
+    "asset": "mobile/assets/decor/decor_kingyo_yubune.png",
+    "sha256": "a012066e39855c1160c93c7d03dcd49c1f4d645c5c3fe3c2143173d6f38d6c32",
+    "processing": "余白を切り、縦横比を保って 384×366 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "sourceSet": "record"
+  },
+  {
+    "id": "decor_kingyo_futon",
+    "source": "相談役が ChatGPT で生成して以前に送った画像を、作業の記録から取り出したもの 25 番（25.webp。D-370-1 の金魚 8。利用と商用利用の確認は D-370-1・D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 25,
+    "sourceSha256": "f14d0356647b767d476f0c61ddfb0e428ee94e5571b3a36a46c553530fc0430d",
+    "asset": "mobile/assets/decor/decor_kingyo_futon.png",
+    "sha256": "de658e05dd2cdf1725b57c06f98902a05802054332ff222f308968f20f2f46d9",
+    "processing": "余白を切り、縦横比を保って 384×289 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "sourceSet": "record"
+  },
+  {
+    "id": "decor_kingyo_senmendai",
+    "source": "相談役が ChatGPT で生成して以前に送った画像を、作業の記録から取り出したもの 28 番（28.png。D-370-1 の金魚 8。利用と商用利用の確認は D-370-1・D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 28,
+    "sourceSha256": "730c7338725b834421015ea6cd1cb7554e5296b62635d1678a9ed1274271f1ab",
+    "asset": "mobile/assets/decor/decor_kingyo_senmendai.png",
+    "sha256": "9733bc5ca398c2852b18fc4cddfd1512deed5e7a195407a980d2aa1f81e8e06d",
+    "processing": "余白を切り、縦横比を保って 287×384 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "sourceSet": "record"
+  },
+  {
+    "id": "decor_kingyo_zaisu",
+    "source": "相談役が ChatGPT で生成して以前に送った画像を、作業の記録から取り出したもの 24 番（24.webp。D-370-1 の金魚 8。利用と商用利用の確認は D-370-1・D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 24,
+    "sourceSha256": "aeb7b3139ef48ed15cbc08297a3cdf3a5e3ef3b420cee8b11ed4f6184a972365",
+    "asset": "mobile/assets/decor/decor_kingyo_zaisu.png",
+    "sha256": "be609d01e340d6d038a1dcdd4f76c42a4374e5f194434f8155713c3b1e18c646",
+    "processing": "余白を切り、縦横比を保って 340×384 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "sourceSet": "record"
+  },
+  {
+    "id": "decor_kingyo_chabudai",
+    "source": "相談役が ChatGPT で生成して以前に送った画像を、作業の記録から取り出したもの 23 番（23.png。D-370-1 の金魚 8。利用と商用利用の確認は D-370-1・D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 23,
+    "sourceSha256": "df2e55f5f6d4649a93b3d933010fa161120d828fd8954b685b595ee0ee2f7a8a",
+    "asset": "mobile/assets/decor/decor_kingyo_chabudai.png",
+    "sha256": "54789070912f5f6248ded4864c65fdf5f7aca06e25ae22334d5bce7b4d92b8a0",
+    "processing": "余白を切り、縦横比を保って 384×282 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "sourceSet": "record"
+  },
+  {
+    "id": "decor_kingyo_tansu",
+    "source": "相談役が ChatGPT で生成して以前に送った画像を、作業の記録から取り出したもの 27 番（27.png。D-370-1 の金魚 8。利用と商用利用の確認は D-370-1・D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 27,
+    "sourceSha256": "453f96e536cc86f1d93a0bfa00c8bf74f35a8587bf73545cdfc6ff34b3346e52",
+    "asset": "mobile/assets/decor/decor_kingyo_tansu.png",
+    "sha256": "5c8721251d51cb69cf2bf21eb04191448ca34380f9c0d5f1a19033521c2041fc",
+    "processing": "余白を切り、縦横比を保って 384×288 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "sourceSet": "record"
+  },
+  {
+    "id": "decor_kingyo_noren",
+    "source": "相談役が ChatGPT で生成して以前に送った画像を、作業の記録から取り出したもの 26 番（26.webp。D-370-1 の金魚 8。利用と商用利用の確認は D-370-1・D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 26,
+    "sourceSha256": "c230866ca8ed12624437a5e7dc9f2d5acc5354e2572cd1d38c65ce259137557a",
+    "asset": "mobile/assets/decor/decor_kingyo_noren.png",
+    "sha256": "16d0e336dd886079da6604881aeb89f01c4a20e54804daa51d9c06058ca9635e",
+    "processing": "余白を切り、縦横比を保って 384×334 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "sourceSet": "record"
+  },
+  {
+    "id": "decor_kingyo_andon",
+    "source": "相談役が ChatGPT で生成して以前に送った画像を、作業の記録から取り出したもの 21 番（21.png。D-370-1 の金魚 8。利用と商用利用の確認は D-370-1・D-384-1。元の画像はリポジトリに置いていない）",
+    "sourceNumber": 21,
+    "sourceSha256": "ffff261aa89e91b5dda4a48bf08600f4bc71e060c76b9b1494815bf1d241911c",
+    "asset": "mobile/assets/decor/decor_kingyo_andon.png",
+    "sha256": "b80906001d0d2009db85e9e6493d2247c18899c5d0c7f0a371a62ead6294102e",
+    "processing": "余白を切り、縦横比を保って 312×384 に縮小し、256 色の PNG にした。絵の内容は変えていない",
+    "sourceSet": "record"
+  },
+  {
     "id": "decor_yukimi_yubune",
     "source": "相談役が ChatGPT で生成して送った画像の 22 番（22.png。利用と商用利用の確認は D-384-1。元の画像はリポジトリに置いていない）",
     "sourceNumber": 22,

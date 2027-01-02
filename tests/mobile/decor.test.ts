@@ -9,22 +9,19 @@ import { GACHA_DECORATIONS } from "../../src/lib/game/gacha";
 const root = process.cwd();
 const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 
-type Entry = { id: string; asset: string; sha256: string; source: string; sourceNumber: number; sourceSha256: string; note?: string };
+type Entry = { id: string; asset: string; sha256: string; source: string; sourceNumber: number; sourceSet?: string; sourceSha256: string; note?: string };
 const manifest = JSON.parse(read("mobile/assets/decor/manifest.json")) as Entry[];
 
-// 元の絵がまだ届いていない品。絵を足すときは、ここから消して台帳に足す（48 点がそろえば空にする）
-const NOT_YET = ["yubune", "futon", "senmendai", "zaisu", "chabudai", "tansu", "noren", "andon"].map((p) => `decor_kingyo_${p}`);
-
 describe("テーマ家具の絵", () => {
-  it("家具 48 点のそれぞれが、台帳か未着の一覧のどちらか一方にある", () => {
+  it("家具 48 点すべてに台帳がある", () => {
     const furniture = GACHA_DECORATIONS.map((d) => d.id).filter((id) => !id.endsWith("_haikei"));
     expect(furniture).toHaveLength(48);
-    expect([...manifest.map((m) => m.id), ...NOT_YET].sort()).toEqual(furniture.sort());
+    expect(manifest.map((m) => m.id).sort()).toEqual(furniture.sort());
   });
 
   it("台帳とファイルが一致し、元の絵は重ならず、1 枚 150KB 以下", () => {
     expect(readdirSync(join(root, "mobile/assets/decor")).sort()).toEqual([...manifest.map((m) => `${m.id}.png`), "manifest.json"].sort());
-    expect(new Set(manifest.map((m) => m.sourceNumber)).size).toBe(manifest.length);
+    expect(new Set(manifest.map((m) => `${m.sourceSet ?? "images"}:${m.sourceNumber}`)).size).toBe(manifest.length);
     expect(new Set(manifest.map((m) => m.sourceSha256)).size).toBe(manifest.length);
     for (const entry of manifest) {
       expect(entry.asset).toBe(`mobile/assets/decor/${entry.id}.png`);
