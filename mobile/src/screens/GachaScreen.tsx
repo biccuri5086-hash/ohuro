@@ -233,7 +233,7 @@ function DrawView({
         <Image source={gachaArt.machine} style={local.machine} resizeMode="contain" accessible accessibilityLabel="ガチャの装置の絵" />
       </View>
       <Text style={styles.note}>
-        入浴でもらったコインで引けます。費用や率は仮のもので、これから変わることがあります。衣装や装飾を着せたり置いたりする画面は、まだ準備中です。
+        入浴でもらったコインで引けます。費用や率は仮のもので、これから変わることがあります。装飾は部屋の画面で枠に置けます。衣装を着せる画面は、まだ準備中です。
       </Text>
       {options.map((o) => {
         const reason = cannotPullReason(o.cost, balance);

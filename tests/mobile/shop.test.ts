@@ -89,8 +89,9 @@ describe("一覧（受け入れ条件 2・4・6・7）", () => {
     expect(shop).toMatch(/\(loadFailed \|\| state\?\.balance === null \|\| state\?\.playerLevel === null\) && \(\s*<Button label="再読み込み"/);
   });
 
-  it("部屋に置く画面がまだ無いことを、一覧と確認の両方で伝える", () => {
-    expect(shop.match(/部屋に置く画面は、まだ準備中です。/g)).toHaveLength(2);
+  it("買った家具を部屋の画面で置けることを伝え、置くように勧めない", () => {
+    expect(shop).toContain("部屋の画面で枠に置く操作ができます。");
+    expect(shop).not.toContain("部屋に置く画面は、まだ準備中です。");
     expect(code).not.toMatch(/置けます|飾れます|飾ろう|置こう/);
   });
 });

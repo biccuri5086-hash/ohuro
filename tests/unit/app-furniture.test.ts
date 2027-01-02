@@ -114,7 +114,7 @@ describe("買う操作の後（受け入れ条件 4・5・7）", () => {
     const result = await buyFurniture(attempt, async () => ({ data: { price: 700 }, error: null }), async () => stateOf(2));
     expect(result).toEqual({
       settled: true,
-      message: "「梅の行灯」を 700 コインで買いました。部屋に置く画面は、まだ準備中です。持っている数は 2 個、残りのコインは 1,500 です。",
+      message: "「梅の行灯」を 700 コインで買いました。部屋の画面で枠に置く操作ができます。持っている数は 2 個、残りのコインは 1,500 です。",
     });
     expect((await buyFurniture(attempt, ok, async () => stateOf(2, null))).message).toMatch(/持っている数は 2 個です。$/);
   });

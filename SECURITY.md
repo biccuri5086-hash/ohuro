@@ -119,6 +119,13 @@
   枠は主キーで 1 回しか使えないので、同時に書き込んでも大 6 個・小 20 個を超えない。
 - グレードごとに必要なプレイヤーレベル（`furniture_grades.required_player_level`【仮】）があり、`purchase_furniture` が DB のレベル（3.8）で確かめる（Issue #309）。
 
+### 3.7.1 部屋の枠の差し替え（Issue #395・D-392-1）
+
+- 枠の一覧 `public.room_slots` と、品目と枠の種類の対応 `public.room_item_types` は、ログインした全員が読めるだけ。書き込みはマイグレーションだけ。
+- 配置 `public.room_placements` は本人の行だけが読める。直接は書き込めない。3 つの表は RLS を有効にして強制し、anon には何も与えない。
+- 利用者が呼べる関数は `place_room_item`・`remove_room_item`（`SECURITY DEFINER`・`search_path` 固定・`authenticated` だけ）。受け取るのは枠と品目だけで、利用者は `auth.uid()` で決める。枠に合わない品目、持っていない品目は拒否する。
+- 配置は所持品の行を指し、(利用者, 所持品の行) の一意制約で、持っている数より多くは置けない。同じ利用者の操作は advisory lock で直列にする。
+
 ### 3.8 プレイヤーレベル・強化素材（Issue #309・#318）
 
 - 本人の行だけが読めるテーブル: `public.player_exp_ledger`（プレイヤーの経験値の履歴）・`public.material_ledger`（素材の増減の履歴）・`public.user_materials`（持っている数）・`public.material_purchases`（購入の履歴）・`public.player_level_rewards`（レベルのごほうびの台帳）。
